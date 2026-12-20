@@ -6,7 +6,7 @@
  * gallery and the surface-specific sections a view passes as children.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   MediaType,
   TitleCastMemberView,
@@ -190,8 +190,10 @@ export function TitleDetailLayout({
   const backdropOptions = backdrops ?? [];
   const backdropKey = backdropOptions.map((entry) => entry.id).join("|");
   const [backdropIndex, setBackdropIndex] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+  const [overviewExpanded, setOverviewExpanded] = useState(false);
+  const [overviewOverflows, setOverviewOverflows] = useState(false);
   const [showAllCast, setShowAllCast] = useState(false);
+  const overviewRef = useRef<HTMLParagraphElement | null>(null);
   useEffect(() => {
     setBackdropIndex(0);
   }, [backdropKey]);
@@ -205,9 +207,28 @@ export function TitleDetailLayout({
     rating ?? null,
   ].filter((value): value is string => value !== null && value !== "");
   const overviewText = overview?.trim() ?? "";
-  const longOverview = overviewText.length > 320;
   const visibleFacts = (facts ?? []).filter((fact) => fact.value !== null && fact.value !== undefined && fact.value !== "");
   const castKey = allCast.map((member) => member.name).join("|");
+  useEffect(() => {
+    setOverviewExpanded(false);
+  }, [overviewText]);
+  useEffect(() => {
+    if (overviewExpanded) return;
+    const element = overviewRef.current;
+    if (element === null) {
+      setOverviewOverflows(false);
+      return;
+    }
+    const measure = () => setOverviewOverflows(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [overviewText, overviewExpanded]);
   useEffect(() => {
     setShowAllCast(false);
   }, [castKey]);
@@ -266,12 +287,15 @@ export function TitleDetailLayout({
               )}
               {overviewText !== "" && (
                 <div className={styles.overviewBlock}>
-                  <p className={!expanded && longOverview ? styles.overviewClamped : styles.overview}>
+                  <p
+                    ref={overviewRef}
+                    className={overviewExpanded ? styles.overview : styles.overviewClamped}
+                  >
                     {overviewText}
                   </p>
-                  {longOverview && (
-                    <Button small variant="ghost" onClick={() => setExpanded((value) => !value)}>
-                      {expanded ? "Show less" : "Show more"}
+                  {overviewOverflows && (
+                    <Button small variant="ghost" onClick={() => setOverviewExpanded((value) => !value)}>
+                      {overviewExpanded ? "Show less" : "Show more"}
                     </Button>
                   )}
                 </div>
