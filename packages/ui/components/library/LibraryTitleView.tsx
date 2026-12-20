@@ -13,17 +13,20 @@ import {
   MUSIC_ENRICHMENT_STATUS_TONE,
 } from "../../lib/musicEnrichmentStatus";
 import { useApi } from "../../lib/useApi";
+import { FILE_ORIGIN_LABEL, METADATA_STATE_LABEL } from "../../lib/libraryLabels";
 import type {
   CatalogTracking,
   LibraryCatalogDetailResponse,
+  LibraryRow,
   LibraryTitleMetadataView,
 } from "../../lib/types";
-import { Badge, Button, Empty, ErrorNote, Field, KeyValue, Loading, Table, formatDate } from "../ui";
+import { Badge, Button, Empty, ErrorNote, Field, KeyValue, Loading, formatDate } from "../ui";
 import { FileDetails } from "./LibraryFiles";
 import styles from "./library.module.css";
 import {
   TitleBackBar,
   TitleDetailLayout,
+  TitleSection,
   type TitleArtworkOption,
 } from "../title/TitleDetailLayout";
 import { ratingText, screenFacts } from "../title/titleFacts";
@@ -89,6 +92,46 @@ function artworkUrls(
     ...gallery,
   ];
   return { posterUrl, backdrops, gallery: allGallery, logoUrl };
+}
+
+function episodeLabel(season: number | null, episode: number | null): string | null {
+  if (episode === null) return null;
+  return `S${String(season ?? 0).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
+}
+
+function FileRow({
+  file, episode, onOpen,
+}: {
+  file: LibraryRow;
+  episode?: string | null;
+  onOpen: () => void;
+}) {
+  const name = baseName(file.path);
+  return (
+    <li className={styles.titleFileRow}>
+      {episode !== null && episode !== undefined && (
+        <span className={styles.titleFileEpisode}>{episode}</span>
+      )}
+      <button
+        type="button"
+        className={styles.titleFileMain}
+        onClick={onOpen}
+        aria-label={name}
+        title={file.path}
+      >
+        <span className={styles.titleFileName}>{name}</span>
+        <span className={styles.titleFilePath}>{file.path}</span>
+      </button>
+      <div className={styles.titleFileMeta}>
+        <Badge tone={file.quality === null ? "neutral" : "ready"}>
+          {file.quality === null ? "Unrated" : file.quality.label}
+        </Badge>
+        <Badge tone={file.origin === "adopted" ? "approved" : "neutral"}>
+          {FILE_ORIGIN_LABEL[file.origin]}
+        </Badge>
+      </div>
+    </li>
+  );
 }
 
 export function LibraryTitleView({
@@ -157,7 +200,6 @@ export function LibraryTitleView({
     {
       afterStatus: [{ label: "Rating", value: ratingText(metadata?.rating) }],
       ...(metadata?.imdbId == null ? {} : { imdbLabel: metadata.imdbId }),
-      tail: [{ label: "Metadata", value: metadata?.state ?? title.metadataState }],
     },
   );
 
@@ -171,7 +213,7 @@ export function LibraryTitleView({
         favourite: favouriteValue,
       });
       setMessage(
-        `Saved: tracking ${result.policy.tracking}${result.policy.favourite ? ", favourite" : ""}.`,
+        `Policy saved: tracking ${result.policy.tracking}${result.policy.favourite ? ", favourite" : ""}.`,
       );
       onChanged();
       detail.reload();
@@ -201,7 +243,7 @@ export function LibraryTitleView({
       </Badge>
       {title.wantedCount > 0 && <span className="small">{title.wantedCount} wanted</span>}
       {title.favourite && <Badge tone="ready">Favourite</Badge>}
-      <span className="small muted">Metadata: {title.metadataState}</span>
+      {title.metadataState === "review" && <Badge tone="deferred">Needs review</Badge>}
     </>
   );
 
@@ -229,169 +271,135 @@ export function LibraryTitleView({
       onBack={onBack}
       backLabel="Back to Library"
     >
-      {error !== null && <ErrorNote>{error}</ErrorNote>}
-
-      <section aria-label="Policy">
-        <div className="field-label" style={{ marginBottom: 6 }}>Policy</div>
-        <div className="toolbar">
-          <Field label="Tracking">
-            <select
-              className="select"
-              value={trackingValue}
-              onChange={(event) => setTracking(event.target.value as CatalogTracking)}
-            >
-              {TRACKING_BY_MEDIA[mediaType].map((entry) => (
-                <option key={entry.value} value={entry.value}>{entry.label}</option>
-              ))}
-            </select>
-          </Field>
-          <label className={`small ${styles.checkLabel}`}>
-            <input
-              type="checkbox"
-              checked={favouriteValue}
-              onChange={(event) => setFavourite(event.target.checked)}
-            />{" "}
-            Favourite
-          </label>
-          <Button small onClick={() => void save()} disabled={busy}>
-            {busy ? "Saving…" : "Save policy"}
-          </Button>
+      <TitleSection title="Library policy">
+        <div className={styles.titlePanel}>
+          <div className={styles.titlePolicyGrid}>
+            <Field label="Tracking">
+              <select
+                className="select"
+                value={trackingValue}
+                onChange={(event) => setTracking(event.target.value as CatalogTracking)}
+              >
+                {TRACKING_BY_MEDIA[mediaType].map((entry) => (
+                  <option key={entry.value} value={entry.value}>{entry.label}</option>
+                ))}
+              </select>
+            </Field>
+            <label className={styles.titleFavouriteOption}>
+              <input
+                type="checkbox"
+                aria-label="Favourite"
+                checked={favouriteValue}
+                onChange={(event) => setFavourite(event.target.checked)}
+              />
+              <span className={styles.titleFavouriteText}>
+                <strong>Favourite</strong>
+                <span className="small muted">Wins ties between equal releases; quality checks still apply.</span>
+              </span>
+            </label>
+            <div className={styles.titlePolicyAction}>
+              <Button variant="primary" onClick={() => void save()} disabled={busy}>
+                {busy ? "Saving…" : "Save changes"}
+              </Button>
+            </div>
+          </div>
+          {message !== null && <p className={styles.titleInlineStatus} role="status">{message}</p>}
+          {error !== null && <ErrorNote>{error}</ErrorNote>}
+          <p className={styles.titlePanelHelp}>{trackingHelp(mediaType)}</p>
         </div>
-        {message !== null && <div className="small" role="status" style={{ marginTop: 6 }}>{message}</div>}
-        <div className="small faint" style={{ marginTop: 6 }}>{trackingHelp(mediaType)}</div>
-        <div className="small faint" style={{ marginTop: 6 }}>
-          Favourite raises priority; it does not bypass a validator or the score floor. A
-          metadata refresh never changes a policy — only a person or an explicit migration
-          does.
-        </div>
-      </section>
+      </TitleSection>
 
       {mediaType === "music" && (
-        <section aria-label="Music enrichment">
-          <div className="field-label" style={{ marginBottom: 6 }}>Music enrichment</div>
-          {musicEnrichment === null ? (
-            <div className="small muted">Not queued for music enrichment yet.</div>
-          ) : (
-            <>
-              <div className="toolbar">
-                <Badge tone={MUSIC_ENRICHMENT_STATUS_TONE[musicEnrichment.status]}>
-                  {MUSIC_ENRICHMENT_STATUS_LABEL[musicEnrichment.status]}
-                </Badge>
-                {musicEnrichment.releaseMbid !== null && (
-                  <span className="mono small">{musicEnrichment.releaseMbid}</span>
+        <TitleSection title="Music enrichment">
+          <div className={styles.titlePanel}>
+            {musicEnrichment === null ? (
+              <p className={styles.titlePanelHelp}>Not queued for music enrichment yet.</p>
+            ) : (
+              <>
+                <div className={styles.titleEnrichmentRow}>
+                  <Badge tone={MUSIC_ENRICHMENT_STATUS_TONE[musicEnrichment.status]}>
+                    {MUSIC_ENRICHMENT_STATUS_LABEL[musicEnrichment.status]}
+                  </Badge>
+                  {musicEnrichment.releaseMbid !== null && (
+                    <span className="mono small">{musicEnrichment.releaseMbid}</span>
+                  )}
+                  <span className="small faint">Updated {formatDate(musicEnrichment.updatedAt)}</span>
+                </div>
+                {musicEnrichment.lastError !== null && (
+                  <p className={styles.titlePanelHelp}>{musicEnrichment.lastError}</p>
                 )}
-                <span className="small faint">updated {formatDate(musicEnrichment.updatedAt)}</span>
-              </div>
-              {musicEnrichment.lastError !== null && (
-                <div className="small muted" style={{ marginTop: 4 }}>{musicEnrichment.lastError}</div>
-              )}
-            </>
-          )}
-          <div className="small faint" style={{ marginTop: 6 }}>
-            <Link href="/library/?panel=metadata">Open Music enrichment</Link>
-            {" · "}
-            <Link href="/library/?panel=music-enrichment">Needs attention</Link>
+              </>
+            )}
+            <div className={styles.titleLinks}>
+              <Link href="/library/?panel=metadata">Open Music enrichment</Link>
+              {" · "}
+              <Link href="/library/?panel=music-enrichment">Needs attention</Link>
+            </div>
           </div>
-        </section>
+        </TitleSection>
       )}
 
-      <section aria-label="Files">
-        <div className="field-label" style={{ marginBottom: 6 }}>
-          {fileId === null ? `Files (${data.files.length})` : "File"}
-        </div>
+      <TitleSection
+        title={fileId === null ? "Files" : "File details"}
+        action={fileId !== null ? (
+          <Button small variant="ghost" onClick={() => setFileId(null)}>Back to title</Button>
+        ) : data.files.length > 0 ? (
+          <Badge tone="neutral">
+            {data.files.length} {data.files.length === 1 ? "file" : "files"}
+          </Badge>
+        ) : undefined}
+      >
         {fileId !== null ? (
-          <>
-            <Button small onClick={() => setFileId(null)}>Back to title</Button>
+          <div className={styles.titlePanel}>
             <FileDetails key={fileId} id={fileId} />
-          </>
+          </div>
         ) : data.files.length === 0 ? (
-          <div className="small muted">No local files yet.</div>
+          <div className={styles.titlePanel}>
+            <p className={styles.titlePanelHelp}>No local files yet.</p>
+          </div>
         ) : mediaType === "tv" ? (
-          <div className="stack" style={{ gap: 10 }}>
+          <div className={styles.titleSeasonList}>
             {seasonGroups.map((group) => (
               <details
                 key={group.season ?? "none"}
-                className={styles.fileGroup}
+                className={styles.titleSeasonGroup}
                 open={seasonGroups.length === 1}
               >
-                <summary>
-                  <span>{seasonLabel(group.season)}</span>
-                  <span className="faint small">
+                <summary className={styles.titleSeasonSummary}>
+                  <span className={styles.titleSeasonName}>{seasonLabel(group.season)}</span>
+                  <span className={styles.titleSeasonMeta}>
                     {fileLabel(group.episodes.length)} · {formatGroupBytes(group.bytes)}
                   </span>
                 </summary>
-                <Table label={`${seasonLabel(group.season)} files`}>
-                  <thead>
-                    <tr>
-                      <th>Episode</th>
-                      <th>File</th>
-                      <th>Quality</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.episodes.map(({ file, episode }) => (
-                      <tr key={file.id}>
-                        <td className="mono small">
-                          {episode === null
-                            ? "—"
-                            : `S${String(group.season ?? 0).padStart(2, "0")}E${String(episode).padStart(2, "0")}`}
-                        </td>
-                        <td className="mono small" title={file.path}>
-                          <Button small variant="ghost" onClick={() => setFileId(file.id)}>
-                            {baseName(file.path)}
-                          </Button>
-                        </td>
-                        <td className="small">
-                          {file.quality === null ? "—" : file.quality.label}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
+                <ul className={styles.titleFileList}>
+                  {group.episodes.map(({ file, episode }) => (
+                    <FileRow
+                      key={file.id}
+                      file={file}
+                      episode={episodeLabel(group.season, episode)}
+                      onOpen={() => setFileId(file.id)}
+                    />
+                  ))}
+                </ul>
               </details>
             ))}
           </div>
         ) : (
-          <Table label="Files for this title">
-            <thead>
-              <tr>
-                <th>Path</th>
-                <th>Quality</th>
-                <th>Origin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.files.map((file) => (
-                <tr key={file.id}>
-                  <td className="mono small" title={file.path}>
-                    <Button small variant="ghost" onClick={() => setFileId(file.id)}>
-                      {baseName(file.path)}
-                    </Button>
-                  </td>
-                  <td className="small">
-                    {file.quality === null
-                      ? "—"
-                      : `${file.quality.label} (rank ${file.quality.rank})`}
-                  </td>
-                  <td>
-                    <Badge tone={file.origin === "adopted" ? "approved" : "neutral"}>
-                      {file.origin}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <ul className={styles.titleFileList}>
+            {data.files.map((file) => (
+              <FileRow key={file.id} file={file} onOpen={() => setFileId(file.id)} />
+            ))}
+          </ul>
         )}
-      </section>
+      </TitleSection>
 
-      <details className={styles.fileGroup}>
-        <summary>Technical details</summary>
+      <details className={styles.titleDetailsPanel}>
+        <summary>Library details</summary>
         <KeyValue items={[
-          ["Catalog ID", title.catalogKey],
-          ["Metadata", title.metadataState],
+          ["Catalog key", title.catalogKey],
+          ["Metadata", METADATA_STATE_LABEL[title.metadataState]],
           ["Quality", title.qualityLabels.join(", ") || "—"],
-          ["Files", `${data.files.length}`],
+          ["Local files", String(data.files.length)],
         ]} />
       </details>
     </TitleDetailLayout>

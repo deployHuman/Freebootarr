@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiJson, errorText } from "../../lib/api";
+import { METADATA_STATE_LABEL } from "../../lib/libraryLabels";
 import type {
   LibraryCatalogDetailResponse,
   LibraryMetadataCandidateView,
@@ -45,14 +46,6 @@ function evidenceValue(value: unknown): string {
 type Decision = "accept" | "reject" | "never" | "search";
 const OUTCOMES = { accept: "Matched to", reject: "Rejected", never: "Blocked" } as const;
 const MEDIA = { movie: "Movie", tv: "TV series", music: "Music" } as const;
-const METADATA_STATES = {
-  local: "Local metadata",
-  online: "Online metadata",
-  partial: "Partial metadata",
-  stale: "Stale metadata",
-  missing: "No metadata",
-  review: "Awaiting review",
-} as const;
 
 function MatchReview({ catalogKey, fallbackTitle, onChanged }: {
   catalogKey: string;
@@ -112,7 +105,7 @@ function MatchReview({ catalogKey, fallbackTitle, onChanged }: {
     description: [
       title?.year ?? evidenceYear,
       MEDIA[mediaType],
-      title === null ? null : METADATA_STATES[title.metadataState],
+      title === null ? null : METADATA_STATE_LABEL[title.metadataState],
     ].filter((entry) => entry !== null).join(" · "),
   };
   return (

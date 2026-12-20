@@ -30,6 +30,28 @@ export interface TitleArtworkOption {
   readonly url: string;
 }
 
+export function TitleSection({
+  title, label, action, children,
+}: {
+  title: ReactNode;
+  label?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={styles.section}
+      aria-label={label ?? (typeof title === "string" ? title : undefined)}
+    >
+      <div className={styles.sectionHead}>
+        <h2>{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export interface TitleDetailLayoutProps {
   readonly media: MediaType;
   readonly title: string;
@@ -276,41 +298,35 @@ export function TitleDetailLayout({
       </header>
 
       {allCast.length > 0 && (
-        <section className={styles.section} aria-label="Cast and crew">
-          <div className={styles.sectionHead}>
-            <h2>Cast &amp; crew</h2>
-            {allCast.length > FEATURED_CAST && (
-              <Button small variant="ghost" onClick={() => setShowAllCast((value) => !value)}>
-                {showAllCast ? "Show fewer" : `Show all ${allCast.length}`}
-              </Button>
-            )}
-          </div>
+        <TitleSection
+          title="Cast & crew"
+          label="Cast and crew"
+          action={allCast.length > FEATURED_CAST ? (
+            <Button small variant="ghost" onClick={() => setShowAllCast((value) => !value)}>
+              {showAllCast ? "Show fewer" : `Show all ${allCast.length}`}
+            </Button>
+          ) : undefined}
+        >
           <ul className={styles.people}>
             {visibleCast.map((member, index) => (
               <PersonCard key={`${member.name}-${member.order ?? index}`} member={member} />
             ))}
           </ul>
-        </section>
+        </TitleSection>
       )}
 
       {seasons !== undefined && seasons.length > 0 && (
-        <section className={styles.section} aria-label="Seasons">
-          <div className={styles.sectionHead}>
-            <h2>Seasons</h2>
-          </div>
+        <TitleSection title="Seasons">
           <ul className={styles.seasons}>
             {seasons.map((season) => (
               <SeasonCard key={season.seasonNumber} season={season} />
             ))}
           </ul>
-        </section>
+        </TitleSection>
       )}
 
       {galleryItems.length > 0 && (
-        <section className={styles.section} aria-label="Artwork">
-          <div className={styles.sectionHead}>
-            <h2>Artwork</h2>
-          </div>
+        <TitleSection title="Artwork">
           <div className={styles.gallery}>
             {galleryItems.map((entry) => {
               const active = entry.kind === "backdrop" &&
@@ -344,7 +360,7 @@ export function TitleDetailLayout({
               );
             })}
           </div>
-        </section>
+        </TitleSection>
       )}
 
       {children !== undefined && <div className={styles.children}>{children}</div>}

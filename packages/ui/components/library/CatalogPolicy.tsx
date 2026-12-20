@@ -11,8 +11,8 @@ import type { CatalogTracking, LibraryPolicyResponse, MediaType } from "../../li
 export type TrackingOption = { readonly value: CatalogTracking; readonly label: string };
 
 export const TRACKING_STOP: readonly TrackingOption[] = [
-  { value: "never", label: "Never — exclude from discovery, keep the files" },
-  { value: "owned", label: "Owned — keep what exists, no pursuit" },
+  { value: "never", label: "Never — hide from discovery, keep files" },
+  { value: "owned", label: "Owned — keep files, stop searching" },
 ];
 
 // Forward is a TV-series verb: a film or a release group has no future seasons
@@ -22,16 +22,16 @@ export const TRACKING_STOP: readonly TrackingOption[] = [
 export const TRACKING_BY_MEDIA: Readonly<Record<MediaType, readonly TrackingOption[]>> = {
   tv: [
     ...TRACKING_STOP,
-    { value: "future", label: "Forward — from my latest season onward" },
-    { value: "all", label: "All — backfill missing episodes and seasons, pursue forward" },
+    { value: "future", label: "Forward — track new seasons after my latest" },
+    { value: "all", label: "All — fill missing episodes and seasons, keep tracking" },
   ],
   movie: [
     ...TRACKING_STOP,
-    { value: "all", label: "Wanted — add a missing copy to Wanted" },
+    { value: "all", label: "Wanted — search for a missing copy" },
   ],
   music: [
     ...TRACKING_STOP,
-    { value: "all", label: "Wanted — add a missing release to Wanted" },
+    { value: "all", label: "Wanted — search for a missing release" },
   ],
 };
 
@@ -41,18 +41,18 @@ export function bulkTrackingOptions(onlyTv: boolean): readonly TrackingOption[] 
   if (onlyTv) return TRACKING_BY_MEDIA.tv;
   return [
     ...TRACKING_STOP,
-    { value: "all", label: "All — backfill missing items and pursue future ones" },
+    { value: "all", label: "All — fill missing items and keep tracking" },
   ];
 }
 
 export function trackingHelp(media: MediaType): string {
   if (media === "tv") {
-    return "Forward pursues aired seasons after the latest season you own or have wanted. All also adds missing whole seasons as season packs and missing episodes inside seasons you already have. The scheduled series-tracking job refreshes tracked TV series.";
+    return "Forward follows seasons after the latest one you own or want. All also fills in missing seasons and episodes.";
   }
   if (media === "music") {
-    return "Wanted lets the library backfill add a missing release to Wanted and lets music discovery promote new releases. Owned pursues nothing; Never hides the title from discovery. Nothing runs on a schedule for tracked music.";
+    return "Wanted searches for missing releases and lets music discovery suggest new ones. Owned keeps existing files and stops searching; Never hides the title from Discovery.";
   }
-  return "Wanted lets the library backfill add a missing movie to Wanted, where acquisition searches for a release. Owned keeps the file and pursues nothing; Never hides the title from discovery. Nothing runs on a schedule for tracked movies.";
+  return "Wanted searches for a missing copy and sends it to your download client. Owned keeps existing files and stops searching; Never hides the title from Discovery.";
 }
 
 export function trackingOption(media: MediaType, value: CatalogTracking): TrackingOption | undefined {
@@ -68,7 +68,7 @@ export function trackingName(media: MediaType, value: CatalogTracking): string {
 
 export function policyFailureText(failure: unknown): string {
   if (failure instanceof ApiError && failure.status === 404) {
-    return "This server does not serve the catalog policy route yet, so nothing was saved. The change can be retried once that route is deployed.";
+    return "Saving the policy isn't available on this server yet, so nothing was changed.";
   }
   return errorText(failure);
 }
