@@ -1,6 +1,6 @@
 {
   "name": "freebootarr",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "The *arr stack, without the middleman \u2014 private, local-first media automation that tells you why.",
   "license": "AGPL-3.0-only",

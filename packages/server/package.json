@@ -1,6 +1,6 @@
 {
   "name": "@freebootarr/server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Local HTTP API over the Freebootarr core.",
   "license": "AGPL-3.0-only",
@@ -20,7 +20,7 @@
     "dev": "tsx src/server.ts"
   },
   "dependencies": {
-    "@freebootarr/core": "0.2.0",
+    "@freebootarr/core": "0.2.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
