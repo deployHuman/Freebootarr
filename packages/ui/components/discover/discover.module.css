@@ -112,3 +112,34 @@
   .wantedCandidate { grid-template-columns: minmax(0, 1fr); }
   .wantedCandidateAction { justify-items: start; }
 }
+
+.more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; }
+.chipClear {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0 2px;
+}
+.availability {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.availability h3 { margin: 0; font-size: 14px; }
+.availabilityItem { display: grid; gap: 6px; }
+.availabilityItem h4 { margin: 4px 0 0; font-size: 13px; }
+.availabilityLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .availabilityLine { align-items: flex-start; }
+}

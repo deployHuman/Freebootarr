@@ -2927,6 +2927,7 @@ export interface DiscoverCardWantedStatus {
 
 export type WantedStatusPhase =
   | "not-searched"
+  | "not-released"
   | "no-results"
   | "no-qualifying"
   | "search-error"
@@ -3056,6 +3057,9 @@ export interface DiscoverShelfView {
   cards: DiscoverCardView[];
   error: string | null;
   stale: boolean;
+  page: number;
+  totalPages: number;
+  hasMore: boolean;
 }
 
 export interface DiscoverProviderView {
@@ -3093,8 +3097,80 @@ export interface DiscoverSearchResponse {
   query: string;
   selectedGenre: number | null;
   cards: DiscoverCardView[];
+  page: number;
+  totalPages: number;
+  hasMore: boolean;
   generatedAt: string;
   provider: DiscoverProviderView;
+}
+
+export interface DiscoverShelfPageResponse {
+  media: "movie" | "tv";
+  shelfId: string;
+  label: string;
+  description: string;
+  cards: DiscoverCardView[];
+  error: string | null;
+  stale: boolean;
+  page: number;
+  totalPages: number;
+  hasMore: boolean;
+  genres: DiscoverGenreView[];
+  selectedGenre: number | null;
+  region: string;
+  language: string;
+  generatedAt: string;
+  provider: DiscoverProviderView;
+}
+
+export type DiscoverAvailabilityOutcome = "not-released" | "available" | "below-quality" | "none";
+
+export interface DiscoverAvailabilityCandidateView {
+  indexerId: string;
+  indexerName: string | null;
+  guid: string;
+  infoHash: string | null;
+  title: string;
+  sizeBytes: number | null;
+  seeders: number | null;
+  quality: Record<string, unknown>;
+  rating: DecisionQuality | null;
+  outcome: "approved" | "rejected" | "deferred";
+  gate: string | null;
+  reason: string | null;
+  grabbed: { grabId: string; state: string; clientId: string | null; clientItemId?: string | null } | null;
+  inClient: boolean;
+}
+
+export interface DiscoverAvailabilityItemView {
+  season: number | null;
+  subjectId: string;
+  subjectName: string;
+  outcome: DiscoverAvailabilityOutcome;
+  considered: number;
+  approved: number;
+  rejected: number;
+  deferred: number;
+  candidates: DiscoverAvailabilityCandidateView[];
+  note: string | null;
+}
+
+export interface DiscoverAvailabilityResponse {
+  media: "movie" | "tv";
+  tmdbId: string;
+  catalogKey: string;
+  title: string;
+  releaseDate: string | null;
+  released: boolean;
+  outcome: DiscoverAvailabilityOutcome;
+  items: DiscoverAvailabilityItemView[];
+  note: string | null;
+  generatedAt: string;
+}
+
+export interface DiscoverFetchResponse extends WantedCandidateGrabResponse {
+  wantedId: string;
+  catalogKey: string;
 }
 
 export interface DiscoverPolicyView {

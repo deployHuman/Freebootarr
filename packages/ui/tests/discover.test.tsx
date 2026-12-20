@@ -130,6 +130,45 @@ function baseHandler(respond: (call: FetchCall) => Response | Promise<Response> 
     if (url.pathname === "/api/discover") {
       return json(url.searchParams.get("media") === "tv" ? tvBrowse() : movieBrowse());
     }
+    if (url.pathname === "/api/discover/shelf") {
+      const page = Number(url.searchParams.get("page") ?? "1");
+      return json({
+        media: url.searchParams.get("media") ?? "movie",
+        shelfId: url.searchParams.get("shelf") ?? "trending",
+        label: "Trending movies",
+        description: "Most viewed and searched on TMDB worldwide this week.",
+        cards: [card({
+          id: `movie:movie:tmdb:60${page}`,
+          catalogKey: `movie:movie:tmdb:60${page}`,
+          providerId: `60${page}`,
+          title: `Shelf Film ${page}`,
+        })],
+        error: null,
+        stale: false,
+        page,
+        totalPages: 2,
+        hasMore: page < 2,
+        genres: [{ id: 28, name: "Action" }, { id: 18, name: "Drama" }],
+        selectedGenre: url.searchParams.get("genre") === null ? null : Number(url.searchParams.get("genre")),
+        region: "",
+        language: "en-US",
+        generatedAt: NOW,
+        provider: { available: true, reason: null },
+      });
+    }
+    if (url.pathname === "/api/discover/search") {
+      return json({
+        media: url.searchParams.get("media") ?? "movie",
+        query: url.searchParams.get("q") ?? "",
+        selectedGenre: url.searchParams.get("genre") === null ? null : Number(url.searchParams.get("genre")),
+        cards: [card()],
+        page: 1,
+        totalPages: 1,
+        hasMore: false,
+        generatedAt: NOW,
+        provider: { available: true, reason: null },
+      });
+    }
     if (url.pathname === "/api/discover/details") {
       return json({
         catalogKey: url.searchParams.get("catalogKey"),
@@ -608,4 +647,228 @@ test("the quality bar shows acquisition status and a saved card opens its exact 
   assert.equal(new URLSearchParams(window.location.search).get("title"), "movie:movie:tmdb:603");
   assert.ok(await screen.findByRole("dialog", { name: "The Matrix" }));
   assertNoForbiddenText();
+});
+
+
+test("genre browsing pages TMDB discover, shows a clearable chip, and search keeps the genre", async () => {
+  const calls: FetchCall[] = [];
+  stub = installFetch(baseHandler((call) => {
+    calls.push(call);
+    const url = new URL(call.url, "http://localhost");
+    if (url.pathname === "/api/discover/search") {
+      return json({
+        media: "movie",
+        query: url.searchParams.get("q") ?? "",
+        selectedGenre: 18,
+        cards: [card({
+          title: "The Matrix Reloaded",
+          catalogKey: "movie:movie:tmdb:604",
+          providerId: "604",
+        })],
+        page: 1,
+        totalPages: 1,
+        hasMore: false,
+        generatedAt: NOW,
+        provider: { available: true, reason: null },
+      });
+    }
+    return null;
+  }));
+
+  render(<DiscoverPage />);
+  await screen.findByText("The Matrix");
+
+  fireEvent.change(screen.getByRole("combobox", { name: "Genre" }), { target: { value: "18" } });
+  assert.ok(await screen.findByRole("heading", { name: "Popular in Drama" }));
+  assert.ok(await screen.findByText("Shelf Film 1"));
+  assert.ok(calls.some((call) => call.url.includes("/api/discover/shelf?media=movie&genre=18") && call.url.includes("page=1")));
+  assert.equal(screen.queryByRole("combobox", { name: "Shelf" }), null, "the shelf selector is hidden while a genre is active");
+  assert.ok(screen.getByRole("button", { name: "Clear genre filter" }));
+
+  fireEvent.change(screen.getByRole<HTMLInputElement>("searchbox", { name: "Search movies" }), {
+    target: { value: "matrix" },
+  });
+  await waitFor(() => {
+    assert.ok(calls.some((call) => call.url.includes("/api/discover/search?media=movie&genre=18&q=matrix")));
+  }, { timeout: 2000 });
+  assert.ok(await screen.findByText("The Matrix Reloaded"));
+  assert.ok(screen.getByRole("button", { name: "Clear genre filter" }), "search still shows the active genre");
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear genre filter" }));
+  await waitFor(() => {
+    assert.ok(calls.some((call) => call.url.match(/^\/api\/discover\?media=movie$/) !== null));
+  });
+});
+
+test("a paged shelf appends the next page and dedupes cards across pages", async () => {
+  const calls: FetchCall[] = [];
+  stub = installFetch(baseHandler((call) => {
+    calls.push(call);
+    const url = new URL(call.url, "http://localhost");
+    if (url.pathname === "/api/discover" && url.searchParams.get("media") === "movie") {
+      return json(movieBrowse({
+        shelves: [{
+          id: "trending",
+          label: "Trending movies",
+          description: "Most viewed and searched on TMDB worldwide this week.",
+          cards: [card()],
+          error: null,
+          stale: false,
+          page: 1,
+          totalPages: 2,
+          hasMore: true,
+        }],
+      }));
+    }
+    if (url.pathname === "/api/discover/shelf" && url.searchParams.get("page") === "2") {
+      return json({
+        media: "movie",
+        shelfId: "trending",
+        label: "Trending movies",
+        description: "Most viewed and searched on TMDB worldwide this week.",
+        cards: [
+          card(),
+          card({
+            id: "movie:movie:tmdb:701",
+            catalogKey: "movie:movie:tmdb:701",
+            providerId: "701",
+            title: "Second Page Film",
+          }),
+        ],
+        error: null,
+        stale: false,
+        page: 2,
+        totalPages: 2,
+        hasMore: false,
+        genres: [],
+        selectedGenre: null,
+        region: "",
+        language: "en-US",
+        generatedAt: NOW,
+        provider: { available: true, reason: null },
+      });
+    }
+    return null;
+  }));
+
+  render(<DiscoverPage />);
+  await screen.findByText("The Matrix");
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+  assert.ok(await screen.findByText("Second Page Film"));
+  await waitFor(() => {
+    assert.ok(calls.some((call) => call.url.includes("/api/discover/shelf?media=movie&shelf=trending&page=2")));
+  });
+  assert.equal(screen.getAllByText("The Matrix").length, 1, "the duplicate card is not rendered twice");
+  assert.ok(screen.getByText("End of the list."));
+});
+
+test("availability is manual, reports below-quality releases and force-fetches from the drawer", async () => {
+  const calls: FetchCall[] = [];
+  stub = installFetch(baseHandler((call) => {
+    calls.push(call);
+    if (call.url === "/api/discover/availability" && call.method === "POST") {
+      return json({
+        media: "movie",
+        tmdbId: "603",
+        catalogKey: "movie:movie:tmdb:603",
+        title: "The Matrix",
+        releaseDate: "1999-03-31",
+        released: true,
+        outcome: "below-quality",
+        items: [{
+          season: null,
+          subjectId: "tmdb:603",
+          subjectName: "The Matrix (1999)",
+          outcome: "below-quality",
+          considered: 1,
+          approved: 0,
+          rejected: 1,
+          deferred: 0,
+          candidates: [{
+            indexerId: "site-1",
+            indexerName: "Site One",
+            guid: "guid-weak",
+            infoHash: null,
+            title: "The.Matrix.1999.GRP",
+            sizeBytes: 1_000_000_000,
+            seeders: 5,
+            quality: {},
+            rating: { label: "Unknown", rank: -1 },
+            outcome: "rejected",
+            gate: "quality_unknown",
+            reason: "quality could not be determined from the candidate",
+            grabbed: null,
+            inClient: false,
+          }],
+          note: null,
+        }],
+        note: null,
+        generatedAt: NOW,
+      });
+    }
+    if (call.url === "/api/discover/fetch" && call.method === "POST") {
+      return json({
+        dryRun: false,
+        decisionId: 7,
+        overrideUsed: true,
+        preview: {
+          title: "The.Matrix.1999.GRP",
+          qualityLabel: "Unknown",
+          approved: false,
+          overrideRequired: true,
+          gate: "quality_unknown",
+          reason: "quality could not be determined from the candidate",
+          grabbed: null,
+          inClient: false,
+        },
+        grab: {
+          id: "grab-1",
+          state: "downloading",
+          clientId: "client-1",
+          clientItemId: "item-1",
+          endReason: null,
+          decisionId: 7,
+        },
+        wantedId: "wanted-603",
+        catalogKey: "movie:movie:tmdb:603",
+      }, 201);
+    }
+    return null;
+  }));
+
+  render(<DiscoverPage />);
+  await screen.findByText("The Matrix");
+  fireEvent.click(screen.getByRole("button", { name: "Open The Matrix" }));
+  const drawer = within(screen.getByRole("dialog"));
+
+  const check = await drawer.findByRole("button", { name: "Check availability" });
+  assert.equal(
+    calls.some((call) => call.method === "POST" && call.url === "/api/discover/availability"),
+    false,
+    "opening the drawer does not search sites",
+  );
+  fireEvent.click(check);
+  assert.ok(await drawer.findByText("Below your target quality"));
+  assert.ok(drawer.getByText(/none match your settings/));
+  const checks = calls.filter((call) => call.url === "/api/discover/availability");
+  assert.equal(checks.length, 1);
+  assert.deepEqual(checks[0]?.body, { media: "movie", tmdbId: "603" });
+
+  fireEvent.click(await drawer.findByRole("button", { name: "Force fetch" }));
+  assert.ok(drawer.getByText(/Force fetch this release\?/));
+  fireEvent.click(drawer.getByRole("button", { name: "Confirm override & grab" }));
+  await waitFor(() => {
+    assert.ok(calls.some((call) => call.url === "/api/discover/fetch" && call.method === "POST"));
+  });
+  const fetchCall = calls.find((call) => call.url === "/api/discover/fetch");
+  assert.deepEqual(fetchCall?.body, {
+    media: "movie",
+    tmdbId: "603",
+    candidate: { indexerId: "site-1", guid: "guid-weak", title: "The.Matrix.1999.GRP" },
+    override: true,
+    confirm: true,
+    dryRun: false,
+  });
+  assert.ok(await drawer.findByText(/Forced fetch recorded as a manual override/));
+  assert.ok((await screen.findAllByText(/Added The Matrix to Wanted/)).length >= 1);
 });

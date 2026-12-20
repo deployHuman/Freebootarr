@@ -40,6 +40,7 @@ import {
   type WantedAcquireOutcome,
 } from "../persist/wanted-acquire.js";
 import { WANTED_QUALITY_BEST, type WantedItem } from "./types.js";
+import { wantedReleaseIsFuture } from "./release.js";
 import {
   containsTokens,
   extractMusicQuality,
@@ -659,7 +660,11 @@ export function selectTargets(deps: WantedAcquireDeps, settings: Settings): Want
   }
   return deps.store
     .list({ state: "wanted" })
-    .filter((item) => acquisitionEnabled(item.mediaType, settings))
+    .filter(
+      (item) =>
+        acquisitionEnabled(item.mediaType, settings) &&
+        !wantedReleaseIsFuture(item.releaseDate, deps.now),
+    )
     .sort(
       (left, right) =>
         left.updatedAt.localeCompare(right.updatedAt) || left.id.localeCompare(right.id),

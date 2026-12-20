@@ -666,6 +666,7 @@ export class TmdbProvider implements MetadataProvider {
     kind: TmdbScreenKind,
     term: string,
     language?: string,
+    page?: number,
   ): Promise<unknown> {
     const tmdbKind = requireScreenKind(kind);
     if (typeof term !== "string" || term.trim() === "") {
@@ -673,11 +674,12 @@ export class TmdbProvider implements MetadataProvider {
     }
     const query = term.trim();
     const resolvedLanguage = screenListLanguage(language, this.language);
+    const pageNo = screenListPage(page);
     const params = new URLSearchParams();
     params.set("query", query);
     params.set("language", resolvedLanguage);
-    params.set("page", "1");
-    const key = cacheKey(["search", tmdbKind, query, null, resolvedLanguage]);
+    params.set("page", String(pageNo));
+    const key = cacheKey(["search", tmdbKind, query, null, resolvedLanguage, pageNo]);
     const entry = await this.cachedPayload(key, SEARCH_PATH[tmdbKind], params);
     return entry.payload;
   }

@@ -13,6 +13,7 @@ import {
 
 export const STATUS_TONE: Record<WantedStatusPhase, string> = {
   "not-searched": "neutral",
+  "not-released": "planned",
   "no-results": "deferred",
   "no-qualifying": "deferred",
   "search-error": "rejected",
@@ -31,6 +32,7 @@ export const STATUS_TONE: Record<WantedStatusPhase, string> = {
 
 export const STATUS_LABEL: Record<WantedStatusPhase, string> = {
   "not-searched": "Not searched yet",
+  "not-released": "Not released yet",
   "no-results": "No results",
   "no-qualifying": "No qualifying release",
   "search-error": "Search failed",

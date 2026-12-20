@@ -151,6 +151,7 @@ export function planMovieWant(
     reason: "wanted from Discover",
     runId: null,
     ...(quality === undefined ? {} : { quality }),
+    ...(card.date === "" ? {} : { releaseDate: card.date }),
     at: now,
   };
 }

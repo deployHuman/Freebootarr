@@ -166,6 +166,30 @@ export function mapDiscoverResults(
   return cards;
 }
 
+export interface DiscoverPageMapping {
+  readonly cards: DiscoverCard[];
+  readonly page: number;
+  readonly totalPages: number;
+}
+
+function positiveInteger(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
+/** A paged list or search answer: the mapped cards and the pager facts around them. */
+export function mapDiscoverPage(
+  media: ScreenDiscoverMedia,
+  payload: unknown,
+  what: string,
+  genreNamesById?: ReadonlyMap<number, string>,
+): DiscoverPageMapping {
+  const cards = mapDiscoverResults(media, payload, what, genreNamesById);
+  const record = requireRecordField(payload, what);
+  const page = positiveInteger(record.page, 1);
+  const totalPages = Math.max(page, positiveInteger(record.total_pages, 1));
+  return { cards, page, totalPages };
+}
+
 export function mapDiscoverGenres(payload: unknown, what = "genre payload"): DiscoverGenre[] {
   const record = requireRecordField(payload, what);
   if (!Array.isArray(record.genres)) throw invalidResponse(`${what}.genres must be an array`);

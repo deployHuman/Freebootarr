@@ -11,6 +11,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { IndexerError } from "@freebootarr/core";
+
 import { callJson, deleteJson, patchJson, postJson, settingValue, startE2eApp, type E2eApp } from "./e2e-support.js";
 import { createMetadataResolver, liveMetadataSource } from "../src/metadata-deps.js";
 import { resetWantedStore } from "../src/wanted.js";
@@ -115,32 +117,56 @@ function fakeTmdb(): FakeTmdb {
       return json({ genres: [{ id: 18, name: "Drama" }] });
     }
     if (path === "/3/trending/movie/week") {
+      const page = Number(url.searchParams.get("page") ?? "1");
       return json({
-        results: [
-          movie(603, "The Matrix"),
-          movie(604, "Owned Film"),
-          movie(605, "Wanted Film", { genre_ids: [18] }),
-          movie(606, "Dismissed Film"),
-          movie(99, "Alias Film"),
-        ],
+        page,
+        total_pages: 3,
+        results:
+          page === 2
+            ? [movie(608, "Second Page Film")]
+            : [
+                movie(603, "The Matrix"),
+                movie(604, "Owned Film"),
+                movie(605, "Wanted Film", { genre_ids: [18] }),
+                movie(606, "Dismissed Film"),
+                movie(99, "Alias Film"),
+              ],
       });
     }
     if (path === "/3/movie/now_playing") {
       return json({ results: [movie(603, "The Matrix"), movie(604, "Owned Film")] });
     }
     if (path === "/3/movie/upcoming") {
-      return json({ results: [movie(607, "Upcoming Film")] });
+      return json({
+        page: 1,
+        total_pages: 1,
+        results: [movie(607, "Upcoming Film", { release_date: "2027-03-12" })],
+      });
+    }
+    if (path === "/3/discover/movie") {
+      const page = Number(url.searchParams.get("page") ?? "1");
+      return json({
+        page,
+        total_pages: 2,
+        results: [movie(605, "Wanted Film", { genre_ids: [18] })],
+      });
     }
     if (path === "/3/movie/popular") {
       return json({ results: [movie(605, "Wanted Film", { genre_ids: [18] })] });
     }
     if (path === "/3/search/movie") {
+      const page = Number(url.searchParams.get("page") ?? "1");
       return json({
-        results: [
-          movie(603, "The Matrix"),
-          movie(604, "Owned Film"),
-          movie(99, "Alias Film"),
-        ],
+        page,
+        total_pages: 2,
+        results:
+          page === 2
+            ? [movie(609, "Second Search Hit")]
+            : [
+                movie(603, "The Matrix"),
+                movie(604, "Owned Film"),
+                movie(99, "Alias Film"),
+              ],
       });
     }
     if (path === "/3/movie/603") return json(movieDetails(603, "The Matrix"));
@@ -148,7 +174,11 @@ function fakeTmdb(): FakeTmdb {
     if (path === "/3/movie/605") return json(movieDetails(605, "Wanted Film"));
     if (path === "/3/movie/606") return json(movieDetails(606, "Dismissed Film"));
     if (path === "/3/movie/99") return json(movieDetails(99, "Alias Film"));
-    if (path === "/3/movie/607") return json(movieDetails(607, "Upcoming Film"));
+    if (path === "/3/movie/607") {
+      return json({ ...movieDetails(607, "Upcoming Film"), release_date: "2027-03-12" });
+    }
+    if (path === "/3/movie/608") return json(movieDetails(608, "Second Page Film"));
+    if (path === "/3/movie/609") return json(movieDetails(609, "Second Search Hit"));
 
     if (path === "/3/trending/tv/week") {
       return json({
@@ -166,7 +196,7 @@ function fakeTmdb(): FakeTmdb {
       return json({ results: [tv(1401, "Owned Show")] });
     }
     if (path === "/3/discover/tv") {
-      return json({ results: [tv(1402, "New Series")] });
+      return json({ page: 1, total_pages: 1, results: [tv(1402, "New Series")] });
     }
     if (path === "/3/tv/popular") {
       return json({ results: [tv(1399, "Game of Thrones")] });
@@ -196,30 +226,41 @@ function fakeTmdb(): FakeTmdb {
 }
 
 async function startDiscoverApp(
-  options: { readonly withTmdb?: boolean; readonly unavailable?: readonly { readonly providerId: string; readonly reason: string }[] } = {},
+  options: {
+    readonly withTmdb?: boolean;
+    readonly unavailable?: readonly { readonly providerId: string; readonly reason: string }[];
+    readonly setupExtra?: (core: typeof import("@freebootarr/core")) => {
+      readonly wanted?: unknown;
+      readonly discover?: Record<string, unknown>;
+    };
+  } = {},
 ): Promise<E2eApp> {
   const withTmdb = options.withTmdb !== false;
   const tmdb = withTmdb ? fakeTmdb() : null;
   resetWantedStore();
   const app = await startE2eApp({
-    setup: (core) => ({
-      metadata: tmdb === null
-        ? { providers: new Map(), unavailable: options.unavailable ?? [] }
-        : {
-            providers: new Map([
-              [
-                core.TMDB_PROVIDER_ID,
-                new core.TmdbProvider({
-                  apiKey: "test-api-key-0123456789",
-                  fetch: tmdb.fetch,
-                  requestIntervalMs: 0,
-                  now: () => Date.parse(NOW),
-                }),
-              ],
-            ]),
-          },
-      discover: { now: () => NOW },
-    }),
+    setup: (core) => {
+      const extra = options.setupExtra?.(core);
+      return {
+        metadata: tmdb === null
+          ? { providers: new Map(), unavailable: options.unavailable ?? [] }
+          : {
+              providers: new Map([
+                [
+                  core.TMDB_PROVIDER_ID,
+                  new core.TmdbProvider({
+                    apiKey: "test-api-key-0123456789",
+                    fetch: tmdb.fetch,
+                    requestIntervalMs: 0,
+                    now: () => Date.parse(NOW),
+                  }),
+                ],
+              ]),
+            },
+        ...(extra?.wanted === undefined ? {} : { wanted: extra.wanted as never }),
+        discover: { now: () => NOW, ...(extra?.discover ?? {}) },
+      };
+    },
   });
   return app;
 }
@@ -724,4 +765,257 @@ test("missing TMDB and disabled media explain themselves on reads and refuse wri
     tmdbId: 603,
   });
   assert.equal(disabledDismiss.status, 403);
+});
+
+test("shelf paging, genre discover browsing and search paging expose pager facts", async (t) => {
+  const app = await startDiscoverApp();
+  t.after(async () => {
+    resetWantedStore();
+    await app.close();
+  });
+
+  const page1 = await callJson(app, "/api/discover/shelf?media=movie&shelf=trending&page=1");
+  assert.equal(page1.status, 200, JSON.stringify(page1.body));
+  assert.equal(page1.body.shelfId, "trending");
+  assert.equal(page1.body.label, "Trending movies");
+  assert.match(page1.body.description, /TMDB worldwide this week/);
+  assert.equal(page1.body.page, 1);
+  assert.equal(page1.body.totalPages, 3);
+  assert.equal(page1.body.hasMore, true);
+  assert.ok(page1.body.cards.some((card: { providerId: string }) => card.providerId === "603"));
+
+  const page2 = await callJson(app, "/api/discover/shelf?media=movie&shelf=trending&page=2");
+  assert.equal(page2.status, 200);
+  assert.equal(page2.body.page, 2);
+  assert.equal(page2.body.hasMore, true);
+  assert.deepEqual(page2.body.cards.map((card: { providerId: string }) => card.providerId), ["608"]);
+
+  const genre = await callJson(app, "/api/discover/shelf?media=movie&shelf=trending&genre=18&page=1");
+  assert.equal(genre.status, 200, JSON.stringify(genre.body));
+  assert.equal(genre.body.selectedGenre, 18);
+  assert.equal(genre.body.totalPages, 2);
+  assert.deepEqual(genre.body.cards.map((card: { providerId: string }) => card.providerId), ["605"]);
+
+  const search2 = await callJson(app, "/api/discover/search?media=movie&q=matrix&page=2");
+  assert.equal(search2.status, 200, JSON.stringify(search2.body));
+  assert.equal(search2.body.page, 2);
+  assert.equal(search2.body.totalPages, 2);
+  assert.equal(search2.body.hasMore, false);
+  assert.deepEqual(search2.body.cards.map((card: { providerId: string }) => card.providerId), ["609"]);
+
+  assert.equal((await callJson(app, "/api/discover/shelf?media=movie&shelf=nope")).status, 400);
+  assert.equal((await callJson(app, "/api/discover/shelf?media=movie&shelf=trending&page=0")).status, 400);
+  assert.equal((await callJson(app, "/api/discover/shelf?media=movie&shelf=trending&page=501")).status, 400);
+  assert.equal((await callJson(app, "/api/discover/search?media=movie&q=matrix&page=0")).status, 400);
+});
+
+test("availability is manual and read-only; fetch adds to Wanted and grabs with an override", async (t) => {
+  const NOW_LOCAL = "2026-12-04T12:00:00.000Z";
+  const magnet = (character: string): string => `magnet:?xt=urn:btih:${character.repeat(40)}`;
+  const release = (guid: string, title: string, character: string) => ({
+    id: `rel-${guid}`,
+    title,
+    sizeBytes: 4_000_000_000,
+    publishedAt: NOW_LOCAL,
+    categories: [111],
+    indexerCategories: [],
+    downloadUrl: magnet(character),
+    infoUrl: null,
+    guid,
+    protocol: "torrent",
+    seeders: 12,
+    peers: 20,
+    magnetUri: magnet(character),
+    infoHash: character.repeat(40),
+  });
+  const approvedRelease = release(
+    "guid-approved",
+    "The.Matrix.2026.1080p.BluRay.x264-GRP",
+    "a",
+  );
+  const weakRelease = release("guid-weak", "The.Matrix.2026.GRP", "b");
+  let activeReleases: Record<string, unknown>[] = [];
+  let searchCalls = 0;
+  let wantedStore: import("@freebootarr/core").WantedStore | undefined;
+
+  const app = await startDiscoverApp({
+    setupExtra: (core) => {
+      const client = new core.MemoryClient({ id: "memory-discover", protocol: "torrent" });
+      const grabStore = new core.SqlGrabStore();
+      wantedStore = new core.WantedStore({
+        directory: `${core.stateDir()}/wanted-discover-availability`,
+      });
+      const registry = new core.WantedRegistry()
+        .register(core.createMovieDomain())
+        .register(core.createTvDomain())
+        .register(core.createMusicDiscoveryDomain());
+      const indexer = {
+        id: "site-1",
+        name: "Site One",
+        protocol: "torrent",
+        privacy: "private",
+        async capabilities() {
+          return { modes: ["text", "movie"], categories: [111, 211], limits: {} } as never;
+        },
+        async search() {
+          searchCalls += 1;
+          return activeReleases as never;
+        },
+        async resolve() {
+          throw new IndexerError("unsupported", "the client fetches the link itself");
+        },
+        async test() {},
+      } as unknown as import("@freebootarr/core").Indexer;
+      const acquisition = {
+        store: grabStore,
+        service: undefined as never,
+        clients: [client],
+        indexers: [indexer],
+      };
+      return {
+        wanted: { registry, store: wantedStore, actor: "test", now: () => NOW_LOCAL, acquisition },
+        discover: { acquisition },
+      };
+    },
+  });
+  t.after(async () => {
+    resetWantedStore();
+    await app.close();
+  });
+
+  await callJson(app, "/api/discover?media=movie");
+  await callJson(app, "/api/discover/shelf?media=movie&shelf=trending&page=1");
+  assert.equal(searchCalls, 0, "browsing Discover never searches sites");
+
+  activeReleases = [approvedRelease];
+  const available = await postJson(app, "/api/discover/availability", {
+    media: "movie",
+    tmdbId: 603,
+  });
+  assert.equal(available.status, 200, JSON.stringify(available.body));
+  assert.equal(available.body.outcome, "available");
+  assert.equal(available.body.released, true);
+  assert.equal(available.body.items.length, 1);
+  assert.equal(available.body.items[0].approved, 1);
+  assert.equal(available.body.items[0].candidates[0].outcome, "approved");
+  assert.ok(searchCalls > 0, "the manual check searched the sites");
+  assert.equal(
+    (await callJson(app, "/api/wanted?domainId=movie.feature")).body.items.length,
+    0,
+    "checking availability creates no wanted item",
+  );
+
+  activeReleases = [weakRelease];
+  const below = await postJson(app, "/api/discover/availability", {
+    media: "movie",
+    tmdbId: 603,
+  });
+  assert.equal(below.status, 200, JSON.stringify(below.body));
+  assert.equal(below.body.outcome, "below-quality");
+  assert.equal(below.body.items[0].approved, 0);
+  assert.equal(below.body.items[0].candidates[0].outcome, "rejected");
+  assert.ok(below.body.items[0].candidates[0].reason);
+
+  const candidate = {
+    indexerId: "site-1",
+    guid: "guid-weak",
+    title: weakRelease.title,
+  };
+  const preview = await postJson(app, "/api/discover/fetch", {
+    media: "movie",
+    tmdbId: 603,
+    candidate,
+  });
+  assert.equal(preview.status, 200, JSON.stringify(preview.body));
+  assert.equal(preview.body.dryRun, true);
+  assert.equal(preview.body.preview.overrideRequired, true);
+  assert.equal(preview.body.grab, null);
+  assert.equal(
+    (await callJson(app, "/api/wanted?domainId=movie.feature")).body.items.length,
+    0,
+    "a dry-run fetch writes nothing",
+  );
+
+  const unconfirmed = await postJson(app, "/api/discover/fetch", {
+    media: "movie",
+    tmdbId: 603,
+    candidate,
+    override: true,
+    dryRun: false,
+  });
+  assert.equal(unconfirmed.status, 400, JSON.stringify(unconfirmed.body));
+  assert.equal(unconfirmed.body.error.details.code, "confirm-required");
+
+  const refused = await postJson(app, "/api/discover/fetch", {
+    media: "movie",
+    tmdbId: 603,
+    candidate,
+    override: false,
+    dryRun: false,
+    confirm: true,
+  });
+  assert.equal(refused.status, 422, JSON.stringify(refused.body));
+  assert.equal(refused.body.error.details.code, "candidate-rejected");
+
+  const fetched = await postJson(app, "/api/discover/fetch", {
+    media: "movie",
+    tmdbId: 603,
+    candidate,
+    override: true,
+    dryRun: false,
+    confirm: true,
+  });
+  assert.equal(fetched.status, 201, JSON.stringify(fetched.body));
+  assert.equal(fetched.body.overrideUsed, true);
+  assert.equal(typeof fetched.body.decisionId, "number");
+  assert.ok(fetched.body.grab);
+  assert.equal(fetched.body.catalogKey, "movie:movie:tmdb:603");
+  const listed = await callJson(app, "/api/wanted?domainId=movie.feature");
+  assert.equal(listed.body.items.length, 1);
+  assert.equal(listed.body.items[0].subjectId, "tmdb:603");
+  assert.equal(listed.body.items[0].state, "grabbed");
+  assert.equal(wantedStore?.get(fetched.body.wantedId)?.releaseDate, "2026-01-02");
+
+  const beforeUnreleased = searchCalls;
+  const unreleased = await postJson(app, "/api/discover/availability", {
+    media: "movie",
+    tmdbId: 607,
+  });
+  assert.equal(unreleased.status, 200, JSON.stringify(unreleased.body));
+  assert.equal(unreleased.body.outcome, "not-released");
+  assert.equal(unreleased.body.released, false);
+  assert.equal(unreleased.body.releaseDate, "2027-03-12");
+  assert.equal(searchCalls, beforeUnreleased, "an unreleased title does not search sites");
+  assert.equal(unreleased.body.items.length, 0);
+
+  const anyway = await postJson(app, "/api/discover/availability", {
+    media: "movie",
+    tmdbId: 607,
+    searchAnyway: true,
+  });
+  assert.equal(anyway.status, 200, JSON.stringify(anyway.body));
+  assert.notEqual(anyway.body.outcome, "not-released");
+  assert.ok(searchCalls > beforeUnreleased, "Search sites anyway runs the search");
+
+  activeReleases = [];
+  const tvAll = await postJson(app, "/api/discover/availability", {
+    media: "tv",
+    tmdbId: 1399,
+    mode: "all",
+  });
+  assert.equal(tvAll.status, 200, JSON.stringify(tvAll.body));
+  assert.deepEqual(
+    tvAll.body.items.map((item: { season: number | null }) => item.season),
+    [1, 2],
+  );
+  assert.equal(tvAll.body.outcome, "none");
+  const tvLatest = await postJson(app, "/api/discover/availability", {
+    media: "tv",
+    tmdbId: 1399,
+  });
+  assert.equal(tvLatest.status, 200, JSON.stringify(tvLatest.body));
+  assert.deepEqual(
+    tvLatest.body.items.map((item: { season: number | null }) => item.season),
+    [2],
+  );
 });

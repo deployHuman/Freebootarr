@@ -248,11 +248,14 @@ import {
   wantedSetStateCommand,
 } from "./commands/wanted.js";
 import {
+  discoverAvailabilityCommand,
   discoverBrowseCommand,
   discoverDetailsCommand,
   discoverDismissCommand,
+  discoverFetchCommand,
   discoverMusicCommand,
   discoverSearchCommand,
+  discoverShelfCommand,
   discoverWantCommand,
 } from "./commands/discover.js";
 
@@ -318,9 +321,12 @@ export const COMMANDS: readonly CommandDefinition[] = [
   wantedRemoveCommand,
 
   discoverBrowseCommand,
+  discoverShelfCommand,
   discoverDetailsCommand,
   discoverMusicCommand,
   discoverSearchCommand,
+  discoverAvailabilityCommand,
+  discoverFetchCommand,
   discoverWantCommand,
   discoverDismissCommand,
 

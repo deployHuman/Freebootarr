@@ -174,12 +174,17 @@ function parseItem(value: unknown, index: number): WantedItem {
     }
     quality = raw.quality;
   }
+  const releaseDate = optionalText(raw.releaseDate, `items[${index}].releaseDate`);
 
   const expected = wantedId(item.domainId, item.subjectId);
   if (item.id !== expected) {
     throw new TypeError(`items[${index}].id ${item.id} does not match its domain and subject`);
   }
-  return quality === undefined ? item : { ...item, quality };
+  return {
+    ...item,
+    ...(quality === undefined ? {} : { quality }),
+    ...(releaseDate === null ? {} : { releaseDate }),
+  };
 }
 
 /**
@@ -208,6 +213,7 @@ function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
   if (quality !== undefined && !isWantedQuality(quality)) {
     throw new TypeError(`quality must be one of ${WANTED_QUALITIES.join(", ")}`);
   }
+  const releaseDate = optionalText(input.releaseDate, "releaseDate");
   const createdAt = input.at ?? at;
   requireText(createdAt, "at");
 
@@ -225,6 +231,7 @@ function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
     runId,
     origin,
     ...(quality === undefined ? {} : { quality }),
+    ...(releaseDate === null ? {} : { releaseDate }),
   };
 }
 
