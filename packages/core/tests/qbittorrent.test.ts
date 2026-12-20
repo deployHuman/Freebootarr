@@ -31,6 +31,7 @@ interface FakeTorrent {
   infohash_v2?: string;
   files?: FakeFile[];
   category?: string;
+  tags?: string;
 }
 
 function magnetHash(link: string): string | null {
@@ -81,6 +82,7 @@ class FakeQbittorrent {
   readonly createCategoryForms: URLSearchParams[] = [];
   readonly editCategoryForms: URLSearchParams[] = [];
   readonly setCategoryForms: URLSearchParams[] = [];
+  readonly removeTagsForms: URLSearchParams[] = [];
   /** A status other than 200 models a client whose category list is unreadable. */
   categoriesStatus: number | null = null;
 
@@ -237,6 +239,24 @@ class FakeQbittorrent {
         this.setCategoryForms.push(form);
         const target = this.find(form.get("hashes") ?? "");
         if (target !== undefined) target.category = form.get("category") ?? "";
+        send(response, 200, "");
+        return;
+      }
+
+      case "POST /api/v2/torrents/removeTags": {
+        const form = new URLSearchParams(body);
+        this.removeTagsForms.push(form);
+        const target = this.find(form.get("hashes") ?? "");
+        const removed = new Set(
+          (form.get("tags") ?? "").split(",").map((tag) => tag.trim()).filter((tag) => tag.length > 0),
+        );
+        if (target !== undefined) {
+          target.tags = (target.tags ?? "")
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter((tag) => tag.length > 0 && !removed.has(tag))
+            .join(",");
+        }
         send(response, 200, "");
         return;
       }
@@ -981,4 +1001,19 @@ test("an unreachable client is unavailable, not a plain error", async () => {
     () => client.test(),
     (error: unknown) => ClientError.is(error) && error.kind === "unavailable",
   );
+});
+
+test("removeTags drops only the named tags from the torrent", async () => {
+  await withFake(async (fake) => {
+    const client = clientFor(fake);
+    const marker = "freebootarr-13a180aa-874d-44b9-a301-d944a48a8c27";
+    const target = torrent(1, { state: "uploading", progress: 1, tags: `movies, ${marker}, 4k` });
+    fake.seed(target);
+
+    await client.removeTags(target.hash, [marker]);
+
+    assert.equal(fake.removeTagsForms[0]?.get("hashes"), target.hash);
+    assert.equal(fake.removeTagsForms[0]?.get("tags"), marker);
+    assert.deepEqual((await client.get(target.hash))?.tags, ["movies", "4k"]);
+  });
 });

@@ -59,6 +59,7 @@ import {
   listTorrentFiles,
   listTorrentRows,
   removeTorrent,
+  removeTorrentTags,
   resolveAddedId,
   sendAddRequest,
   setTorrentCategory,
@@ -330,6 +331,10 @@ export class QbittorrentClient implements DownloadClient {
 
   async remove(id: string, options: RemoveOptions = {}): Promise<void> {
     await removeTorrent(this.transport, id, options);
+  }
+
+  async removeTags(id: string, tags: readonly string[]): Promise<void> {
+    await removeTorrentTags(this.transport, id, tags);
   }
 
   private async categoryName(name: string): Promise<string> {

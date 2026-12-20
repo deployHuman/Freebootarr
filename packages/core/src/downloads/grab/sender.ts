@@ -19,7 +19,7 @@ import {
   type SendIntent,
 } from "../types.js";
 import { orderCandidates } from "./failover.js";
-import { createMarker } from "./intent.js";
+import { createMarker, removeMarkerTag } from "./intent.js";
 import type { GrabJournal } from "./journal.js";
 import { isDefiniteRefusal, PendingSendError } from "./outcome.js";
 import { withOutboundGrab } from "./outbound.js";
@@ -249,6 +249,7 @@ export class GrabSender {
         clientItemId: result.id,
         state: DOWNLOAD_STATE.sent,
       }, resolved);
+      await removeMarkerTag(client, result.id, intent.marker, this.logger);
       this.policy.noteSent(sent.id, client.id, this.clock());
       this.logger.info("grab sent", { releaseId, clientId: client.id, attempts: sent.attempts });
       return sent;

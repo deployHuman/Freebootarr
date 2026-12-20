@@ -11,7 +11,7 @@ import {
   type GrabRecord,
   type SendIntent,
 } from "../types.js";
-import { matchesIntent } from "./intent.js";
+import { matchesIntent, removeMarkerTag } from "./intent.js";
 import type { GrabJournal } from "./journal.js";
 import { isOutboundGrab } from "./outbound.js";
 import type { GrabPolicy } from "./policy.js";
@@ -71,7 +71,10 @@ export class GrabReconciler {
       }
 
       const settled = await this.reconcileSend(intent, found, at);
-      if (settled !== null) outcomes.push(settled);
+      if (settled !== null) {
+        if (found !== null) await removeMarkerTag(client, found.id, intent.marker, this.logger);
+        outcomes.push(settled);
+      }
     }
 
     return outcomes;

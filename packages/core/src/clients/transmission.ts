@@ -433,6 +433,27 @@ export class TransmissionClient implements DownloadClient {
     );
   }
 
+  /**
+   * Transmission 4 labels are a single list, so removing one means writing
+   * back the labels that remain. Older servers had no labels to plant.
+   */
+  async removeTags(id: string, tags: readonly string[]): Promise<void> {
+    const removed = new Set(tags.map((tag) => tag.trim()).filter((tag) => tag.length > 0));
+    const target = transmissionTarget(id);
+    if (removed.size === 0 || target === null) return;
+    if (!(await this.labelsSupported())) return;
+    const rows = await this.torrents(await this.fields(["hashString", "status"]), [target]);
+    const row = rows[0];
+    if (row === undefined) return;
+    const labels = row.tags.filter((label) => !removed.has(label));
+    if (labels.length === row.tags.length) return;
+    await this.rpc(
+      "torrent-set",
+      { ids: [target], labels },
+      { what: `removing tags from ${String(target)}`, mutating: true },
+    );
+  }
+
   /** Hides the `labels` field from a server that would refuse it. */
   private async fields(base: readonly string[]): Promise<readonly string[]> {
     return (await this.labelsSupported()) ? [...base, "labels"] : base;

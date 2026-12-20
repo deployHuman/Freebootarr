@@ -184,6 +184,21 @@ class FakeTransmission {
         return jsonResponse({ result: "success", arguments: {} });
       }
 
+      case "torrent-set": {
+        const ids = Array.isArray(args["ids"]) ? (args["ids"] as unknown[]) : [];
+        const labels = Array.isArray(args["labels"])
+          ? (args["labels"] as unknown[]).map((label) => String(label))
+          : null;
+        if (labels !== null) {
+          for (const row of this.rows.values()) {
+            if (ids.some((id) => String(id).toLowerCase() === row.hash)) {
+              this.rows.set(row.hash, { ...row, labels });
+            }
+          }
+        }
+        return jsonResponse({ result: "success", arguments: {} });
+      }
+
       default:
         return jsonResponse({ result: "no such method", arguments: {} });
     }
@@ -414,4 +429,20 @@ test("a custom category keeps the configured directory and an explicit path wins
     savePath: "/exact",
   });
   assert.equal(fake.addArgs.at(-1)?.["download-dir"], "/exact");
+});
+
+test("removeTags keeps the remaining labels and is a no-op before 4.0", async () => {
+  const fake = new FakeTransmission();
+  const marker = "freebootarr-13a180aa-874d-44b9-a301-d944a48a8c27";
+  const hash = fake.seed({ hash: HASH_A, name: "alpha", labels: ["tv", marker, "4k"] });
+  const client = clientFor(fake);
+
+  await client.removeTags(hash, [marker]);
+  assert.deepEqual(fake.rows.get(hash)?.labels, ["tv", "4k"]);
+
+  const older = new FakeTransmission();
+  older.rpcVersion = 16;
+  const olderHash = older.seed({ hash: HASH_A, name: "alpha", labels: [] });
+  await clientFor(older).removeTags(olderHash, [marker]);
+  assert.equal(older.countCalls("torrent-set"), 0);
 });

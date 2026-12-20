@@ -3,7 +3,7 @@
  * persist the transition.
  */
 
-import { ClientError, type DownloadClient } from "../../clients/types.js";
+import { ClientError, type DownloadClient, type ClientItem } from "../../clients/types.js";
 import type { Logger } from "../../logs/logger.js";
 import {
   ABSENT_OBSERVATION,
@@ -17,6 +17,7 @@ import {
   isTerminalDownloadState,
   type GrabRecord,
 } from "../types.js";
+import { isMarkerTag, removeMarkerTag } from "./intent.js";
 import type { GrabJournal } from "./journal.js";
 import type { GrabPolicy } from "./policy.js";
 import { messageOf } from "../../errors.js";
@@ -91,6 +92,7 @@ export class GrabObserver {
           this.policy.clearAbsent(grab.id);
           observation = { present: true, state: item.state, progress: item.progress };
           seenAt = at;
+          await this.removeMarker(client, grab, item);
         }
       } catch (error) {
         // Not logged at warn: a client that is down produces this once per
@@ -137,5 +139,18 @@ export class GrabObserver {
     }
 
     return results;
+  }
+
+  /** Clears a marker an older send left behind while the grab is still active. */
+  private async removeMarker(
+    client: DownloadClient,
+    grab: GrabRecord,
+    item: ClientItem,
+  ): Promise<void> {
+    if (!item.tags.some(isMarkerTag)) return;
+    const intent = await this.journal.getIntent(grab.intentId);
+    if (intent !== null && item.tags.includes(intent.marker)) {
+      await removeMarkerTag(client, item.id, intent.marker, this.logger);
+    }
   }
 }
