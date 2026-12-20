@@ -13,14 +13,14 @@ import {
   MUSIC_ENRICHMENT_STATUS_TONE,
 } from "../../lib/musicEnrichmentStatus";
 import { useApi } from "../../lib/useApi";
-import { FILE_ORIGIN_LABEL, METADATA_STATE_LABEL } from "../../lib/libraryLabels";
+import { FILE_ORIGIN_LABEL } from "../../lib/libraryLabels";
 import type {
   CatalogTracking,
   LibraryCatalogDetailResponse,
   LibraryRow,
   LibraryTitleMetadataView,
 } from "../../lib/types";
-import { Badge, Button, Empty, ErrorNote, Field, KeyValue, Loading, formatDate } from "../ui";
+import { Badge, Button, Empty, ErrorNote, Field, Loading, formatDate } from "../ui";
 import { FileDetails } from "./LibraryFiles";
 import styles from "./library.module.css";
 import {
@@ -120,16 +120,12 @@ function FileRow({
         title={file.path}
       >
         <span className={styles.titleFileName}>{name}</span>
-        <span className={styles.titleFilePath}>{file.path}</span>
       </button>
-      <div className={styles.titleFileMeta}>
-        <Badge tone={file.quality === null ? "neutral" : "ready"}>
-          {file.quality === null ? "Unrated" : file.quality.label}
-        </Badge>
-        <Badge tone={file.origin === "adopted" ? "approved" : "neutral"}>
-          {FILE_ORIGIN_LABEL[file.origin]}
-        </Badge>
-      </div>
+      <span className={styles.titleFileSize}>{formatGroupBytes(file.sizeBytes)}</span>
+      <span className={styles.titleFileQuality}>
+        {file.quality === null ? "Unrated" : file.quality.label}
+      </span>
+      <span className={styles.titleFileOrigin}>{FILE_ORIGIN_LABEL[file.origin]}</span>
     </li>
   );
 }
@@ -393,15 +389,6 @@ export function LibraryTitleView({
         )}
       </TitleSection>
 
-      <details className={styles.titleDetailsPanel}>
-        <summary>Library details</summary>
-        <KeyValue items={[
-          ["Catalog key", title.catalogKey],
-          ["Metadata", METADATA_STATE_LABEL[title.metadataState]],
-          ["Quality", title.qualityLabels.join(", ") || "—"],
-          ["Local files", String(data.files.length)],
-        ]} />
-      </details>
     </TitleDetailLayout>
   );
 }
