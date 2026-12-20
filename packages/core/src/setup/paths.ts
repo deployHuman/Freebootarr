@@ -48,6 +48,7 @@ import { listFsRoots, mountOf, type FsRootCandidate } from "../fs/roots.js";
 import { canWrite, identityOf, isDirectory, readMountEntries } from "../fs/probes.js";
 import type { MountEntry } from "../storage/types.js";
 import { isBrowsableOrigin, isNoiseEntry } from "./path-filters.js";
+import { messageOf } from "../errors.js";
 
 /** One directory a person can descend into; the picker renders these rows. */
 export interface PathEntry {
@@ -150,7 +151,7 @@ function errorCode(error: unknown): string {
 
 function readFailure(target: string, error: unknown): string {
   const code = errorCode(error);
-  const message = error instanceof Error ? error.message : String(error);
+  const message = messageOf(error);
   const label = code.length === 0 ? "" : ` (${code})`;
   return `${target} could not be read${label}: ${message}`;
 }

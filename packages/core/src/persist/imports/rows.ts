@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "../../db.js";
 import type { ImportPlan, ImportResult } from "../../import/types.js";
+import { tryParseJsonObject } from "../../json.js";
 import { PersistNotFoundError } from "../errors.js";
 import { isPlacedAs } from "./plan.js";
 import {
@@ -46,6 +47,18 @@ export function importFromRow(row: ImportRow): ImportRecord {
   if (!isImportSource(row.source)) {
     throw new Error(`imports row ${row.id} has an unknown source: ${row.source}`);
   }
+  const planned = tryParseJsonObject(row.planned_json);
+  if (!planned.ok) {
+    throw new Error(`imports row ${row.id} has invalid planned_json`);
+  }
+  let result: ImportResult | null = null;
+  if (row.result_json !== null) {
+    const parsedResult = tryParseJsonObject(row.result_json);
+    if (!parsedResult.ok) {
+      throw new Error(`imports row ${row.id} has invalid result_json`);
+    }
+    result = parsedResult.value as unknown as ImportResult;
+  }
   return {
     id: row.id,
     grabId: row.grab_id === null ? null : row.grab_id,
@@ -53,8 +66,8 @@ export function importFromRow(row: ImportRow): ImportRecord {
     decisionId: row.decision_id === null ? null : Number(row.decision_id),
     state: row.state,
     targetRoot: row.target_root,
-    plan: JSON.parse(row.planned_json) as ImportPlan,
-    result: row.result_json === null ? null : (JSON.parse(row.result_json) as ImportResult),
+    plan: planned.value as unknown as ImportPlan,
+    result,
     reason: row.reason,
     reasonCode: row.reason_code,
     createdAt: Number(row.created_at),

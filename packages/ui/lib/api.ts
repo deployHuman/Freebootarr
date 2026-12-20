@@ -106,8 +106,9 @@ export async function api<T>(
     headers: requestHeaders("application/json", init, token),
   });
 
-  const text = await response.text();
-  const body: unknown = text.length === 0 ? null : JSON.parse(text);
+  const parsed = tryParseJson(await response.text());
+  if (!parsed.ok && response.ok) throw new Error(NON_JSON_RESPONSE);
+  const body: unknown = parsed.ok ? parsed.value : null;
 
   if (!response.ok) {
     const error = errorFrom(response, body);
@@ -121,6 +122,33 @@ export async function api<T>(
   }
 
   return body as T;
+}
+
+const NON_JSON_RESPONSE = "the server returned a non-JSON response";
+const INVALID_STREAM_FRAME = "the server sent an invalid stream frame";
+
+type ParsedJson = { readonly ok: true; readonly value: unknown } | { readonly ok: false };
+
+/**
+ * Parse a response body without letting a SyntaxError escape with a snippet of
+ * the page (or a token) in its message. An empty body is a valid `null`.
+ */
+function tryParseJson(text: string): ParsedJson {
+  if (text.length === 0) return { ok: true, value: null };
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function parseStreamFrame(line: string, reader: ReadableStreamDefaultReader<Uint8Array>): unknown {
+  try {
+    return JSON.parse(line) as unknown;
+  } catch {
+    void reader.cancel().catch(() => undefined);
+    throw new Error(INVALID_STREAM_FRAME);
+  }
 }
 
 function errorFrom(response: Response, body: unknown): ApiError {
@@ -158,13 +186,13 @@ export async function apiNdjson(
 
   const contentType = response.headers.get("content-type") ?? "";
   if (!response.ok || !contentType.includes("application/x-ndjson")) {
-    const text = await response.text();
-    const body: unknown = text.length === 0 ? null : JSON.parse(text);
+    const parsed = tryParseJson(await response.text());
     if (response.ok) {
-      onLine({ type: "report", report: body });
+      if (!parsed.ok) throw new Error(NON_JSON_RESPONSE);
+      onLine({ type: "report", report: parsed.value });
       return;
     }
-    const error = errorFrom(response, body);
+    const error = errorFrom(response, parsed.ok ? parsed.value : null);
     if (error.unauthorized && options.announceUnauthorized !== false && init.signal?.aborted !== true) {
       reportUnauthorized(generation);
     }
@@ -183,13 +211,13 @@ export async function apiNdjson(
     while (newline !== -1) {
       const line = buffer.slice(0, newline).trim();
       buffer = buffer.slice(newline + 1);
-      if (line.length > 0) onLine(JSON.parse(line) as unknown);
+      if (line.length > 0) onLine(parseStreamFrame(line, reader));
       newline = buffer.indexOf("\n");
     }
   }
   buffer += decoder.decode();
   const rest = buffer.trim();
-  if (rest.length > 0) onLine(JSON.parse(rest) as unknown);
+  if (rest.length > 0) onLine(parseStreamFrame(rest, reader));
 }
 
 export function apiJson<T>(
@@ -219,16 +247,8 @@ export async function apiDownload(
     headers: requestHeaders("application/octet-stream", init, token),
   });
   if (!response.ok) {
-    let body: unknown = null;
-    const text = await response.text();
-    if (text.length > 0) {
-      try {
-        body = JSON.parse(text) as unknown;
-      } catch {
-        body = null;
-      }
-    }
-    const error = errorFrom(response, body);
+    const parsed = tryParseJson(await response.text());
+    const error = errorFrom(response, parsed.ok ? parsed.value : null);
     if (error.unauthorized && init.signal?.aborted !== true) reportUnauthorized(generation);
     throw error;
   }
@@ -256,25 +276,21 @@ export async function apiUpload<T>(
       ...headers,
     },
   });
-  const text = await response.text();
-  let body: unknown = null;
-  if (text.length > 0) {
-    try {
-      body = JSON.parse(text) as unknown;
-    } catch {
-      if (response.ok) throw new Error("the server returned a non-JSON response");
-      body = null;
-    }
-  }
+  const parsed = tryParseJson(await response.text());
   if (!response.ok) {
-    const error = errorFrom(response, body);
+    const error = errorFrom(response, parsed.ok ? parsed.value : null);
     if (error.unauthorized) reportUnauthorized(generation);
     throw error;
   }
-  return body as T;
+  if (!parsed.ok) throw new Error(NON_JSON_RESPONSE);
+  return parsed.value as T;
 }
 
 export function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
-  return String(error);
+  try {
+    return String(error);
+  } catch {
+    return "unknown error";
+  }
 }

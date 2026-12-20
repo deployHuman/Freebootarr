@@ -12,7 +12,8 @@
  * because "the provider finally named this id" is not a person's decision.
  */
 
-import { appendEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent } from "../events/stream.js";
 import { normaliseMbid } from "./mbid.js";
 import { requireTrimmedText } from "../validators.js";
 import {
@@ -88,7 +89,7 @@ export function saveTasteArtist(input: TasteArtistInput, actor: string): TasteAr
           disambiguation: next.disambiguation,
         });
         appendEvent({
-          type: "taste.artist_updated",
+          type: EVENT_TYPE.tasteArtistUpdated,
           actor: by,
           mediaType: "music",
           subjectKind: "artist",
@@ -112,7 +113,7 @@ export function saveTasteArtist(input: TasteArtistInput, actor: string): TasteAr
       added_by: by,
     });
     appendEvent({
-      type: "taste.artist_added",
+      type: EVENT_TYPE.tasteArtistAdded,
       actor: by,
       at,
       mediaType: "music",
@@ -139,7 +140,7 @@ export function removeTasteArtist(role: TasteArtistRole, mbid: string, actor: st
     if (row === undefined || row.role !== role) return false;
     writer.remove(id);
     appendEvent({
-      type: "taste.artist_removed",
+      type: EVENT_TYPE.tasteArtistRemoved,
       actor: by,
       mediaType: "music",
       subjectKind: "artist",

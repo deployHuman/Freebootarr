@@ -11,6 +11,7 @@
 
 import { promises as fs } from "node:fs";
 
+import { OPERATION_OUTCOME, UNDO_OUTCOME } from "../domain.js";
 import {
   removeMusicEnrichmentRun,
   selectMetadataWritesForCatalog,
@@ -26,6 +27,7 @@ import {
   type MetadataWriteKind,
 } from "./metadata-write.js";
 import { readEmbeddedTags } from "./tags.js";
+import { messageOf } from "../errors.js";
 
 export const MUSIC_ENRICH_REVERT_OUTCOMES = [
   "planned",
@@ -34,6 +36,13 @@ export const MUSIC_ENRICH_REVERT_OUTCOMES = [
   "failed",
 ] as const;
 export type MusicEnrichRevertOutcome = (typeof MUSIC_ENRICH_REVERT_OUTCOMES)[number];
+
+export const MUSIC_ENRICH_REVERT_OUTCOME = {
+  planned: "planned",
+  reverted: "reverted",
+  refused: "refused",
+  failed: "failed",
+} as const satisfies Readonly<Record<MusicEnrichRevertOutcome, MusicEnrichRevertOutcome>>;
 
 export interface MusicEnrichRevertStep {
   readonly kind: "tag" | MetadataWriteKind;
@@ -130,10 +139,10 @@ async function tagRefusalReason(row: TagWriteRow): Promise<string | null> {
 
 function counted(steps: readonly MusicEnrichRevertStep[]): MusicEnrichRevertReport["counts"] {
   return {
-    planned: steps.filter((step) => step.outcome === "planned").length,
-    reverted: steps.filter((step) => step.outcome === "reverted").length,
-    refused: steps.filter((step) => step.outcome === "refused").length,
-    failed: steps.filter((step) => step.outcome === "failed").length,
+    planned: steps.filter((step) => step.outcome === MUSIC_ENRICH_REVERT_OUTCOME.planned).length,
+    reverted: steps.filter((step) => step.outcome === MUSIC_ENRICH_REVERT_OUTCOME.reverted).length,
+    refused: steps.filter((step) => step.outcome === MUSIC_ENRICH_REVERT_OUTCOME.refused).length,
+    failed: steps.filter((step) => step.outcome === MUSIC_ENRICH_REVERT_OUTCOME.failed).length,
   };
 }
 
@@ -148,8 +157,8 @@ export async function revertMusicEnrichment(
   const runId =
     request.runId?.trim() ||
     queueRow?.run_id ||
-    selectTagWritesForCatalog(catalogKey).find((row) => row.outcome === "written")?.run_id ||
-    selectMetadataWritesForCatalog(catalogKey).find((row) => row.outcome === "written")?.run_id ||
+    selectTagWritesForCatalog(catalogKey).find((row) => row.outcome === OPERATION_OUTCOME.written)?.run_id ||
+    selectMetadataWritesForCatalog(catalogKey).find((row) => row.outcome === OPERATION_OUTCOME.written)?.run_id ||
     null;
   if (runId === null) {
     throw new MusicEnrichRevertError(
@@ -160,7 +169,7 @@ export async function revertMusicEnrichment(
   const tagRows = selectTagWritesForRun(runId).filter(
     (row) =>
       row.catalog_key === catalogKey &&
-      row.outcome === "written" &&
+      row.outcome === OPERATION_OUTCOME.written &&
       row.backup_path !== null,
   );
   const metadataRows = selectMetadataWritesForRun(runId).filter(
@@ -190,7 +199,7 @@ export async function revertMusicEnrichment(
     };
     const refusal = await tagRefusalReason(row);
     if (refusal !== null) {
-      steps.push({ ...stepBase, outcome: "refused", reason: refusal });
+      steps.push({ ...stepBase, outcome: MUSIC_ENRICH_REVERT_OUTCOME.refused, reason: refusal });
       continue;
     }
     try {
@@ -204,24 +213,27 @@ export async function revertMusicEnrichment(
         ...stepBase,
         outcome:
           result.outcome === "restored"
-            ? "reverted"
-            : result.outcome === "planned"
-              ? "planned"
-              : "refused",
+            ? MUSIC_ENRICH_REVERT_OUTCOME.reverted
+            : result.outcome === UNDO_OUTCOME.planned
+              ? MUSIC_ENRICH_REVERT_OUTCOME.planned
+              : MUSIC_ENRICH_REVERT_OUTCOME.refused,
         reason: result.reason,
       });
     } catch (error) {
       if (error instanceof RecoveryError) {
         steps.push({
           ...stepBase,
-          outcome: error.code === "not-restorable" ? "refused" : "failed",
+          outcome:
+            error.code === "not-restorable"
+              ? MUSIC_ENRICH_REVERT_OUTCOME.refused
+              : MUSIC_ENRICH_REVERT_OUTCOME.failed,
           reason: error.message,
         });
       } else {
         steps.push({
           ...stepBase,
-          outcome: "failed",
-          reason: error instanceof Error ? error.message : String(error),
+          outcome: MUSIC_ENRICH_REVERT_OUTCOME.failed,
+          reason: messageOf(error),
         });
       }
     }
@@ -240,7 +252,7 @@ export async function revertMusicEnrichment(
         catalogKey: step.catalogKey,
         path: step.targetPath,
         backupPath: step.backupPath,
-        outcome: step.outcome === "undone" ? "reverted" : step.outcome,
+        outcome: step.outcome === UNDO_OUTCOME.undone ? "reverted" : step.outcome,
         reason: step.reason,
       });
     }

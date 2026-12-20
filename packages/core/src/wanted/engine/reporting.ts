@@ -6,7 +6,7 @@
  * the decisions that were recorded.
  */
 
-import type { Gate } from "../../domain.js";
+import { ACTION, OUTCOME, type Gate } from "../../domain.js";
 import {
   recordDecisions,
   type Decision,
@@ -22,8 +22,6 @@ import type {
   WantedSourceReport,
 } from "../types.js";
 import type { Evaluated, SourceRunState } from "./types.js";
-
-const DECISION_ACTION = "search";
 
 function zeroCounts(): WantedOutcomeCounts {
   return {
@@ -54,7 +52,7 @@ function decisionInput(entry: Evaluated, domain: WantedDomain<unknown>, now: str
     subjectKind: domain.subjectKind,
     subjectId: entry.subjectId,
     subjectName: entry.subjectName,
-    action: DECISION_ACTION,
+    action: ACTION.search,
     outcome: entry.outcome,
     gate: entry.gate,
     reasons: entry.reasons.length === 0 ? null : entry.reasons,
@@ -78,7 +76,7 @@ export function recordRunDecisions(
   // leave earlier outcomes committed.
   return recordDecisions(evaluated.map((entry) => {
     const input = decisionInput(entry, domain, now, runId);
-    if (entry.outcome !== "published" || domain.explain === undefined || entry.components === null) return input;
+    if (entry.outcome !== OUTCOME.published || domain.explain === undefined || entry.components === null) return input;
     const contributions = Object.fromEntries(
       Object.entries(entry.components).map(([key, value]) => [key, value * (weights[key] ?? 0)]),
     );
@@ -145,9 +143,9 @@ export function summarizeRun(input: RunSummaryInput): DiscoveryRunReport {
 
   for (const entry of evaluated) {
     totals.considered += 1;
-    if (entry.outcome === "published") totals.published += 1;
-    else if (entry.outcome === "below_floor") totals.belowFloor += 1;
-    else if (entry.outcome === "rejected") totals.rejected += 1;
+    if (entry.outcome === OUTCOME.published) totals.published += 1;
+    else if (entry.outcome === OUTCOME.below_floor) totals.belowFloor += 1;
+    else if (entry.outcome === OUTCOME.rejected) totals.rejected += 1;
     else totals.deferred += 1;
     if (entry.promoted) totals.promoted += 1;
     addGate(byGate, entry.gate);
@@ -156,9 +154,9 @@ export function summarizeRun(input: RunSummaryInput): DiscoveryRunReport {
     const bucket = perSource.get(entry.sourceId);
     if (bucket !== undefined) {
       bucket.counts.considered += 1;
-      if (entry.outcome === "published") bucket.counts.published += 1;
-      else if (entry.outcome === "below_floor") bucket.counts.belowFloor += 1;
-      else if (entry.outcome === "rejected") bucket.counts.rejected += 1;
+      if (entry.outcome === OUTCOME.published) bucket.counts.published += 1;
+      else if (entry.outcome === OUTCOME.below_floor) bucket.counts.belowFloor += 1;
+      else if (entry.outcome === OUTCOME.rejected) bucket.counts.rejected += 1;
       else bucket.counts.deferred += 1;
       if (entry.promoted) bucket.counts.promoted += 1;
       addGate(bucket.byGate, entry.gate);

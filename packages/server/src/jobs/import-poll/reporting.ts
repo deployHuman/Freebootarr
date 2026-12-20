@@ -4,6 +4,7 @@
  */
 
 import {
+  EVENT_TYPE,
   heldRetentionDays,
   messageOf,
   sweepHeldCopies,
@@ -64,7 +65,7 @@ export async function sweepHeldDestinations(input: {
       warnings.push(...swept.warnings);
       if (counts.removed > 0 || counts.refused > 0 || counts.warnings > 0) {
         context.log.info("held copies swept", { ...counts });
-        context.emit("import.held_sweep", { ...counts });
+        context.emit(EVENT_TYPE.importHeldSweep, { ...counts });
       }
       for (const entry of swept.refused) {
         context.log.warn("a held copy was refused by the sweep", {

@@ -12,6 +12,7 @@ import type {
 } from "../scan-types.js";
 import type { LibraryScanDeps } from "./deps.js";
 import { LibraryScanRequestError } from "./errors.js";
+import { messageOf } from "../../errors.js";
 
 export interface RootGroup {
   readonly realPath: string;
@@ -52,7 +53,7 @@ async function statRoot(root: ScanRootInput): Promise<ScanRoot> {
       path: resolved,
       mediaType: root.mediaType,
       realPath: null,
-      error: error instanceof Error ? error.message : String(error),
+      error: messageOf(error),
     };
   }
 }

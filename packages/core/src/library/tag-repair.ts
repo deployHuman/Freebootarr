@@ -14,8 +14,14 @@ import { promises as fs, type Stats } from "node:fs";
 import path from "node:path";
 
 import { CONFIG } from "../config/index.js";
-import type { OperationAction, OperationOutcome } from "../domain.js";
-import { appendEvent } from "../events.js";
+import {
+  OPERATION_ACTION,
+  OPERATION_OUTCOME,
+  type OperationAction,
+  type OperationOutcome,
+} from "../domain.js";
+import { appendEvent } from "../events/stream.js";
+import { EVENT_TYPE } from "../events/types.js";
 import { copyFileExclusive } from "../fs/atomic.js";
 import { lstatOrNullQuiet } from "../fs/lstat.js";
 import { reserveHoldBackup } from "../import/hold-backup.js";
@@ -31,8 +37,7 @@ import { getLibraryScan, scanItemsById } from "./scan.js";
 import type { LibraryScanItem } from "./scan-types.js";
 import { readEmbeddedTags, tagReaderSupports } from "./tags.js";
 import { TagWriteError, writeTags, type TagWriteChanges } from "./tag-write.js";
-
-const TAG_REPAIR_EVENT = "library.tags.repaired";
+import { messageOf } from "../errors.js";
 
 export const TAG_REPAIR_REFUSALS = [
   "item-not-in-scan",
@@ -135,8 +140,8 @@ function refusal(
     itemId: item.id,
     path: item.path,
     format: formatOf(item.path),
-    action: "refuse",
-    outcome: "refused",
+    action: OPERATION_ACTION.refuse,
+    outcome: OPERATION_OUTCOME.refused,
     changes: [],
     backupPath: null,
     code,
@@ -197,11 +202,11 @@ async function makeBackup(file: string, backup: string): Promise<void> {
 
 function countsOf(items: readonly TagRepairItem[]): TagRepairCounts {
   return {
-    planned: items.filter((item) => item.action === "write" && item.outcome === "planned").length,
-    written: items.filter((item) => item.outcome === "written").length,
-    skipped: items.filter((item) => item.outcome === "skipped").length,
-    refused: items.filter((item) => item.outcome === "refused").length,
-    failed: items.filter((item) => item.outcome === "failed").length,
+    planned: items.filter((item) => item.action === OPERATION_ACTION.write && item.outcome === OPERATION_OUTCOME.planned).length,
+    written: items.filter((item) => item.outcome === OPERATION_OUTCOME.written).length,
+    skipped: items.filter((item) => item.outcome === OPERATION_OUTCOME.skipped).length,
+    refused: items.filter((item) => item.outcome === OPERATION_OUTCOME.refused).length,
+    failed: items.filter((item) => item.outcome === OPERATION_OUTCOME.failed).length,
   };
 }
 
@@ -222,7 +227,7 @@ function recordRefusal(
     changesJson: JSON.stringify(planned.changes),
     at: new Date().toISOString(),
   });
-  finishTagWrite({ id: row.id, outcome: "refused", reason });
+  finishTagWrite({ id: row.id, outcome: OPERATION_OUTCOME.refused, reason });
 }
 
 async function plan(item: LibraryScanItem): Promise<TagRepairItem> {
@@ -256,8 +261,8 @@ async function plan(item: LibraryScanItem): Promise<TagRepairItem> {
       itemId: item.id,
       path: item.path,
       format: formatOf(item.path),
-      action: "skip",
-      outcome: "skipped",
+      action: OPERATION_ACTION.skip,
+      outcome: OPERATION_OUTCOME.skipped,
       changes: [],
       backupPath: null,
       code: "no-changes",
@@ -268,8 +273,8 @@ async function plan(item: LibraryScanItem): Promise<TagRepairItem> {
     itemId: item.id,
     path: item.path,
     format: formatOf(item.path),
-    action: "write",
-    outcome: "planned",
+    action: OPERATION_ACTION.write,
+    outcome: OPERATION_OUTCOME.planned,
     changes,
     backupPath: null,
     code: null,
@@ -288,7 +293,7 @@ async function apply(
   if (stat === null || !identityMatches(stat, item.identity)) {
     const message = "the file changed after the preview";
     recordRefusal(runId, scanId, item, planned, message, null);
-    return { ...planned, outcome: "refused", code: "changed-since-scan", message };
+    return { ...planned, outcome: OPERATION_OUTCOME.refused, code: "changed-since-scan", message };
   }
 
   let backupPath: string;
@@ -296,9 +301,9 @@ async function apply(
     backupPath = await backupPathFor(root, item.path, stat);
     await makeBackup(item.path, backupPath);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     recordRefusal(runId, scanId, item, planned, message, null);
-    return { ...planned, outcome: "refused", code: "backup-failed", message };
+    return { ...planned, outcome: OPERATION_OUTCOME.refused, code: "backup-failed", message };
   }
 
   const changes: TagWriteChanges = Object.fromEntries(
@@ -316,9 +321,9 @@ async function apply(
 
   try {
     await writeTags(item.path, changes);
-    finishTagWrite({ id: row.id, outcome: "written", reason: null });
+    finishTagWrite({ id: row.id, outcome: OPERATION_OUTCOME.written, reason: null });
     appendEvent({
-      type: TAG_REPAIR_EVENT,
+      type: EVENT_TYPE.libraryTagsRepaired,
       actor: "library",
       mediaType: "music",
       subjectKind: item.subject?.kind ?? null,
@@ -331,13 +336,13 @@ async function apply(
         changes: planned.changes,
       },
     });
-    return { ...planned, outcome: "written", backupPath };
+    return { ...planned, outcome: OPERATION_OUTCOME.written, backupPath };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    finishTagWrite({ id: row.id, outcome: "failed", reason: message });
+    const message = messageOf(error);
+    finishTagWrite({ id: row.id, outcome: OPERATION_OUTCOME.failed, reason: message });
     return {
       ...planned,
-      outcome: "failed",
+      outcome: OPERATION_OUTCOME.failed,
       backupPath,
       code: "write-failed",
       message,
@@ -399,8 +404,8 @@ function tagRefusal(
 ): MusicTagWriteResult {
   return {
     path,
-    action: "refuse",
-    outcome: "refused",
+    action: OPERATION_ACTION.refuse,
+    outcome: OPERATION_OUTCOME.refused,
     changes,
     backupPath: null,
     code,
@@ -441,8 +446,8 @@ export async function writeCanonicalMusicTags(
   if (changes.length === 0) {
     return {
       path: options.path,
-      action: "skip",
-      outcome: "skipped",
+      action: OPERATION_ACTION.skip,
+      outcome: OPERATION_OUTCOME.skipped,
       changes: [],
       backupPath: null,
       code: "no-changes",
@@ -452,8 +457,8 @@ export async function writeCanonicalMusicTags(
   if (options.dryRun) {
     return {
       path: options.path,
-      action: "write",
-      outcome: "planned",
+      action: OPERATION_ACTION.write,
+      outcome: OPERATION_OUTCOME.planned,
       changes,
       backupPath: null,
       code: null,
@@ -477,7 +482,7 @@ export async function writeCanonicalMusicTags(
     return tagRefusal(
       options.path,
       "backup-failed",
-      error instanceof Error ? error.message : String(error),
+      messageOf(error),
       changes,
     );
   }
@@ -502,9 +507,9 @@ export async function writeCanonicalMusicTags(
       options.path,
       Object.fromEntries(changes.map((change) => [change.field, change.after])),
     );
-    finishTagWrite({ id: row.id, outcome: "written", reason: null });
+    finishTagWrite({ id: row.id, outcome: OPERATION_OUTCOME.written, reason: null });
     appendEvent({
-      type: TAG_REPAIR_EVENT,
+      type: EVENT_TYPE.libraryTagsRepaired,
       actor: options.actor ?? "library",
       mediaType: "music",
       subjectKind: options.subjectKind ?? null,
@@ -521,33 +526,33 @@ export async function writeCanonicalMusicTags(
     });
     return {
       path: options.path,
-      action: "write",
-      outcome: "written",
+      action: OPERATION_ACTION.write,
+      outcome: OPERATION_OUTCOME.written,
       changes,
       backupPath,
       code: null,
       message: null,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     if (error instanceof TagWriteError) {
       await fs.rm(backupPath, { force: true });
-      finishTagWrite({ id: row.id, outcome: "refused", reason: message });
+      finishTagWrite({ id: row.id, outcome: OPERATION_OUTCOME.refused, reason: message });
       return {
         path: options.path,
-        action: "refuse",
-        outcome: "refused",
+        action: OPERATION_ACTION.refuse,
+        outcome: OPERATION_OUTCOME.refused,
         changes,
         backupPath: null,
         code: error.code,
         message,
       };
     }
-    finishTagWrite({ id: row.id, outcome: "failed", reason: message });
+    finishTagWrite({ id: row.id, outcome: OPERATION_OUTCOME.failed, reason: message });
     return {
       path: options.path,
-      action: "write",
-      outcome: "failed",
+      action: OPERATION_ACTION.write,
+      outcome: OPERATION_OUTCOME.failed,
       changes,
       backupPath,
       code: "write-failed",
@@ -601,8 +606,8 @@ export async function repairLibraryTags(request: TagRepairRequest): Promise<TagR
       itemId: id,
       path: "",
       format: null,
-      action: "refuse",
-      outcome: "refused",
+      action: OPERATION_ACTION.refuse,
+      outcome: OPERATION_OUTCOME.refused,
       changes: [],
       backupPath: null,
       code: "item-not-in-scan",
@@ -613,7 +618,7 @@ export async function repairLibraryTags(request: TagRepairRequest): Promise<TagR
   for (const item of found) {
     const result = await plan(item);
     items.push(result);
-    if (result.action !== "write") continue;
+    if (result.action !== OPERATION_ACTION.write) continue;
     const root = rootFor(scan, item);
     if (root === null) {
       items[items.length - 1] = refusal(item, "outside-root", "the item is outside every root this scan walked");

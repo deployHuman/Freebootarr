@@ -11,6 +11,7 @@
 
 import { asRecord } from "../../json.js";
 import {
+  CLIENT_STATE,
   clientItem,
   type ClientFile,
   type ClientItem,
@@ -50,13 +51,13 @@ const COMPLETE_UPLOAD_STATES = new Set([
 ]);
 
 function mapState(raw: string, progress: number): ClientState {
-  if (progress >= 1 && COMPLETE_UPLOAD_STATES.has(raw)) return "finished";
-  if (QUEUED_STATES.has(raw)) return "queued";
-  if (TRANSFERRING_STATES.has(raw)) return "downloading";
-  if (STOPPED_STATES.has(raw)) return "paused";
+  if (progress >= 1 && COMPLETE_UPLOAD_STATES.has(raw)) return CLIENT_STATE.finished;
+  if (QUEUED_STATES.has(raw)) return CLIENT_STATE.queued;
+  if (TRANSFERRING_STATES.has(raw)) return CLIENT_STATE.downloading;
+  if (STOPPED_STATES.has(raw)) return CLIENT_STATE.paused;
   // `error`, `missingFiles` and any word this adapter has never seen are all
   // failures: guessing "downloading" would hide a job that needs a decision.
-  return "failed";
+  return CLIENT_STATE.failed;
 }
 
 export interface TorrentRow {

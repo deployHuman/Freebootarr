@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import {
   CONFIG,
+  EVENT_TYPE,
   MUSIC_ENRICH_STATUS,
   MUSIC_ENRICHMENT_STATUS,
   claimMusicEnrichment,
@@ -14,6 +15,7 @@ import {
   enrichMusicAlbum,
   finishMusicEnrichment,
   isRetryableProviderError,
+  messageOf,
   musicEnrichDetail,
   musicEnrichProviderFromMetadata,
   providerOutageOf,
@@ -30,8 +32,6 @@ import {
 import { convertMusicArtwork } from "../library-catalog.js";
 import { musicBrainzEnrichSource } from "../music-enrich-provider.js";
 import { refreshMusicSubject } from "../screen-metadata.js";
-
-const MUSIC_ENRICH_SETTLED_EVENT = "music.enrich.settled";
 
 export interface MusicEnrichHandlerOptions {
   readonly provider?: MusicEnrichProvider;
@@ -164,7 +164,7 @@ export function createMusicEnrichHandler(
         ...(retryAt === null ? {} : { retryAt }),
       };
       items.push(item);
-      context.emit(MUSIC_ENRICH_SETTLED_EVENT, {
+      context.emit(EVENT_TYPE.musicEnrichSettled, {
         catalogKey,
         status: item.status,
         releaseMbid: item.releaseMbid,
@@ -194,7 +194,7 @@ export function createMusicEnrichHandler(
           at: now,
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = messageOf(error);
         const outage = providerOutageOf(error);
         if (outage !== null) {
           const item = handBackOnOutage(row.catalog_key, runId, outage, {
@@ -317,7 +317,7 @@ export function createMusicEnrichHandler(
         } catch (error) {
           logger.warn("the enriched album's catalog metadata could not be refreshed", {
             catalogKey: row.catalog_key,
-            reason: error instanceof Error ? error.message : String(error),
+            reason: messageOf(error),
           });
         }
       } else if (dbStatus === MUSIC_ENRICHMENT_STATUS.review) review += 1;
@@ -348,7 +348,7 @@ export function createMusicEnrichHandler(
           retryAt,
         });
       }
-      context.emit(MUSIC_ENRICH_SETTLED_EVENT, {
+      context.emit(EVENT_TYPE.musicEnrichSettled, {
         catalogKey: row.catalog_key,
         status: result.status,
         releaseMbid: result.releaseMbid,

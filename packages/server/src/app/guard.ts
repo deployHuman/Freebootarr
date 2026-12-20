@@ -8,9 +8,9 @@
  */
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { appendEvent, effectiveSettings, userVersion } from "@freebootarr/core";
+import { EVENT_TYPE, appendEvent, effectiveSettings, userVersion } from "@freebootarr/core";
 import { callerOf } from "../auth.js";
-import { ticketAdmitsStream } from "../events-ticket.js";
+import { ticketAdmitsStream } from "../events/ticket.js";
 import {
   HEADER_CONTENT_LENGTH,
   HEADER_CONTENT_TYPE,
@@ -132,7 +132,7 @@ export function guardApiRequest(
   });
   if (refusal !== null) {
     appendEvent({
-      type: "auth.origin_refused",
+      type: EVENT_TYPE.authOriginRefused,
       actor: "core:auth",
       payload: {
         code: refusal.code,

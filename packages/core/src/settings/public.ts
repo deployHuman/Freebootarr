@@ -1,9 +1,10 @@
 /** Keep write-only settings out of representations that may leave the process. */
 
+import { EVENT_TYPE } from "../events/types.js";
 import { SETTING_SPECS } from "./specs.js";
 
 /** The one event type a settings write records. */
-export const SETTINGS_CHANGED_EVENT = "settings.changed";
+export const SETTINGS_CHANGED_EVENT = EVENT_TYPE.settingsChanged;
 
 export function isWriteOnlySetting(key: string): boolean {
   return SETTING_SPECS[key]?.writeOnly === true;

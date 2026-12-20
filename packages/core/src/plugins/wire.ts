@@ -31,6 +31,7 @@ import {
 } from "./manifest.js";
 import { recordField, rejectUnknownFields } from "./fields.js";
 import { isPositiveInteger } from "../validators.js";
+import { messageOf } from "../errors.js";
 
 /** The largest single message either side may send, in UTF-8 bytes. */
 export const MAX_MESSAGE_BYTES = 256 * 1024;
@@ -485,7 +486,7 @@ export function parseMessageLine(line: string, path = "message"): PluginMessage 
   try {
     value = JSON.parse(line);
   } catch (error) {
-    fail(path, `is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    fail(path, `is not valid JSON: ${messageOf(error)}`);
   }
   return parseMessage(value, path);
 }
@@ -496,7 +497,7 @@ export function encodeMessage(message: PluginMessage): string {
   try {
     line = JSON.stringify(message);
   } catch (error) {
-    fail("message", `is not serialisable: ${error instanceof Error ? error.message : String(error)}`);
+    fail("message", `is not serialisable: ${messageOf(error)}`);
   }
 
   const bytes = Buffer.byteLength(line, "utf8");

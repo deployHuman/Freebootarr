@@ -16,6 +16,7 @@
 import path from "node:path";
 
 import {
+  EVENT_TYPE,
   MEDIA_EXTENSIONS,
   SIDECARS,
   defaultAdoptionRater,
@@ -44,7 +45,7 @@ function extensionOf(file: string): string {
   return path.extname(file).toLowerCase();
 }
 
-export const IMPORT_NAMING_FALLBACK_EVENT = "import.naming_fallback";
+export const IMPORT_NAMING_FALLBACK_EVENT = EVENT_TYPE.importNamingFallback;
 
 /**
  * Resolve every candidate's target before planning. Music reads tags from the

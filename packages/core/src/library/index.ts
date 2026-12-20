@@ -35,7 +35,7 @@ import {
   selectLibrarySubjectExists,
   type LibraryInsert,
 } from "../persist/library.js";
-import { MEDIA_TYPES, isMediaType, type MediaType } from "../domain.js";
+import { MEDIA_TYPES, OUTCOME, isMediaType, type MediaType } from "../domain.js";
 import { requireText } from "../validators.js";
 import type { PlacementResult } from "../import/types.js";
 import { libraryEntryFromRow } from "./entry.js";
@@ -129,7 +129,7 @@ export function recordLibraryPlacements(input: LibraryRecordInput): LibraryRecor
   const decisionId = positiveId(input.decisionId, "decisionId");
   const decision = getDecision(decisionId);
   if (decision === null) throw new TypeError(`no decision ${decisionId}`);
-  if (decision.outcome !== "approved") {
+  if (decision.outcome !== OUTCOME.approved) {
     throw new TypeError(
       `decision ${decisionId} is ${decision.outcome}; only an approved decision may place a file`,
     );

@@ -29,7 +29,7 @@ import type {
   EncryptedBackupDocumentView,
   SettingsDocumentView,
 } from "../api-types.js";
-import { CliError, UsageError } from "../errors.js";
+import { CliError, UsageError, messageOf } from "../errors.js";
 import { isRecord, keyValues, requirePositional } from "./helpers.js";
 
 const EXPORT_PATH = "/api/backup/export";
@@ -73,7 +73,7 @@ async function resolvePassphrase(
     try {
       value = stripTrailingNewline(readFileSync(file, "utf8"));
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = messageOf(error);
       throw new UsageError(`cannot read the backup passphrase file ${file}: ${reason}`);
     }
   } else if (fromStdin) {
@@ -117,7 +117,7 @@ function classifyBackupFile(file: string): BackupFile {
     }
   } catch (error) {
     if (error instanceof UsageError) throw error;
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     throw new UsageError(`cannot read the backup file ${file}: ${reason}`);
   }
 
@@ -137,7 +137,7 @@ function classifyBackupFile(file: string): BackupFile {
   try {
     text = readFileSync(file, "utf8");
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     throw new UsageError(`cannot read the backup file ${file}: ${reason}`);
   }
   let parsed: unknown;
@@ -206,7 +206,7 @@ function writeJsonOutput(out: string, document: unknown): void {
   try {
     writeFileSync(out, `${JSON.stringify(document, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     throw new CliError(`cannot write ${out}: ${reason}`);
   }
 }
@@ -226,7 +226,7 @@ async function writeStateOutput(
     renameSync(temporary, out);
   } catch (error) {
     rmSync(temporary, { force: true });
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     throw new CliError(`cannot write the state archive to ${out}: ${reason}`);
   }
   const numberHeader = (name: string): number | null => {

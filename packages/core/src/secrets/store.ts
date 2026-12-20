@@ -22,6 +22,7 @@ import {
   type SecretScope,
 } from "./envelope.js";
 import { SecretKeyring, type SecretKeyStatus, type SecretKeyringOptions } from "./keyring.js";
+import { messageOf } from "../errors.js";
 
 export interface SecretTrouble {
   readonly scope: SecretScope;
@@ -128,7 +129,7 @@ export class SecretStore {
         error instanceof SecretEnvelopeError
           ? error
           : new SecretEnvelopeError(
-              error instanceof Error ? error.message : String(error),
+              messageOf(error),
               "secret-unreadable",
             );
       noteSecretTrouble(scope, id, failure, this.#clock());

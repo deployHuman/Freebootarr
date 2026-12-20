@@ -22,11 +22,13 @@ import {
   isMusicEnrichmentStatus,
   libraryRootFor,
   loggerFor,
+  messageOf,
   musicEnrichDetail,
   musicEnrichProviderFromMetadata,
   revertMusicEnrichment,
   selectMusicEnrichmentCatalogKeys,
   selectMusicEnrichmentRows,
+  tryParseJson,
   type MusicEnrichProvider,
   type MusicEnrichResult,
   type MusicEnrichmentStatus,
@@ -52,6 +54,12 @@ import {
   optionalEnrichOffset,
   optionalEnrichString,
 } from "./library-catalog-request.js";
+
+function storedDetail(text: string | null): unknown {
+  if (text === null) return null;
+  const parsed = tryParseJson(text);
+  return parsed.ok ? parsed.value : null;
+}
 
 function defaultMusicEnrichProvider(deps: LibraryCatalogDeps): MusicEnrichProvider {
   if (deps.musicEnrichProvider !== undefined) return deps.musicEnrichProvider;
@@ -103,7 +111,7 @@ export async function handleLibraryCatalogMusic(
         } catch (error) {
           loggerFor("music").warn("the reverted album's catalog metadata could not be refreshed", {
             catalogKey,
-            reason: error instanceof Error ? error.message : String(error),
+            reason: messageOf(error),
           });
         }
       }
@@ -177,7 +185,7 @@ export async function handleLibraryCatalogMusic(
           updatedAt: row.updated_at,
           processedAt: row.processed_at,
           runId: row.run_id,
-          detail: row.detail_json === null ? null : (JSON.parse(row.detail_json) as unknown),
+          detail: storedDetail(row.detail_json),
         })),
         counts,
         albums: albums.size,
@@ -259,7 +267,7 @@ export async function handleLibraryCatalogMusic(
           } catch (error) {
             loggerFor("music").warn("the enriched album's catalog metadata could not be refreshed", {
               catalogKey,
-              reason: error instanceof Error ? error.message : String(error),
+              reason: messageOf(error),
             });
           }
         }

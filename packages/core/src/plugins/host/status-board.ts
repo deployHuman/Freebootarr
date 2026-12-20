@@ -1,6 +1,6 @@
 /** Status, audit and log projection for the plugin host. */
 
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
 import { messageOf } from "../../errors.js";
 import { PLUGIN_LOG_LEVELS, type PluginLogLevel } from "../context.js";
 import type { PolicyDescriptor } from "../wire.js";

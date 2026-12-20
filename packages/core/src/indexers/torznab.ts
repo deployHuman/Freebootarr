@@ -30,6 +30,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
+import { DOWNLOAD_PROTOCOL } from "../domain.js";
 import { requireText } from "../validators.js";
 import {
   capsCacheKey,
@@ -84,7 +85,7 @@ export class TorznabIndexer implements Indexer {
   constructor(options: TorznabIndexerOptions) {
     this.id = requireText(options.id, "id");
     this.name = requireText(options.name, "name");
-    this.protocol = requireIndexerProtocol(options.protocol ?? "torrent");
+    this.protocol = requireIndexerProtocol(options.protocol ?? DOWNLOAD_PROTOCOL.torrent);
     this.privacy = requireIndexerPrivacy(options.privacy);
 
     let base: URL;

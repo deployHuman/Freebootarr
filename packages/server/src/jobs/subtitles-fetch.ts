@@ -6,6 +6,7 @@
 
 import {
   CONFIG,
+  OPERATION_OUTCOME,
   fetchSubtitles,
   type JobContext,
   type JobHandler,
@@ -56,7 +57,7 @@ export function createSubtitlesFetchHandler(): JobHandler {
       },
     );
     for (const item of report.items) {
-      if (item.outcome === "failed") {
+      if (item.outcome === OPERATION_OUTCOME.failed) {
         context.log.warn("a subtitle fetch failed", {
           mediaPath: item.mediaPath,
           language: item.language,

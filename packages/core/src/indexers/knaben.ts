@@ -13,6 +13,8 @@
  */
 
 import { CONFIG } from "../config/index.js";
+import { DOWNLOAD_PROTOCOL } from "../domain.js";
+import { messageOf } from "../errors.js";
 import {
   createHttpClient,
   HttpError,
@@ -137,14 +139,14 @@ function releaseOf(hit: unknown): Release | string {
       downloadUrl,
       infoUrl: text(hit.details),
       guid,
-      protocol: "torrent",
+      protocol: DOWNLOAD_PROTOCOL.torrent,
       seeders: count(hit.seeders),
       peers: count(hit.peers),
       magnetUri: magnet,
       infoHash: hash === null ? null : normaliseTorrentHash(hash),
     });
   } catch (error) {
-    return error instanceof Error ? error.message : "the hit could not be mapped";
+    return messageOf(error, "the hit could not be mapped");
   }
 }
 
@@ -176,7 +178,7 @@ export interface KnabenIndexerOptions {
 export class KnabenIndexer implements Indexer {
   readonly id: string;
   readonly name: string;
-  readonly protocol: IndexerProtocol = "torrent";
+  readonly protocol: IndexerProtocol = DOWNLOAD_PROTOCOL.torrent;
   readonly privacy: IndexerPrivacy = "public";
 
   readonly #http: HttpClient;

@@ -10,7 +10,7 @@
  * compare-and-set.
  *
  * `listAfter` is a projection, not a second event decoder: it selects only the
- * columns the envelope carries. `listEvents` in `events.ts` is newest-first with
+ * columns the envelope carries. `listEvents` in `events/stream.ts` is newest-first with
  * one type filter, which is the right shape for the UI and the wrong shape for a
  * dispatcher that must walk forward over a set of subscribed types. The payload
  * round-trip is the same JSON the stream stores; a row whose payload is not an
@@ -35,7 +35,7 @@ import type {
   NotificationEvent,
   NotificationStore,
 } from "../notifications/dispatch.js";
-import { isRecord } from "../json.js";
+import { tryParseJsonObject } from "../json.js";
 import { messageOf } from "../errors.js";
 import { sqlPlaceholders } from "./chunks.js";
 
@@ -180,16 +180,16 @@ export class SqlNotificationStore implements NotificationStore {
       .all(afterId, ...params, limit) as unknown as EventRow[];
 
     return rows.map((row) => {
-      const payload: unknown = JSON.parse(row.payload_json);
-      if (!isRecord(payload)) {
-        throw new TypeError(`events row ${row.id} has a payload that is not an object`);
+      const parsed = tryParseJsonObject(row.payload_json);
+      if (!parsed.ok) {
+        throw new TypeError(`events row ${row.id} has invalid payload_json`);
       }
       return {
         id: Number(row.id),
         at: row.at,
         type: row.type,
         actor: row.actor,
-        payload,
+        payload: parsed.value,
       };
     });
   }

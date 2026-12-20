@@ -1,3 +1,5 @@
+import { ACTION, OUTCOME } from "../domain.js";
+import { DOWNLOAD_STATE } from "../downloads/types.js";
 import {
   countGrabAttempts,
   selectLatestGrabAttemptOutcome,
@@ -68,7 +70,7 @@ function latestAttemptOutcome(identity: string): string | null {
  */
 function failedAttempts(identity: string): number {
   return countGrabAttempts({
-    where: ["decisions.release_identity = ?", "grab_attempts.outcome = 'failed'"],
+    where: ["decisions.release_identity = ?", `grab_attempts.outcome = '${DOWNLOAD_STATE.failed}'`],
     params: [identity],
   });
 }
@@ -91,9 +93,9 @@ function approvalEvidence(identity: string): number | null {
     selectNewestDecisionId({
       where: [
         "decisions.release_identity = ?",
-        "(decisions.outcome = 'approved'" +
-          " OR (decisions.action = 'grab'" +
-          " AND decisions.outcome IN ('published','approved')))",
+        `(decisions.outcome = '${OUTCOME.approved}'` +
+          ` OR (decisions.action = '${ACTION.grab}'` +
+          ` AND decisions.outcome IN ('${OUTCOME.published}','${OUTCOME.approved}')))`,
       ],
       params: [identity],
     }) ?? null
@@ -194,7 +196,7 @@ export function releaseLedgerVerdict(
 
   const latest = latestAttemptOutcome(record.identity);
   const attempts = failedAttempts(record.identity);
-  if (latest === "failed") {
+  if (latest === DOWNLOAD_STATE.failed) {
     if (attempts >= bound) {
       return verdict("attempts_exhausted", { decisionId: approved, attempts });
     }

@@ -4,14 +4,14 @@
  * route can call it without the integrations router importing the job handler.
  */
 
-import { backfillMusicDiscoveryAdditions } from "@freebootarr/core";
+import { WANTED_STATE, backfillMusicDiscoveryAdditions } from "@freebootarr/core";
 import { defaultWantedStore } from "./wanted.js";
 
 export function backfillDiscoveryImports(): number {
   const items = defaultWantedStore()
     .listWhere(
       (item) =>
-        item.mediaType === "music" && item.origin === "discovery" && item.state === "imported",
+        item.mediaType === "music" && item.origin === "discovery" && item.state === WANTED_STATE.imported,
     )
     .map((item) => ({
       subjectId: item.subjectId,

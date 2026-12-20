@@ -13,7 +13,7 @@ delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 
 type WantedModule = typeof import("../src/wanted/index.js");
 type DecisionsModule = typeof import("../src/decisions.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 type DbModule = typeof import("../src/db.js");
 type MigrationsModule = typeof import("../src/migrations.js");
 type MusicModule = typeof import("../src/wanted/domains/music.js");
@@ -54,7 +54,7 @@ before(async () => {
   ({ createTvDomain } = await import("../src/wanted/domains/tv.js"));
   ({ createMovieDomain, movieIdentify } = await import("../src/wanted/domains/movie.js"));
   ({ recordDecisions, queryDecisions, scoreComponents } = await import("../src/decisions.js"));
-  ({ listEvents } = await import("../src/events.js"));
+  ({ listEvents } = await import("../src/events/index.js"));
   ({ closeDb } = await import("../src/db.js"));
   // These cases exercise the engine, not the taste. The default map would make
   // every genre-less fixture a no_tags rejection, so the file starts with no

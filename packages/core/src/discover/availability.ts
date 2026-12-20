@@ -7,6 +7,7 @@
  * presses "Check availability" — there is no sweep over Discover cards.
  */
 
+import { OUTCOME } from "../domain.js";
 import type { SearchRequest } from "../indexers/index.js";
 import type { Settings } from "../settings/specs.js";
 import {
@@ -19,7 +20,7 @@ import type {
   WantedAcquireSearchResult,
 } from "../wanted/acquire-types.js";
 import { wantedId } from "../wanted/store.js";
-import type { WantedItem, WantedItemInput } from "../wanted/types.js";
+import { WANTED_STATE, type WantedItem, type WantedItemInput } from "../wanted/types.js";
 
 export const DISCOVER_AVAILABILITY_OUTCOMES = [
   "not-released",
@@ -76,7 +77,7 @@ function transientWanted(input: WantedItemInput, now: string): WantedItem {
     subjectKind: input.subjectKind,
     subjectId: input.subjectId,
     subjectName: input.subjectName,
-    state: "wanted",
+    state: WANTED_STATE.wanted,
     reason: input.reason ?? null,
     createdAt: input.at ?? now,
     updatedAt: input.at ?? now,
@@ -93,7 +94,7 @@ function orderPreviews(
   previews: readonly WantedAcquireCandidatePreview[],
 ): WantedAcquireCandidatePreview[] {
   const rank = (preview: WantedAcquireCandidatePreview): number =>
-    preview.outcome === "approved" ? 0 : preview.outcome === "deferred" ? 1 : 2;
+    preview.outcome === OUTCOME.approved ? 0 : preview.outcome === OUTCOME.deferred ? 1 : 2;
   return [...previews].sort((left, right) => rank(left) - rank(right));
 }
 
@@ -149,13 +150,13 @@ export async function checkDiscoverAvailability(
       input.runId,
     );
     const approved = evaluation.candidates.filter(
-      (entry) => entry.validation.outcome === "approved",
+      (entry) => entry.validation.outcome === OUTCOME.approved,
     ).length;
     const rejected = evaluation.candidates.filter(
-      (entry) => entry.validation.outcome === "rejected",
+      (entry) => entry.validation.outcome === OUTCOME.rejected,
     ).length;
     const deferred = evaluation.candidates.filter(
-      (entry) => entry.validation.outcome === "deferred",
+      (entry) => entry.validation.outcome === OUTCOME.deferred,
     ).length;
     const outcome =
       evaluation.candidates.length === 0

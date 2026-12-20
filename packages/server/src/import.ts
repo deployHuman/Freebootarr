@@ -66,6 +66,7 @@ import {
   type PlaceOperations,
   type PlacementResult,
   IMPORT_REFUSED_EVENT,
+  IMPORT_SOURCE,
 } from "@freebootarr/core";
 import {
   HttpError,
@@ -400,7 +401,7 @@ export async function handleImport(
       // No grab: this request is the authority for the placement, and the row
       // says so. The poll records its own rows as `source: "grab"`.
       grabId: null,
-      source: "manual",
+      source: IMPORT_SOURCE.manual,
       ...(deps.place === undefined ? {} : { place: deps.place }),
       ...(deps.record === undefined ? {} : { record: deps.record }),
     });

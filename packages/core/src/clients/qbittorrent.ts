@@ -18,11 +18,12 @@
  * has one module while the adapter's behaviour stays in one place to read.
  */
 
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import type { Logger } from "../logs/logger.js";
 import { CONFIG } from "../config/index.js";
 import { loggerFor } from "../logs/root.js";
 import {
+  CLIENT_STATE,
   ClientError,
   clientItem,
   type AddRequest,
@@ -62,6 +63,7 @@ import {
   sendAddRequest,
   setTorrentCategory,
 } from "./qbittorrent/torrents.js";
+import { messageOf } from "../errors.js";
 
 export interface QbittorrentOptions {
   id?: string | undefined;
@@ -88,7 +90,7 @@ export const DEFAULT_TIMEOUT_MS = CONFIG.http.timeoutMs.default;
 
 export class QbittorrentClient implements DownloadClient {
   readonly id: string;
-  readonly protocol: DownloadProtocol = "torrent";
+  readonly protocol: DownloadProtocol = DOWNLOAD_PROTOCOL.torrent;
 
   private readonly category: string | null;
   private readonly savePath: string | null;
@@ -209,7 +211,8 @@ export class QbittorrentClient implements DownloadClient {
       if (!row.hashes.has(wanted)) continue;
       // Files are the import manifest: worth one request only once the payload
       // is whole, and never on a poll of a seeding box.
-      const files = row.state === "finished" ? await listTorrentFiles(this.transport, row.id) : [];
+      const files =
+        row.state === CLIENT_STATE.finished ? await listTorrentFiles(this.transport, row.id) : [];
       return clientItem({ ...torrentItem(row), files });
     }
     return null;
@@ -343,7 +346,7 @@ export class QbittorrentClient implements DownloadClient {
       this.logger.warn("the category could not be prepared; the requested name was sent", {
         clientId: this.id,
         category: name,
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
       });
       return name;
     }

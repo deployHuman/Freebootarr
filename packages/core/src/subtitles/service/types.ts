@@ -2,7 +2,8 @@
  * Public types, constants and report shapes of the subtitle service.
  */
 
-import type { UndoOutcome } from "../../domain.js";
+import type { OperationOutcome, UndoOutcome } from "../../domain.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import type { Settings } from "../../settings/specs.js";
 import type {
   SubtitleCandidate,
@@ -10,8 +11,8 @@ import type {
   SubtitleProviderAvailability,
 } from "../types.js";
 
-export const SUBTITLE_WRITTEN_EVENT = "subtitle.written";
-export const SUBTITLE_REFUSED_EVENT = "subtitle.refused";
+export const SUBTITLE_WRITTEN_EVENT = EVENT_TYPE.subtitleWritten;
+export const SUBTITLE_REFUSED_EVENT = EVENT_TYPE.subtitleRefused;
 export const SUBTITLE_SIDECAR_HOLD_DIRECTORY = "subtitles";
 
 export interface SubtitleServiceOptions {
@@ -49,13 +50,16 @@ export interface SubtitleFetchOptions {
   readonly maxDownloads?: number;
 }
 
+/** The subtitle fetch outcomes are the shared plan/apply outcomes minus `skipped`. */
+export type SubtitleFetchOutcome = Exclude<OperationOutcome, "skipped">;
+
 export interface SubtitleFetchItem {
   readonly catalogKey: string;
   readonly mediaType: "movie" | "tv";
   readonly mediaPath: string;
   readonly language: string;
   readonly targetPath: string;
-  readonly outcome: "planned" | "written" | "refused" | "failed";
+  readonly outcome: SubtitleFetchOutcome;
   readonly code: string | null;
   readonly reason: string | null;
   readonly provider: string | null;

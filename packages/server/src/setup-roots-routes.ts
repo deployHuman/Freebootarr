@@ -11,6 +11,7 @@ import { realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import {
+  MEDIA_LEAF,
   MEDIA_TYPES,
   effectiveSettings,
   holdForeground,
@@ -19,8 +20,10 @@ import {
   listFolder,
   listFsRoots,
   listMountTargets,
+  mediaSettingKey,
   mountOf,
   suggestStorageRoots,
+  type MediaType,
   type StoragePurpose,
 } from "@freebootarr/core";
 import {
@@ -79,7 +82,12 @@ function rootCandidateOf(raw: unknown): RootCandidate[] {
       if (!MEDIA_TYPES.some((known) => known === type) || typeof value !== "string") {
         throw new HttpError(400, "mediaRoots must map music, movie or tv to a path");
       }
-      if (value.trim().length > 0) out.push({ key: `media.${type}.library_root`, path: value.trim() });
+      if (value.trim().length > 0) {
+        out.push({
+          key: mediaSettingKey(type as MediaType, MEDIA_LEAF.libraryRootLeaf),
+          path: value.trim(),
+        });
+      }
     }
   }
   if (out.length === 0) {

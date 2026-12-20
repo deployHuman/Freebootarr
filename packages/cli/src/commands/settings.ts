@@ -18,7 +18,7 @@ import type {
   SettingsResponse,
   SettingResetResponse,
 } from "../api-types.js";
-import { CliError, UsageError } from "../errors.js";
+import { CliError, UsageError, messageOf } from "../errors.js";
 import { isRecord, keyValues, requirePositional } from "./helpers.js";
 
 // An offline preview cannot ask the server for setting metadata. The one
@@ -351,7 +351,7 @@ function readSettingsDocument(file: string): unknown {
   try {
     text = readFileSync(file, "utf8");
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = messageOf(error);
     throw new UsageError(`cannot read a settings document from ${file}: ${reason}`);
   }
   try {

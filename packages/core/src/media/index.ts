@@ -18,7 +18,8 @@
  * so a typo cannot quietly read `undefined` and look like "off" or "unset".
  */
 
-import { MEDIA_TYPES, isMediaType, type Gate, type MediaType } from "../domain.js";
+import { GATE, MEDIA_TYPES, isMediaType, type MediaType } from "../domain.js";
+import { MEDIA_LEAF } from "./leaves.js";
 import type { PolicyReason, Rating } from "../engine/types.js";
 import { MUSIC_QUALITY_LADDER } from "../engine/media/music.js";
 import { MOVIE_QUALITY_LADDER } from "../engine/media/movie.js";
@@ -33,6 +34,8 @@ import {
 } from "../settings/media-indexers.js";
 
 /** The scope marker; a scoped leaf is `<prefix>.<type>.<key>`. */
+export { MEDIA_LEAF } from "./leaves.js";
+
 export const MEDIA_SCOPE_PREFIX = "media";
 
 // Declarations are static (`SETTING_SPECS` and `DEFAULTS` are frozen at load),
@@ -84,7 +87,7 @@ export function scopedSetting<T>(
 
 /** Whether a media type runs at all. Absent row means on, the code default. */
 export function mediaEnabled(type: MediaType, settings: Settings = effectiveSettings()): boolean {
-  return scopedSetting<boolean>("enabled", type, settings);
+  return scopedSetting<boolean>(MEDIA_LEAF.enabled, type, settings);
 }
 
 /**
@@ -94,7 +97,7 @@ export function mediaEnabled(type: MediaType, settings: Settings = effectiveSett
  * not being pursued even while the type remains visible.
  */
 export function mediaAcquireEnabled(type: MediaType, settings: Settings = effectiveSettings()): boolean {
-  return scopedSetting<boolean>("acquire", type, settings) !== false;
+  return scopedSetting<boolean>(MEDIA_LEAF.acquire, type, settings) !== false;
 }
 
 /**
@@ -121,7 +124,7 @@ export function acquisitionEnabled(type: MediaType, settings: Settings = effecti
  * half-finished install into a 500 on every placement.
  */
 export function libraryRootFor(type: MediaType, settings: Settings = effectiveSettings()): string {
-  const scoped = scopedSetting<string>("library_root", type, settings);
+  const scoped = scopedSetting<string>(MEDIA_LEAF.libraryRootLeaf, type, settings);
   if (typeof scoped === "string" && scoped.trim().length > 0) return scoped.trim();
   return settings.import.library_root.trim();
 }
@@ -146,12 +149,12 @@ export function libraryRoots(
  * to "is this worth replacing what I have".
  */
 export function editionOutranksBitrate(type: MediaType): boolean {
-  return scopedSetting<boolean>("edition_outranks_bitrate", type);
+  return scopedSetting<boolean>(MEDIA_LEAF.editionOutranksBitrate, type);
 }
 
 /** The enabled types in `MEDIA_TYPES` order, so no caller has to sort them. */
 export function enabledMediaTypes(settings = effectiveSettings()): readonly MediaType[] {
-  return MEDIA_TYPES.filter((type) => scopedSetting<boolean>("enabled", type, settings));
+  return MEDIA_TYPES.filter((type) => scopedSetting<boolean>(MEDIA_LEAF.enabled, type, settings));
 }
 
 const QUALITY_LADDERS: Readonly<Record<MediaType, readonly { readonly id: string }[]>> = {
@@ -171,7 +174,7 @@ export function mediaQualityProfileFloor(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): number | null {
-  const profile = scopedSetting<string>("quality.profile", type, settings);
+  const profile = scopedSetting<string>(MEDIA_LEAF.quality.profile, type, settings);
   return ladderRank(type, profile);
 }
 
@@ -180,7 +183,7 @@ export function mediaQualityCeilingRank(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): number | null {
-  const ceiling = scopedSetting<string>("quality.ceiling", type, settings);
+  const ceiling = scopedSetting<string>(MEDIA_LEAF.quality.ceiling, type, settings);
   return ladderRank(type, ceiling);
 }
 
@@ -189,7 +192,7 @@ export function mediaQualityCutoffRank(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): number | null {
-  const cutoff = scopedSetting<string>("quality.cutoff", type, settings);
+  const cutoff = scopedSetting<string>(MEDIA_LEAF.quality.cutoff, type, settings);
   return ladderRank(type, cutoff);
 }
 
@@ -198,7 +201,7 @@ export function mediaQualityUpgradesAllowed(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): boolean {
-  return scopedSetting<boolean>("quality.upgrade_allowed", type, settings) !== false;
+  return scopedSetting<boolean>(MEDIA_LEAF.quality.upgradeAllowed, type, settings) !== false;
 }
 
 /** The quality-gate leaves a page shows and links to its settings. */
@@ -215,10 +218,10 @@ export function mediaQualityGate(
   settings: Settings = effectiveSettings(),
 ): MediaQualityGate {
   return {
-    profile: scopedSetting<string>("quality.profile", type, settings),
-    ceiling: scopedSetting<string>("quality.ceiling", type, settings),
-    cutoff: scopedSetting<string>("quality.cutoff", type, settings),
-    upgradeAllowed: scopedSetting<boolean>("quality.upgrade_allowed", type, settings) !== false,
+    profile: scopedSetting<string>(MEDIA_LEAF.quality.profile, type, settings),
+    ceiling: scopedSetting<string>(MEDIA_LEAF.quality.ceiling, type, settings),
+    cutoff: scopedSetting<string>(MEDIA_LEAF.quality.cutoff, type, settings),
+    upgradeAllowed: scopedSetting<boolean>(MEDIA_LEAF.quality.upgradeAllowed, type, settings) !== false,
   };
 }
 
@@ -227,8 +230,6 @@ export const QUALITY_GATE_SOURCE = Object.freeze({
   profile: "media.quality-profile",
   ceiling: "media.quality-ceiling",
 } as const);
-
-const QUALITY_NOT_ALLOWED: Gate = "quality_not_allowed";
 
 /**
  * Floor and ceiling rejections for one already-rated candidate. One home for
@@ -245,7 +246,7 @@ export function mediaQualityGateReasons(
   if (floor !== null && rating.rank < floor) {
     return [
       {
-        code: QUALITY_NOT_ALLOWED,
+        code: GATE.qualityNotAllowed,
         severity: "reject",
         message: `quality rank ${rating.rank} (${rating.label}) is below the ${type} quality profile floor rank ${floor}`,
         source: QUALITY_GATE_SOURCE.profile,
@@ -256,7 +257,7 @@ export function mediaQualityGateReasons(
   if (ceiling !== null && rating.rank > ceiling) {
     return [
       {
-        code: QUALITY_NOT_ALLOWED,
+        code: GATE.qualityNotAllowed,
         severity: "reject",
         message: `quality rank ${rating.rank} (${rating.label}) is above the ${type} quality ceiling rank ${ceiling}`,
         source: QUALITY_GATE_SOURCE.ceiling,
@@ -298,8 +299,8 @@ export function mediaNaming(
   settings: Settings = effectiveSettings(),
 ): { readonly template: string; readonly folder_template: string } {
   return {
-    template: scopedSetting<string>("naming.template", type, settings),
-    folder_template: scopedSetting<string>("naming.folder_template", type, settings),
+    template: scopedSetting<string>(MEDIA_LEAF.naming.template, type, settings),
+    folder_template: scopedSetting<string>(MEDIA_LEAF.naming.folderTemplate, type, settings),
   };
 }
 
@@ -309,8 +310,8 @@ export function mediaWantedLimits(
   settings: Settings = effectiveSettings(),
 ): { readonly maxPerDay: number; readonly maxTotal: number } {
   return {
-    maxPerDay: scopedSetting<number>("wanted.max_per_day", type, settings),
-    maxTotal: scopedSetting<number>("wanted.max_total", type, settings),
+    maxPerDay: scopedSetting<number>(MEDIA_LEAF.wanted.maxPerDay, type, settings),
+    maxTotal: scopedSetting<number>(MEDIA_LEAF.wanted.maxTotal, type, settings),
   };
 }
 
@@ -319,7 +320,7 @@ export function mediaWantedMaxPerRun(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): number {
-  return scopedSetting<number>("wanted.max_per_run", type, settings);
+  return scopedSetting<number>(MEDIA_LEAF.wanted.maxPerRun, type, settings);
 }
 
 export type MediaMetadataMode = "overwrite" | "fill-missing";
@@ -328,22 +329,22 @@ export function mediaMetadataMode(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): MediaMetadataMode {
-  return scopedSetting<MediaMetadataMode>("metadata.mode", type, settings);
+  return scopedSetting<MediaMetadataMode>(MEDIA_LEAF.metadata.mode, type, settings);
 }
 
 export function mediaMetadataLayout(
   type: MediaType,
   settings: Settings = effectiveSettings(),
 ): MediaMetadataLayout {
-  return scopedSetting<MediaMetadataLayout>("metadata.layout", type, settings);
+  return scopedSetting<MediaMetadataLayout>(MEDIA_LEAF.metadata.layout, type, settings);
 }
 
 export function mediaMetadataNfo(type: MediaType, settings: Settings = effectiveSettings()): boolean {
-  return scopedSetting<boolean>("metadata.nfo", type, settings);
+  return scopedSetting<boolean>(MEDIA_LEAF.metadata.nfo, type, settings);
 }
 
 export function mediaMetadataJson(type: MediaType, settings: Settings = effectiveSettings()): boolean {
-  return scopedSetting<boolean>("metadata.json", type, settings);
+  return scopedSetting<boolean>(MEDIA_LEAF.metadata.json, type, settings);
 }
 
 /** Where actor headshots in a screen NFO come from. Music has no cast. */
@@ -352,7 +353,7 @@ export function mediaCastImages(
   settings: Settings = effectiveSettings(),
 ): ScreenCastImages {
   if (type === "music") return "off";
-  const value = scopedSetting<string>("metadata.cast_images", type, settings);
+  const value = scopedSetting<string>(MEDIA_LEAF.metadata.castImages, type, settings);
   return value === "remote" || value === "off" ? value : "local";
 }
 
@@ -362,7 +363,7 @@ export function mediaCastImagesPath(
   settings: Settings = effectiveSettings(),
 ): string {
   if (type === "music") return "";
-  return scopedSetting<string>("metadata.cast_images_path", type, settings).trim();
+  return scopedSetting<string>(MEDIA_LEAF.metadata.castImagesPath, type, settings).trim();
 }
 
 export interface MediaMusicArtwork {
@@ -374,15 +375,15 @@ export interface MediaMusicArtwork {
 
 /** Whether this type writes provider artwork during a metadata write. */
 export function mediaArtworkWrite(type: MediaType, settings: Settings = effectiveSettings()): boolean {
-  return scopedSetting<boolean>("artwork.write", type, settings);
+  return scopedSetting<boolean>(MEDIA_LEAF.artwork.write, type, settings);
 }
 
 export function musicArtworkSettings(settings: Settings = effectiveSettings()): MediaMusicArtwork {
   return {
-    write: scopedSetting<boolean>("artwork.write", "music", settings),
-    format: scopedSetting<MediaMusicArtwork["format"]>("artwork.format", "music", settings),
-    size: scopedSetting<MediaMusicArtwork["size"]>("artwork.size", "music", settings),
-    filename: scopedSetting<MediaMusicArtwork["filename"]>("artwork.filename", "music", settings),
+    write: scopedSetting<boolean>(MEDIA_LEAF.artwork.write, "music", settings),
+    format: scopedSetting<MediaMusicArtwork["format"]>(MEDIA_LEAF.artwork.format, "music", settings),
+    size: scopedSetting<MediaMusicArtwork["size"]>(MEDIA_LEAF.artwork.size, "music", settings),
+    filename: scopedSetting<MediaMusicArtwork["filename"]>(MEDIA_LEAF.artwork.filename, "music", settings),
   };
 }
 
@@ -390,8 +391,8 @@ export function musicTagFieldSettings(
   settings: Settings = effectiveSettings(),
 ): { readonly basic: boolean; readonly ids: boolean; readonly release_details: boolean } {
   return {
-    basic: scopedSetting<boolean>("metadata.tag_fields.basic", "music", settings),
-    ids: scopedSetting<boolean>("metadata.tag_fields.ids", "music", settings),
-    release_details: scopedSetting<boolean>("metadata.tag_fields.release_details", "music", settings),
+    basic: scopedSetting<boolean>(MEDIA_LEAF.metadata.tagFields.basic, "music", settings),
+    ids: scopedSetting<boolean>(MEDIA_LEAF.metadata.tagFields.ids, "music", settings),
+    release_details: scopedSetting<boolean>(MEDIA_LEAF.metadata.tagFields.releaseDetails, "music", settings),
   };
 }

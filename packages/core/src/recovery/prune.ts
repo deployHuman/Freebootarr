@@ -3,7 +3,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { appendEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent } from "../events/stream.js";
 import { isMissing, messageOf } from "../errors.js";
 import { isWithinRoot } from "../import/guard.js";
 import { HOLD_DIRECTORY, holdTimestampPath } from "../import/target.js";
@@ -141,7 +142,7 @@ export async function pruneRecovery(
 
   if (!dryRun && (removed.length > 0 || refused.length > 0)) {
     appendEvent({
-      type: "recovery.pruned",
+      type: EVENT_TYPE.recoveryPruned,
       actor,
       at: nowIso,
       payload: {

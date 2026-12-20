@@ -35,7 +35,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { appendEvent } from "../events.js";
+import { appendEvent } from "../events/stream.js";
 import { isoTime } from "../time.js";
 import { loggerFor } from "../logs/root.js";
 import type { Logger } from "../logs/logger.js";

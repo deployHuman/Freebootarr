@@ -13,9 +13,11 @@ import {
   LibraryAdoptRequestError,
   adoptLibraryItems,
   loggerFor,
+  messageOf,
   type LibraryAdoptRequest,
   type LibraryAdoptResult,
 } from "@freebootarr/core";
+import { toError } from "./failure-http.js";
 import {
   HttpError,
   dryRunOf,
@@ -56,7 +58,7 @@ function adoptRequest(raw: unknown): LibraryAdoptRequest {
 
 function adoptFailure(error: unknown): Error {
   if (error instanceof LibraryAdoptRequestError) return new HttpError(400, error.message);
-  return error instanceof Error ? error : new Error(String(error));
+  return toError(error);
 }
 
 export async function handleLibraryAdopt(
@@ -78,7 +80,7 @@ export async function handleLibraryAdopt(
         loggerFor("library").warn("post-adopt screen metadata pass failed", {
           scanId: result.scanId,
           adopted: result.counts.adopted,
-          reason: error instanceof Error ? error.message : String(error),
+          reason: messageOf(error),
         });
       }
     }

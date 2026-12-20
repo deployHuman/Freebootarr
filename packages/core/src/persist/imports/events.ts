@@ -1,10 +1,12 @@
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import { loggerFor } from "../../logs/root.js";
-import type { RecordImportOutcome } from "./types.js";
+import { IMPORT_STATE, type RecordImportOutcome } from "./types.js";
+import { messageOf } from "../../errors.js";
 
 /** The event types an import result projects onto the event stream. */
-export const IMPORT_PLACED_EVENT = "import.placed";
-export const IMPORT_REFUSED_EVENT = "import.refused";
+export const IMPORT_PLACED_EVENT = EVENT_TYPE.importPlaced;
+export const IMPORT_REFUSED_EVENT = EVENT_TYPE.importRefused;
 
 /**
  * The row stays the record; this puts the same outcome on the event stream so
@@ -14,7 +16,7 @@ export const IMPORT_REFUSED_EVENT = "import.refused";
  */
 export function appendImportEvent(outcome: RecordImportOutcome): void {
   const record = outcome.record;
-  const committed = record.state === "committed";
+  const committed = record.state === IMPORT_STATE.committed;
   loggerFor("import").debug("import recorded", {
     importId: record.id,
     state: record.state,
@@ -48,7 +50,7 @@ export function appendImportEvent(outcome: RecordImportOutcome): void {
     loggerFor("import").warn("import event was not recorded", {
       importId: record.id,
       state: record.state,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
   }
 }

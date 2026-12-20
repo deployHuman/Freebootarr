@@ -10,8 +10,10 @@
  */
 
 import type { DecisionReason } from "../decisions.js";
+import { GATE, OUTCOME } from "../domain.js";
 import { describeGrabEndReason } from "../downloads/end-reason.js";
 import { DOWNLOAD_STATE, isDownloadedGrabState, type DownloadState } from "../downloads/types.js";
+import { ACQUIRE_OUTCOME } from "./acquire-types.js";
 import { WANTED_STATE, type WantedItem } from "./types.js";
 import { wantedReleaseIsFuture, wantedReleaseLabel } from "./release.js";
 
@@ -180,9 +182,9 @@ function summarizeDecisions(decisions: readonly WantedStatusDecision[]): {
   let deferred = 0;
   const buckets = new Map<string, { gate: string; message: string; count: number }>();
   for (const decision of decisions) {
-    if (decision.outcome === "approved") approved += 1;
-    else if (decision.outcome === "deferred") deferred += 1;
-    else if (decision.outcome === "rejected") rejected += 1;
+    if (decision.outcome === OUTCOME.approved) approved += 1;
+    else if (decision.outcome === OUTCOME.deferred) deferred += 1;
+    else if (decision.outcome === OUTCOME.rejected) rejected += 1;
     for (const reason of parseReasons(decision.reasonsJson)) {
       const key = `${reason.code}\u0000${reason.message}`;
       const existing = buckets.get(key);
@@ -203,7 +205,11 @@ function summarizeDecisions(decisions: readonly WantedStatusDecision[]): {
 
 function retryAt(attempt: WantedStatusAttempt | null, now: string, hours: number): string | null {
   if (attempt === null || hours <= 0) return null;
-  if (attempt.outcome !== "no_match" && attempt.outcome !== "error" && attempt.outcome !== "refused") {
+  if (
+    attempt.outcome !== ACQUIRE_OUTCOME.noMatch &&
+    attempt.outcome !== ACQUIRE_OUTCOME.error &&
+    attempt.outcome !== ACQUIRE_OUTCOME.refused
+  ) {
     return null;
   }
   const attemptMs = Date.parse(attempt.at);
@@ -351,7 +357,7 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
     };
   }
 
-  if (item.state === WANTED_STATE.grabbed || attempt?.outcome === "grabbed") {
+  if (item.state === WANTED_STATE.grabbed || attempt?.outcome === ACQUIRE_OUTCOME.grabbed) {
     const release = attempt?.detail ?? null;
     if (effectiveGrab === null) {
       if (outsideMatch !== null) return { ...base, ...statusFromOutsideMatch(outsideMatch) };
@@ -363,7 +369,7 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
       };
     }
     const derived = statusFromGrab(effectiveGrab, release, useExisting);
-    if (derived.phase === "download-failed" && outsideMatch !== null) {
+    if (derived.phase === WANTED_STATUS_PHASE["download-failed"] && outsideMatch !== null) {
       return { ...base, ...statusFromOutsideMatch(outsideMatch) };
     }
     return { ...base, ...derived };
@@ -388,7 +394,7 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
       nextRetryAt: null,
     };
   }
-  if (attempt.outcome === "error") {
+  if (attempt.outcome === ACQUIRE_OUTCOME.error) {
     return {
       ...base,
       phase: WANTED_STATUS_PHASE["search-error"],
@@ -396,7 +402,7 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
       detail: attempt.detail,
     };
   }
-  if (attempt.outcome === "refused") {
+  if (attempt.outcome === ACQUIRE_OUTCOME.refused) {
     if (effectiveGrab !== null && isDownloadedGrabState(effectiveGrab.state)) {
       return { ...base, ...statusFromGrab(effectiveGrab, attempt.detail, useExisting) };
     }
@@ -408,7 +414,7 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
       detail: attempt.detail,
     };
   }
-  if (attempt.outcome === "skipped") {
+  if (attempt.outcome === ACQUIRE_OUTCOME.skipped) {
     return {
       ...base,
       phase: WANTED_STATUS_PHASE["not-searched"],
@@ -426,7 +432,7 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
     };
   }
   const qualityGate = counts.reasons.some(
-    (reason) => reason.gate === "quality_not_allowed" || reason.gate === "quality_unknown",
+    (reason) => reason.gate === GATE.qualityNotAllowed || reason.gate === GATE.qualityUnknown,
   );
   const plural = decisions.length === 1 ? "" : "s";
   return {
@@ -440,22 +446,22 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
 }
 
 const PHASE_PRIORITY: readonly WantedStatusPhase[] = [
-  "download-failed",
-  "outside-match",
-  "stalled",
-  "download-paused",
-  "import-blocked",
-  "import-pending",
-  "downloading",
-  "queued",
-  "grab-sent",
-  "no-qualifying",
-  "no-results",
-  "search-error",
-  "not-released",
-  "not-searched",
-  "paused",
-  "imported",
+  WANTED_STATUS_PHASE["download-failed"],
+  WANTED_STATUS_PHASE["outside-match"],
+  WANTED_STATUS_PHASE.stalled,
+  WANTED_STATUS_PHASE["download-paused"],
+  WANTED_STATUS_PHASE["import-blocked"],
+  WANTED_STATUS_PHASE["import-pending"],
+  WANTED_STATUS_PHASE.downloading,
+  WANTED_STATUS_PHASE.queued,
+  WANTED_STATUS_PHASE["grab-sent"],
+  WANTED_STATUS_PHASE["no-qualifying"],
+  WANTED_STATUS_PHASE["no-results"],
+  WANTED_STATUS_PHASE["search-error"],
+  WANTED_STATUS_PHASE["not-released"],
+  WANTED_STATUS_PHASE["not-searched"],
+  WANTED_STATUS_PHASE.paused,
+  WANTED_STATUS_PHASE.imported,
 ];
 
 /**

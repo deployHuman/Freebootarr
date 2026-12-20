@@ -32,7 +32,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import {
   createHttpClient,
   type HttpClient,
@@ -48,6 +48,7 @@ import {
 import { resolveDownloadDestination } from "../downloads/folders.js";
 import { decodeEntities } from "../text/index.js";
 import {
+  CLIENT_STATE,
   ClientError,
   clientItem,
   type AddRequest,
@@ -65,6 +66,7 @@ import {
   translateHttpError,
 } from "./transport.js";
 import { clampUnit, coerceNonNegative, coerceNumber } from "./values.js";
+import { messageOf } from "../errors.js";
 
 export interface RtorrentOptions {
   id?: string | undefined;
@@ -377,22 +379,22 @@ function readTorrent(values: readonly unknown[]): RtorrentTorrent | null {
   let state: ClientState;
   let word: string;
   if (checking) {
-    state = "queued";
+    state = CLIENT_STATE.queued;
     word = "hashing";
   } else if (active && complete) {
-    state = "finished";
+    state = CLIENT_STATE.finished;
     word = "seeding";
   } else if (active && !complete) {
-    state = "downloading";
+    state = CLIENT_STATE.downloading;
     word = "downloading";
   } else if (isErrorMessage(message)) {
-    state = "failed";
+    state = CLIENT_STATE.failed;
     word = "stopped";
   } else if (complete) {
-    state = "finished";
+    state = CLIENT_STATE.finished;
     word = "stopped, complete";
   } else {
-    state = "paused";
+    state = CLIENT_STATE.paused;
     word = "stopped";
   }
 
@@ -422,7 +424,7 @@ function readTorrent(values: readonly unknown[]): RtorrentTorrent | null {
 
 export class RtorrentClient implements DownloadClient {
   readonly id: string;
-  readonly protocol: DownloadProtocol = "torrent";
+  readonly protocol: DownloadProtocol = DOWNLOAD_PROTOCOL.torrent;
 
   private readonly baseUrl: string;
   private readonly authorization: string | null;
@@ -616,7 +618,7 @@ export class RtorrentClient implements DownloadClient {
     } catch (error) {
       this.logger.warn(`${method} failed for ${hash}; ${consequence}`, {
         clientId: this.id,
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
       });
     }
   }

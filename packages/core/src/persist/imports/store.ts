@@ -37,6 +37,7 @@
 
 import { db, tx } from "../../db.js";
 import { getDecision, type Decision } from "../../decisions.js";
+import { OUTCOME } from "../../domain.js";
 import { messageOf } from "../../errors.js";
 import type { ImportResult } from "../../import/types.js";
 import { recordLibraryPlacements } from "../../library/index.js";
@@ -63,7 +64,10 @@ import {
   type ImportRow,
 } from "./rows.js";
 import {
+  IMPORT_FILE_STATE,
+  IMPORT_SOURCE,
   IMPORT_SOURCES,
+  IMPORT_STATE,
   isImportSource,
   type ImportFileRecord,
   type ImportIntentInput,
@@ -80,7 +84,7 @@ export function requireApprovedImportDecision(id: number): Decision {
   const decisionId = positiveInteger(id, "import.decisionId");
   const decision = getDecision(decisionId);
   if (decision === null) throw new PersistNotFoundError("decision", String(decisionId));
-  if (decision.outcome !== "approved") {
+  if (decision.outcome !== OUTCOME.approved) {
     throw new PersistError(
       "invalid-input",
       `decision ${decisionId} is ${decision.outcome}; only an approved decision may authorise an import`,
@@ -102,14 +106,15 @@ export class SqlImportStore implements ImportStore {
       input.grabId === undefined || input.grabId === null
         ? null
         : nonEmptyText(input.grabId, "import.grabId");
-    const source = input.source ?? (grabId === null ? "manual" : "grab");
+    const source =
+      input.source ?? (grabId === null ? IMPORT_SOURCE.manual : IMPORT_SOURCE.grab);
     if (!isImportSource(source)) {
       throw new TypeError(`import.source must be one of ${IMPORT_SOURCES.join(", ")}`);
     }
-    if (source === "grab" && grabId === null) {
+    if (source === IMPORT_SOURCE.grab && grabId === null) {
       throw new TypeError("a grab import must name the grab it records");
     }
-    if (source === "manual" && grabId !== null) {
+    if (source === IMPORT_SOURCE.manual && grabId !== null) {
       throw new TypeError("a manual import has no grab; the request is its authority");
     }
     const decisionId = input.decisionId === undefined || input.decisionId === null
@@ -138,14 +143,14 @@ export class SqlImportStore implements ImportStore {
           `INSERT INTO imports
              (id, grab_id, source, decision_id, state, target_root, planned_json,
               result_json, reason, reason_code, created_at_ms, updated_at_ms)
-           VALUES (?, ?, ?, ?, 'placing', ?, ?, NULL, NULL, NULL, ?, ?)`,
+           VALUES (?, ?, ?, ?, '${IMPORT_STATE.placing}', ?, ?, NULL, NULL, NULL, ?, ?)`,
         )
         .run(id, grabId, source, decisionId, targetRoot, JSON.stringify(plan), at, at);
 
       const insertFile = database.prepare(
         `INSERT INTO import_files
            (import_id, source_path, target_path, size_bytes, placed_as, state, error)
-         VALUES (?, ?, ?, NULL, NULL, 'planned', NULL)`,
+         VALUES (?, ?, ?, NULL, NULL, '${IMPORT_FILE_STATE.planned}', NULL)`,
       );
       for (const row of plannedFileRows(plan)) {
         insertFile.run(id, row.sourcePath, row.targetPath);
@@ -168,7 +173,7 @@ export class SqlImportStore implements ImportStore {
 
     return tx((database) => {
       const current = requireImport(database, importId);
-      if (current.state !== "placing") {
+      if (current.state !== IMPORT_STATE.placing) {
         throw new PersistTransitionError(
           "import",
           importId,
@@ -180,8 +185,9 @@ export class SqlImportStore implements ImportStore {
       const byTarget = new Map(rows.map((row) => [row.target_path, row]));
 
       const updatePlaced = database.prepare(
-        `UPDATE import_files SET size_bytes = ?, placed_as = ?, state = 'placed', error = NULL
-         WHERE import_id = ? AND target_path = ? AND state = 'planned'`,
+        `UPDATE import_files SET size_bytes = ?, placed_as = ?,
+           state = '${IMPORT_FILE_STATE.placed}', error = NULL
+         WHERE import_id = ? AND target_path = ? AND state = '${IMPORT_FILE_STATE.planned}'`,
       );
       for (const placement of record.placed) {
         if (!byTarget.has(placement.path)) {
@@ -212,8 +218,9 @@ export class SqlImportStore implements ImportStore {
       // to the source the row carries.
       const staged = stagedSourceOf(record.planned);
       const updateRefused = database.prepare(
-        `UPDATE import_files SET state = 'refused', error = ?
-         WHERE import_id = ? AND state = 'planned' AND (source_path = ? OR target_path = ?)`,
+        `UPDATE import_files SET state = '${IMPORT_FILE_STATE.refused}', error = ?
+         WHERE import_id = ? AND state = '${IMPORT_FILE_STATE.planned}'
+           AND (source_path = ? OR target_path = ?)`,
       );
       for (const refusal of record.refused) {
         const path = staged.get(refusal.path) ?? refusal.path;
@@ -222,21 +229,23 @@ export class SqlImportStore implements ImportStore {
 
       const counted = database
         .prepare(
-          "SELECT COUNT(*) AS count FROM import_files WHERE import_id = ? AND state = 'placed'",
+          `SELECT COUNT(*) AS count FROM import_files
+            WHERE import_id = ? AND state = '${IMPORT_FILE_STATE.placed}'`,
         )
         .get(importId) as unknown as { count: number };
-      const nextState: ImportState = Number(counted.count) > 0 ? "placed" : "refused";
+      const nextState: ImportState =
+        Number(counted.count) > 0 ? IMPORT_STATE.placed : IMPORT_STATE.refused;
 
       // A refused import is terminal and must be readable as such: the code is
       // the first refusal's, and the sentence names every code so one glance
       // explains the outcome without parsing `result_json`.
       const codes = [...new Set(record.refused.map((refusal) => refusal.code))];
       const refusedReason =
-        nextState === "refused"
+        nextState === IMPORT_STATE.refused
           ? `every file was refused: ${codes.length === 0 ? "nothing-placed" : codes.join(", ")}`
           : null;
       const refusedCode =
-        nextState === "refused" ? (codes[0] ?? "nothing-placed") : null;
+        nextState === IMPORT_STATE.refused ? (codes[0] ?? "nothing-placed") : null;
 
       database
         .prepare(
@@ -286,8 +295,8 @@ export class SqlImportStore implements ImportStore {
 
     return tx((database) => {
       const current = requireImport(database, importId);
-      if (current.state === "committed") return importFromRow(current);
-      if (current.state !== "placed") {
+      if (current.state === IMPORT_STATE.committed) return importFromRow(current);
+      if (current.state !== IMPORT_STATE.placed) {
         throw new PersistTransitionError(
           "import",
           importId,
@@ -297,7 +306,8 @@ export class SqlImportStore implements ImportStore {
 
       const counted = database
         .prepare(
-          "SELECT COUNT(*) AS count FROM import_files WHERE import_id = ? AND state = 'placed'",
+          `SELECT COUNT(*) AS count FROM import_files
+            WHERE import_id = ? AND state = '${IMPORT_FILE_STATE.placed}'`,
         )
         .get(importId) as unknown as { count: number };
       if (Number(counted.count) === 0) {
@@ -310,7 +320,10 @@ export class SqlImportStore implements ImportStore {
 
       if (beforeCommit !== undefined) beforeCommit(importFromRow(current));
       database
-        .prepare("UPDATE imports SET state = 'committed', updated_at_ms = epoch_ms(?) WHERE id = ?")
+        .prepare(
+          `UPDATE imports SET state = '${IMPORT_STATE.committed}', updated_at_ms = epoch_ms(?)
+            WHERE id = ?`,
+        )
         .run(at, importId);
       return importFromRow(requireImport(database, importId));
     });
@@ -328,14 +341,15 @@ export class SqlImportStore implements ImportStore {
 
     return tx((database) => {
       const current = requireImport(database, importId);
-      if (current.state === "committed") {
+      if (current.state === IMPORT_STATE.committed) {
         throw new PersistTransitionError("import", importId, "a committed import is final");
       }
 
       database
         .prepare(
           `UPDATE imports
-             SET state = 'failed', reason = ?, reason_code = ?, updated_at_ms = epoch_ms(?)
+             SET state = '${IMPORT_STATE.failed}', reason = ?, reason_code = ?,
+                 updated_at_ms = epoch_ms(?)
            WHERE id = ?`,
         )
         .run(why, code, at, importId);

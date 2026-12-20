@@ -12,8 +12,7 @@
  * is discoverable while a half-answer that invents data is not.
  */
 
-import type { Action, MediaType, Outcome } from "../domain.js";
-import { MEDIA_TYPES } from "../domain.js";
+import { ACTION, MEDIA_TYPES, OUTCOME, type Action, type MediaType, type Outcome } from "../domain.js";
 import { MOVIE_FEATURE_DOMAIN_ID } from "../wanted/domains/movie.js";
 import { TV_EPISODE_DOMAIN_ID } from "../wanted/domains/tv.js";
 
@@ -95,10 +94,10 @@ export const HISTORY_EVENT_TYPES = Object.freeze({
  * has no v3 event type and is reported as `unknown` rather than dressed as one.
  */
 export function historyEventType(action: Action, outcome: Outcome): number {
-  if (outcome === "rejected") return HISTORY_EVENT_TYPES.failed;
-  if (outcome !== "approved") return HISTORY_EVENT_TYPES.unknown;
-  if (action === "grab") return HISTORY_EVENT_TYPES.grabbed;
-  if (action === "import") return HISTORY_EVENT_TYPES.imported;
+  if (outcome === OUTCOME.rejected) return HISTORY_EVENT_TYPES.failed;
+  if (outcome !== OUTCOME.approved) return HISTORY_EVENT_TYPES.unknown;
+  if (action === ACTION.grab) return HISTORY_EVENT_TYPES.grabbed;
+  if (action === ACTION.import) return HISTORY_EVENT_TYPES.imported;
   return HISTORY_EVENT_TYPES.unknown;
 }
 

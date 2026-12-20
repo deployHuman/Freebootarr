@@ -9,6 +9,7 @@
 import type { MediaType } from "../domain.js";
 import type { ScreenMetadataService, ScreenSearchCandidate } from "../metadata/screen.js";
 import type { MetadataCandidateInput } from "./catalog.js";
+import { messageOf } from "../errors.js";
 
 export interface MetadataResearchDeps {
   readonly screen: ScreenMetadataService | null | (() => ScreenMetadataService | null);
@@ -82,7 +83,7 @@ export async function researchMetadataCandidates(
       candidates: [],
       written: 0,
       warnings: [
-        `online metadata search failed: ${error instanceof Error ? error.message : String(error)}`,
+        `online metadata search failed: ${messageOf(error)}`,
       ],
     };
   }

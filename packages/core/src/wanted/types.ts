@@ -15,6 +15,7 @@
 
 import type { MediaType } from "../domain.js";
 import type { MediaPolicyContract, Validation } from "../engine/types.js";
+import { EVENT_TYPE } from "../events/types.js";
 import type { CatalogTracking } from "../library/catalog.js";
 
 export const WANTED_STATES = ["wanted", "found", "grabbed", "imported", "ignored"] as const;
@@ -61,11 +62,16 @@ export function isWantedScope(value: unknown): value is WantedScope {
  * upgrade is still a normal wanted item rather than a special state.
  */
 export const WANTED_TRANSITIONS: Readonly<Record<WantedState, readonly WantedState[]>> = {
-  wanted: ["found", "grabbed", "ignored"],
-  found: ["grabbed", "wanted", "ignored"],
-  grabbed: ["imported", "found", "wanted", "ignored"],
-  imported: ["wanted", "ignored"],
-  ignored: ["wanted"],
+  wanted: [WANTED_STATE.found, WANTED_STATE.grabbed, WANTED_STATE.ignored],
+  found: [WANTED_STATE.grabbed, WANTED_STATE.wanted, WANTED_STATE.ignored],
+  grabbed: [
+    WANTED_STATE.imported,
+    WANTED_STATE.found,
+    WANTED_STATE.wanted,
+    WANTED_STATE.ignored,
+  ],
+  imported: [WANTED_STATE.wanted, WANTED_STATE.ignored],
+  ignored: [WANTED_STATE.wanted],
 };
 
 export function canTransition(from: WantedState, to: WantedState): boolean {
@@ -73,11 +79,11 @@ export function canTransition(from: WantedState, to: WantedState): boolean {
 }
 
 export const WANTED_EVENT = Object.freeze({
-  added: "wanted.added",
-  stateChanged: "wanted.state.changed",
-  qualityChanged: "wanted.quality.changed",
-  removed: "wanted.removed",
-  bulkApplied: "wanted.bulk.applied",
+  added: EVENT_TYPE.wantedAdded,
+  stateChanged: EVENT_TYPE.wantedStateChanged,
+  qualityChanged: EVENT_TYPE.wantedQualityChanged,
+  removed: EVENT_TYPE.wantedRemoved,
+  bulkApplied: EVENT_TYPE.wantedBulkApplied,
 } as const);
 
 /**

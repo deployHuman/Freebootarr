@@ -23,7 +23,8 @@
 
 import { randomUUID } from "node:crypto";
 import { CONFIG } from "../config/index.js";
-import { appendEvent } from "../events.js";
+import { appendEvent } from "../events/stream.js";
+import { EVENT_TYPE } from "../events/types.js";
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
 import {
@@ -218,7 +219,7 @@ export class TokenStore {
       if (token === null) throw new Error("token row vanished immediately after insert");
 
       appendEvent({
-        type: "auth.token.created",
+        type: EVENT_TYPE.authTokenCreated,
         actor: by,
         at: createdAt,
         payload: { id, name, prefix, scopes, expiresAt },
@@ -250,7 +251,7 @@ export class TokenStore {
 
     if (changed > 0) {
       appendEvent({
-        type: "auth.token.revoked",
+        type: EVENT_TYPE.authTokenRevoked,
         actor: by,
         at,
         payload: { id: token.id, name: token.name, prefix: token.prefix },

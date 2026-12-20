@@ -1,5 +1,7 @@
 import path from "node:path";
 import {
+  DOWNLOAD_PROTOCOL,
+  OUTCOME,
   editionOutranksBitrate,
   effectiveSettings,
   getDecision,
@@ -37,7 +39,7 @@ function candidateFromDecision(decision: Decision): CandidateAssessment | null {
     candidateId: release.identity ?? `decision-${decision.id}`,
     release: {
       indexerId: release.indexerId,
-      protocol: "torrent",
+      protocol: DOWNLOAD_PROTOCOL.torrent,
       sizeBytes: release.sizeBytes,
       revision: null,
     },
@@ -51,7 +53,7 @@ function candidateFromDecision(decision: Decision): CandidateAssessment | null {
             label: quality.label,
             components: decision.components ?? {},
           },
-    validation: { outcome: "approved", gate: null, reasons: [] },
+    validation: { outcome: OUTCOME.approved, gate: null, reasons: [] },
   };
 }
 
@@ -125,7 +127,7 @@ export async function withUpgradeIntent(
   if (!(options.allowUpgrades ?? settings.import.allow_upgrades)) return request;
 
   const decision = getDecision(options.decisionId);
-  if (decision === null || decision.outcome !== "approved") return request;
+  if (decision === null || decision.outcome !== OUTCOME.approved) return request;
   if (!mediaQualityUpgradesAllowed(decision.mediaType, settings)) return request;
   const candidate = candidateFromDecision(decision);
   if (candidate === null) return request;

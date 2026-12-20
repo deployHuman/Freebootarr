@@ -56,3 +56,17 @@ export class CliError extends Error {
     this.status = status;
   }
 }
+
+/**
+ * Format any thrown value as a message without ever throwing itself. The UI has
+ * the same boundary helper (`errorText` in `packages/ui/lib/api.ts`); the CLI
+ * cannot import core or UI, so it keeps its own mirror.
+ */
+export function messageOf(error: unknown, fallback = "unknown error"): string {
+  if (error instanceof Error) return error.message;
+  try {
+    return String(error);
+  } catch {
+    return fallback;
+  }
+}

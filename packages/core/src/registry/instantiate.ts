@@ -52,6 +52,8 @@ import {
   type ProviderUnavailableReason,
   type ProviderWithSecrets,
 } from "./types.js";
+import { messageOf } from "../errors.js";
+import { stripTrailingSlash } from "../text/index.js";
 
 export interface InstantiateOptions {
   /** Injectable transport, shared by every adapter. A test passes a fake. */
@@ -198,7 +200,7 @@ export function instantiateProvider(
   if (descriptor.adapter === "sabnzbd") {
     const url = providerBaseUrl(record.settings);
     const http = createHttpClient({
-      baseUrl: url.replace(/\/+$/, ""),
+      baseUrl: stripTrailingSlash(url),
       ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     });
@@ -389,7 +391,7 @@ function enabledOf<T>(
         failed.push({
           providerId: view.id,
           code: "internal",
-          message: error instanceof Error ? error.message : String(error),
+          message: messageOf(error),
         });
       }
     }

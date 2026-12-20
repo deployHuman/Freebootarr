@@ -24,7 +24,8 @@
  * sync, because the person's decision outranks a repeated observation.
  */
 
-import { appendEvent } from "../events.js";
+import { appendEvent } from "../events/stream.js";
+import { EVENT_TYPE } from "../events/types.js";
 import type { MediaType } from "../domain.js";
 import type { MediaFavourite, MediaFavouriteKind } from "../integrations/media-server.js";
 import {
@@ -56,6 +57,13 @@ export function isFavouriteSource(value: unknown): value is FavouriteSource {
 export const TASTE_CANDIDATE_STATUSES = ["pending", "accepted", "rejected", "ignored"] as const;
 export type TasteCandidateStatus = (typeof TASTE_CANDIDATE_STATUSES)[number];
 
+export const TASTE_CANDIDATE_STATUS = {
+  pending: "pending",
+  accepted: "accepted",
+  rejected: "rejected",
+  ignored: "ignored",
+} as const satisfies Readonly<Record<TasteCandidateStatus, TasteCandidateStatus>>;
+
 export function isTasteCandidateStatus(value: unknown): value is TasteCandidateStatus {
   return (
     typeof value === "string" &&
@@ -78,6 +86,15 @@ export const TASTE_CANDIDATE_RELATIONS = [
   "ignored",
 ] as const;
 export type TasteCandidateRelation = (typeof TASTE_CANDIDATE_RELATIONS)[number];
+
+export const TASTE_CANDIDATE_RELATION = {
+  new: "new",
+  accepted: "accepted",
+  "in-taste": "in-taste",
+  blocked: "blocked",
+  rejected: "rejected",
+  ignored: "ignored",
+} as const satisfies Readonly<Record<TasteCandidateRelation, TasteCandidateRelation>>;
 
 /** MusicBrainz's own "Various Artists" artist, never a useful seed. */
 const VARIOUS_ARTISTS_MBID = "89ad4ac3-39f7-470e-963a-56509c546377";
@@ -340,31 +357,38 @@ function conflictStatus(
   const saved = findTasteArtist(candidate.subjectId);
   if (saved === undefined) return null;
   return saved.role === "seed"
-    ? { status: "ignored", reason: "already-seed" }
-    : { status: "ignored", reason: "already-blocked" };
+    ? { status: TASTE_CANDIDATE_STATUS.ignored, reason: "already-seed" }
+    : { status: TASTE_CANDIDATE_STATUS.ignored, reason: "already-blocked" };
 }
 
 function nextStatus(
   existing: TasteCandidateRow | undefined,
   conflict: { status: "ignored"; reason: "already-seed" | "already-blocked" } | null,
 ): { status: TasteCandidateStatus; reason: string | null } {
-  if (existing?.status === "accepted") return { status: "accepted", reason: existing.reason };
-  if (existing?.status === "rejected") return { status: "rejected", reason: existing.reason };
+  if (existing?.status === TASTE_CANDIDATE_STATUS.accepted) {
+    return { status: TASTE_CANDIDATE_STATUS.accepted, reason: existing.reason };
+  }
+  if (existing?.status === TASTE_CANDIDATE_STATUS.rejected) {
+    return { status: TASTE_CANDIDATE_STATUS.rejected, reason: existing.reason };
+  }
 
   if (conflict !== null) return conflict;
 
   if (
-    existing?.status === "ignored" &&
+    existing?.status === TASTE_CANDIDATE_STATUS.ignored &&
     (existing.reason === "already-seed" || existing.reason === "already-blocked")
   ) {
     // The artist left the list that made the candidate ignorable. The evidence
     // still points at them, so the suggestion becomes actionable again.
-    return { status: "pending", reason: null };
+    return { status: TASTE_CANDIDATE_STATUS.pending, reason: null };
   }
 
   return {
-    status: existing?.status === "ignored" ? "ignored" : "pending",
-    reason: existing?.status === "ignored" ? existing.reason : null,
+    status:
+      existing?.status === TASTE_CANDIDATE_STATUS.ignored
+        ? TASTE_CANDIDATE_STATUS.ignored
+        : TASTE_CANDIDATE_STATUS.pending,
+    reason: existing?.status === TASTE_CANDIDATE_STATUS.ignored ? existing.reason : null,
   };
 }
 
@@ -386,10 +410,10 @@ export function syncFavouriteCandidates(input: FavouriteSyncInput): FavouriteSyn
   const plan = planFavouriteCandidates(input.favourites);
 
   const counts: Record<TasteCandidateStatus, number> = {
-    pending: 0,
-    accepted: 0,
-    rejected: 0,
-    ignored: 0,
+    [TASTE_CANDIDATE_STATUS.pending]: 0,
+    [TASTE_CANDIDATE_STATUS.accepted]: 0,
+    [TASTE_CANDIDATE_STATUS.rejected]: 0,
+    [TASTE_CANDIDATE_STATUS.ignored]: 0,
   };
   let alreadySeed = 0;
   let alreadyBlocked = 0;
@@ -520,14 +544,14 @@ export interface TasteCandidateInbox {
 }
 
 function relationOf(status: string, reason: string | null): TasteCandidateRelation {
-  if (status === "pending") return "new";
-  if (status === "accepted") return "accepted";
-  if (status === "rejected") return "rejected";
-  if (status === "ignored") {
-    if (reason === "already-seed") return "in-taste";
-    if (reason === "already-blocked") return "blocked";
+  if (status === TASTE_CANDIDATE_STATUS.pending) return TASTE_CANDIDATE_RELATION.new;
+  if (status === TASTE_CANDIDATE_STATUS.accepted) return TASTE_CANDIDATE_RELATION.accepted;
+  if (status === TASTE_CANDIDATE_STATUS.rejected) return TASTE_CANDIDATE_RELATION.rejected;
+  if (status === TASTE_CANDIDATE_STATUS.ignored) {
+    if (reason === "already-seed") return TASTE_CANDIDATE_RELATION["in-taste"];
+    if (reason === "already-blocked") return TASTE_CANDIDATE_RELATION.blocked;
   }
-  return "ignored";
+  return TASTE_CANDIDATE_RELATION.ignored;
 }
 
 function summarize(rows: readonly TasteCandidateSummaryRow[]): {
@@ -536,10 +560,10 @@ function summarize(rows: readonly TasteCandidateSummaryRow[]): {
   mediaCounts: Record<string, number>;
 } {
   const counts: Record<string, number> = {
-    pending: 0,
-    accepted: 0,
-    rejected: 0,
-    ignored: 0,
+    [TASTE_CANDIDATE_STATUS.pending]: 0,
+    [TASTE_CANDIDATE_STATUS.accepted]: 0,
+    [TASTE_CANDIDATE_STATUS.rejected]: 0,
+    [TASTE_CANDIDATE_STATUS.ignored]: 0,
   };
   const relations: Record<string, number> = Object.fromEntries(
     TASTE_CANDIDATE_RELATIONS.map((relation) => [relation, 0]),
@@ -637,7 +661,9 @@ export function acceptTasteCandidate(id: number, actor: string): TasteCandidateD
   const by = requireTrimmedText(actor, "actor");
   const existing = selectTasteCandidateRow(id);
   if (existing === undefined) return null;
-  if (existing.status === "accepted") return { candidate: decisionView(id), changed: false };
+  if (existing.status === TASTE_CANDIDATE_STATUS.accepted) {
+    return { candidate: decisionView(id), changed: false };
+  }
 
   const label = existing.name ?? existing.subject_id;
   const musicArtist = isMusicArtist(existing);
@@ -669,9 +695,16 @@ export function acceptTasteCandidate(id: number, actor: string): TasteCandidateD
         );
       }
     }
-    writer.setStatus(id, "accepted", alreadySeed ? "already-seed" : null, now, by, now);
+    writer.setStatus(
+      id,
+      TASTE_CANDIDATE_STATUS.accepted,
+      alreadySeed ? "already-seed" : null,
+      now,
+      by,
+      now,
+    );
     appendEvent({
-      type: "taste.candidate_accepted",
+      type: EVENT_TYPE.tasteCandidateAccepted,
       actor: by,
       at: now,
       mediaType: existing.media_type as MediaType,
@@ -695,19 +728,21 @@ export function rejectTasteCandidate(id: number, actor: string): TasteCandidateD
   const existing = selectTasteCandidateRow(id);
   if (existing === undefined) return null;
   const label = existing.name ?? existing.subject_id;
-  if (existing.status === "accepted") {
+  if (existing.status === TASTE_CANDIDATE_STATUS.accepted) {
     const why = isMusicArtist(existing)
       ? "is already seeded; unseed it before rejecting the candidate"
       : "is already accepted; the like is already recorded";
     throw new TasteCandidateError("accepted", `${label} ${why}`);
   }
-  if (existing.status === "rejected") return { candidate: decisionView(id), changed: false };
+  if (existing.status === TASTE_CANDIDATE_STATUS.rejected) {
+    return { candidate: decisionView(id), changed: false };
+  }
 
   const now = new Date().toISOString();
   inTasteCandidateTransaction((writer) => {
-    writer.setStatus(id, "rejected", null, now, by, now);
+    writer.setStatus(id, TASTE_CANDIDATE_STATUS.rejected, null, now, by, now);
     appendEvent({
-      type: "taste.candidate_rejected",
+      type: EVENT_TYPE.tasteCandidateRejected,
       actor: by,
       at: now,
       mediaType: existing.media_type as MediaType,

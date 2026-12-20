@@ -6,6 +6,8 @@
  * constants without importing the event-feed surface that imports it.
  */
 
+import { EVENT_TYPE } from "./types.js";
+
 export const EVENT_PRUNE_SCOPE = {
   retention: "retention",
   before: "before",
@@ -30,4 +32,4 @@ export function isEventPruneScope(value: unknown): value is EventPruneScope {
 export const DELETE_ALL_EVENTS_CONFIRMATION = "DELETE ALL EVENTS";
 
 /** The marker row an applied prune leaves so the log explains the deletion. */
-export const EVENT_PRUNED_TYPE = "events.pruned";
+export const EVENT_PRUNED_TYPE = EVENT_TYPE.eventPruned;

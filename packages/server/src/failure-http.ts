@@ -20,6 +20,24 @@ import {
 } from "@freebootarr/core";
 import { HttpError, isRecord } from "./http.js";
 
+/** Normalise a thrown value to an Error without trusting a hostile `toString`. */
+export function toError(error: unknown): Error {
+  if (error instanceof Error) return error;
+  return new Error(messageOf(error));
+}
+
+/**
+ * A coded domain refusal → an HTTP answer. `details` carries only the code so
+ * every route tells a caller the same reason with the same status.
+ */
+export function codedFailureHttp(
+  error: { readonly code: string; readonly message: string },
+  statuses: Readonly<Record<string, number>>,
+  fallbackStatus = 400,
+): HttpError {
+  return new HttpError(statuses[error.code] ?? fallbackStatus, error.message, { code: error.code });
+}
+
 /**
  * The one mapping from a registry refusal to an HTTP answer.
  *

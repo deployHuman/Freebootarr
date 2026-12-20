@@ -21,6 +21,7 @@
  */
 
 import type { Decision } from "../decisions.js";
+import { OUTCOME } from "../domain.js";
 
 export const GRAB_REFUSAL_CODES = [
   "approval-required",
@@ -95,7 +96,7 @@ export function checkGrabApproval(
       : verdict(true, null, null, null, true);
   }
 
-  if (decision.outcome !== "approved") {
+  if (decision.outcome !== OUTCOME.approved) {
     return verdict(
       false,
       "decision-not-approved",

@@ -12,7 +12,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { CONFIG } from "../../config/index.js";
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
 import {
   finishMetadataWrite,
   insertMetadataWrite,
@@ -38,6 +38,7 @@ import {
   type MetadataWriteReport,
   type PlannedOp,
 } from "./types.js";
+import { messageOf } from "../../errors.js";
 
 function atOf(deps: MetadataWriteDeps): string {
   return deps.now?.() ?? new Date().toISOString();
@@ -220,7 +221,7 @@ export async function writeLibraryMetadata(
         items.push(
           itemFor(op, METADATA_WRITE_ACTION.write, METADATA_WRITE_OUTCOME.failed, {
             code: "write-failed",
-            message: error instanceof Error ? error.message : String(error),
+            message: messageOf(error),
             replacesExisting: op.replacesExisting,
           }),
         );
@@ -235,7 +236,7 @@ export async function writeLibraryMetadata(
           items.push(
             itemFor(op, METADATA_WRITE_ACTION.write, METADATA_WRITE_OUTCOME.refused, {
               code: "backup-failed",
-              message: error instanceof Error ? error.message : String(error),
+              message: messageOf(error),
               replacesExisting: op.replacesExisting,
             }),
           );
@@ -283,7 +284,7 @@ export async function writeLibraryMetadata(
           }),
         );
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = messageOf(error);
         finishMetadataWrite({ id: row.id, outcome: METADATA_WRITE_OUTCOME.failed, reason: message });
         items.push(
           itemFor(op, METADATA_WRITE_ACTION.write, METADATA_WRITE_OUTCOME.failed, {

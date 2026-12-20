@@ -8,8 +8,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { CONFIG } from "../../config/index.js";
+import { OPERATION_OUTCOME } from "../../domain.js";
 import { messageOf } from "../../errors.js";
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
 import { lstatOrNullQuiet } from "../../fs/lstat.js";
 import { isWithinRoot } from "../../import/guard.js";
 import {
@@ -117,7 +118,7 @@ export async function attemptSubtitleTarget(
   if (found.candidates.length === 0) {
     record({
       ...baseItem,
-      outcome: "refused",
+      outcome: OPERATION_OUTCOME.refused,
       code: found.errors.length > 0 && found.errors.length === providers.length ? "provider-error" : "no-candidates",
       reason: found.errors.length > 0 ? found.errors.join("; ") : `no subtitle found for ${language}`,
     });
@@ -136,7 +137,7 @@ export async function attemptSubtitleTarget(
     record({
       ...baseItem,
       ...chosenFields,
-      outcome: "refused",
+      outcome: OPERATION_OUTCOME.refused,
       code: "below-threshold",
       reason: `best candidate score ${top.score} is below ${CONFIG.subtitles.minScore.default}`,
     });
@@ -148,7 +149,7 @@ export async function attemptSubtitleTarget(
       ...baseItem,
       targetPath: chosenTargetPath,
       ...chosenFields,
-      outcome: "planned",
+      outcome: OPERATION_OUTCOME.planned,
       code: null,
       reason: null,
     });
@@ -159,7 +160,7 @@ export async function attemptSubtitleTarget(
       ...baseItem,
       targetPath: chosenTargetPath,
       ...chosenFields,
-      outcome: "refused",
+      outcome: OPERATION_OUTCOME.refused,
       code: "write-disabled",
       reason: "subtitles.write is off; preview or enable it first",
     });
@@ -170,7 +171,7 @@ export async function attemptSubtitleTarget(
       ...baseItem,
       targetPath: chosenTargetPath,
       ...chosenFields,
-      outcome: "refused",
+      outcome: OPERATION_OUTCOME.refused,
       code: "download-limit",
       reason: `the run already downloaded ${state.downloads} subtitle(s), the configured cap`,
     });
@@ -183,7 +184,7 @@ export async function attemptSubtitleTarget(
       ...baseItem,
       targetPath: chosenTargetPath,
       ...chosenFields,
-      outcome: "refused",
+      outcome: OPERATION_OUTCOME.refused,
       code: "unsafe-path",
       reason: "the sidecar path is outside the library root",
     });
@@ -196,7 +197,7 @@ export async function attemptSubtitleTarget(
       ...baseItem,
       targetPath: chosenTargetPath,
       ...chosenFields,
-      outcome: "failed",
+      outcome: OPERATION_OUTCOME.failed,
       code: "provider-missing",
       reason: `provider ${top.provider} disappeared after the search`,
     });
@@ -215,7 +216,7 @@ export async function attemptSubtitleTarget(
         score: top.score,
         reasons: top.reasons,
         releaseName: top.releaseName,
-        outcome: "refused",
+        outcome: OPERATION_OUTCOME.refused,
         code: "unsupported-format",
         reason: "the download did not contain an SRT file",
         remaining: download.remaining,
@@ -232,7 +233,7 @@ export async function attemptSubtitleTarget(
         score: top.score,
         reasons: top.reasons,
         releaseName: top.releaseName,
-        outcome: "refused",
+        outcome: OPERATION_OUTCOME.refused,
         code: "invalid-payload",
         reason: validated.reason,
         remaining: download.remaining,
@@ -253,7 +254,7 @@ export async function attemptSubtitleTarget(
           score: top.score,
           reasons: top.reasons,
           releaseName: top.releaseName,
-          outcome: "refused",
+          outcome: OPERATION_OUTCOME.refused,
           code: "backup-failed",
           reason: "an existing sidecar cannot be backed up without a library root",
         });
@@ -274,14 +275,19 @@ export async function attemptSubtitleTarget(
       backupPath,
       sha256: hash,
       bytes: bytes.byteLength,
-      outcome: "planned",
+      outcome: OPERATION_OUTCOME.planned,
       code: null,
       reason: null,
       at: now(),
     });
     await writeFileAtomic(chosenTargetPath, bytes);
     if (writeRow !== null) {
-      finishSubtitleWrite({ id: writeRow.id, outcome: "written", code: null, reason: null });
+      finishSubtitleWrite({
+        id: writeRow.id,
+        outcome: OPERATION_OUTCOME.written,
+        code: null,
+        reason: null,
+      });
     }
     const writtenItem: SubtitleFetchItem = {
       ...baseItem,
@@ -290,7 +296,7 @@ export async function attemptSubtitleTarget(
       backupPath,
       bytes: bytes.byteLength,
       remaining: download.remaining,
-      outcome: "written",
+      outcome: OPERATION_OUTCOME.written,
       code: null,
       reason: null,
     };
@@ -319,7 +325,7 @@ export async function attemptSubtitleTarget(
       ...baseItem,
       targetPath: chosenTargetPath,
       ...chosenFields,
-      outcome: "failed",
+      outcome: OPERATION_OUTCOME.failed,
       code: "download-failed",
       reason: messageOf(error),
     });

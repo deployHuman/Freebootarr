@@ -47,9 +47,9 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { loggerFor, type Logger } from "@freebootarr/core";
-import type { AuthGuard } from "./auth.js";
-import { EVENTS_STREAM_PATH } from "./events-stream.js";
-import { requireMethod, send } from "./http.js";
+import type { AuthGuard } from "../auth.js";
+import { EVENTS_STREAM_PATH } from "./stream.js";
+import { requireMethod, send } from "../http.js";
 
 /** 32 bytes of randomness, base64url encoded. Not a bearer token; see above. */
 const TICKET_BYTES = 32;

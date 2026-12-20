@@ -4,7 +4,7 @@
  * instead of two private audit trails.
  *
  * Append-only is enforced by SQLite triggers, not convention: an UPDATE or
- * DELETE on `events` aborts. Retention pruning (`event-cleanup.ts`) is the one
+ * DELETE on `events` aborts. Retention pruning (`events/cleanup.ts`) is the one
  * controlled exception: it drops the delete trigger inside a transaction,
  * deletes older rows, appends one `events.pruned` marker and restores the
  * trigger before committing. Decisions are never pruned.
@@ -13,11 +13,11 @@
  * settings audit data is projected here before writing or exposing a row.
  */
 
-import type { Gate, MediaType, Outcome } from "./domain.js";
-import type { EventClassId } from "./event-classes.js";
-import type { EventPruneScope } from "./event-prune.js";
-import { appendEvent as appendStoredEvent, listEvents as listStoredEvents } from "./persist/events.js";
-import { publicSettingsEventPayload } from "./settings/public.js";
+import type { Gate, MediaType, Outcome } from "../domain.js";
+import type { EventClassId } from "./classes.js";
+import type { EventPruneScope } from "./prune.js";
+import { appendEvent as appendStoredEvent, listEvents as listStoredEvents } from "../persist/events.js";
+import { publicSettingsEventPayload } from "../settings/public.js";
 
 export {
   DELETE_ALL_EVENTS_CONFIRMATION,
@@ -25,8 +25,8 @@ export {
   EVENT_PRUNE_SCOPE,
   EVENT_PRUNE_SCOPES,
   isEventPruneScope,
-} from "./event-prune.js";
-export type { EventPruneScope } from "./event-prune.js";
+} from "./prune.js";
+export type { EventPruneScope } from "./prune.js";
 
 export interface NewEvent {
   type: string;

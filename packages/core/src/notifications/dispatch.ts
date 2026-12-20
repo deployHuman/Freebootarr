@@ -45,7 +45,8 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import type { NewEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import type { NewEvent } from "../events/stream.js";
 import { createHttpClient } from "../http/client.js";
 import { isRecord } from "../json.js";
 import type { Logger } from "../logs/logger.js";
@@ -67,7 +68,7 @@ export const NOTIFICATION_PAGE_SIZE = 50;
 export const NOTIFICATION_ENVELOPE_VERSION = 1;
 
 /** The event type written when a delivery fails. */
-export const NOTIFICATION_DELIVERY_FAILED = "notifications.delivery_failed";
+export const NOTIFICATION_DELIVERY_FAILED = EVENT_TYPE.notificationsDeliveryFailed;
 
 export interface NotificationConfig {
   /** Blank disables delivery; the cursor stays put and the reason says why. */

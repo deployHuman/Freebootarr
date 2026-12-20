@@ -3,6 +3,7 @@ import { optionalText, requireText } from "../../validators.js";
 import {
   WANTED_ORIGINS,
   WANTED_QUALITIES,
+  WANTED_STATE,
   isWantedOrigin,
   isWantedQuality,
   isWantedReason,
@@ -70,7 +71,7 @@ export function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
   if (!isMediaType(mediaType)) throw new TypeError(`mediaType must be ${MEDIA_TYPE_EXPECTATION}`);
   const subjectKind = requireText(input.subjectKind, "subjectKind");
   const subjectName = requireText(input.subjectName, "subjectName");
-  const state = input.state ?? "wanted";
+  const state = input.state ?? WANTED_STATE.wanted;
   if (!isWantedState(state)) throw new TypeError(`state is not a wanted state: ${String(state)}`);
   const reason = optionalText(input.reason, "reason");
   if (input.reasonCode !== undefined && input.reasonCode !== null && !isWantedReason(input.reasonCode)) {

@@ -18,6 +18,7 @@ import { processThrottle } from "../http/throttle.js";
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
 import { DEFAULT_PAYLOAD_CACHE_MAX_ENTRIES, PayloadCache } from "./cache.js";
+import { messageOf } from "../errors.js";
 
 export const COVER_ART_ARCHIVE_PROVIDER_ID = "cover-art-archive";
 export const COVER_ART_ARCHIVE_BASE_URL = "https://coverartarchive.org";
@@ -114,7 +115,7 @@ export class CoverArtArchive {
       } else {
         this.logger.warn("cover art archive lookup failed", {
           releaseId: key,
-          error: error instanceof Error ? error.message : String(error),
+          error: messageOf(error),
         });
         return false;
       }

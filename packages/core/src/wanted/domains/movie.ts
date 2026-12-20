@@ -11,6 +11,7 @@
  * a encode; the movie quality ladder is used when acquiring one.
  */
 
+import { OUTCOME } from "../../domain.js";
 import { MediaPolicy } from "../../engine/registry.js";
 import type { Validation } from "../../engine/types.js";
 import { asciiSlug } from "../../text/index.js";
@@ -60,7 +61,7 @@ export function movieIdentify(candidate: MovieFeatureCandidate): { subjectId: st
 }
 
 export function moviePromoteWhen(_candidate: MovieFeatureCandidate, validation: Validation): boolean {
-  return validation.outcome === "approved";
+  return validation.outcome === OUTCOME.approved;
 }
 
 /** The wanted domain id for feature films. */

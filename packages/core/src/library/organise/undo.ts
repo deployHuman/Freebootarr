@@ -1,7 +1,9 @@
 import path from "node:path";
 
+import { UNDO_OUTCOME } from "../../domain.js";
 import { messageOf } from "../../errors.js";
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import { isWithinRoot } from "../../import/guard.js";
 import { realPathOfNearest } from "../../import/plan.js";
 import { lstatOrNullQuiet } from "../../fs/lstat.js";
@@ -121,7 +123,7 @@ export async function undoOrganiseRun(
       from,
       to,
       reason: row.kind === "hold" ? "restore the held target" : "reverse the organised move",
-      outcome: "planned",
+      outcome: UNDO_OUTCOME.planned,
     };
     if (dryRun) {
       virtualExists.set(from, false);
@@ -153,8 +155,8 @@ export async function undoOrganiseRun(
     });
     try {
       const mechanism = await moveNoReplace(from, to);
-      finishMove({ id: undoRow.id, outcome: "undone", mechanism, reason: null });
-      step.outcome = "undone";
+      finishMove({ id: undoRow.id, outcome: UNDO_OUTCOME.undone, mechanism, reason: null });
+      step.outcome = UNDO_OUTCOME.undone;
       moveLibraryRowPath({
         from,
         to,
@@ -164,7 +166,7 @@ export async function undoOrganiseRun(
         updatedAt: at,
       });
       appendEvent({
-        type: "library.undone",
+        type: EVENT_TYPE.libraryUndone,
         actor: "core:library",
         at,
         mediaType: null,
@@ -176,11 +178,11 @@ export async function undoOrganiseRun(
       const code = error instanceof MoveError ? error.code : "move-failed";
       finishMove({
         id: undoRow.id,
-        outcome: "failed",
+        outcome: UNDO_OUTCOME.failed,
         mechanism: null,
         reason: messageOf(error),
       });
-      step.outcome = "failed";
+      step.outcome = UNDO_OUTCOME.failed;
       refusals.push(
         refusal(row.item_id, from, code, messageOf(error)),
       );
@@ -194,7 +196,7 @@ export async function undoOrganiseRun(
     steps,
     refusals,
     counts: {
-      undone: steps.filter((step) => step.outcome === "undone").length,
+      undone: steps.filter((step) => step.outcome === UNDO_OUTCOME.undone).length,
       refused: refusals.length,
     },
   };

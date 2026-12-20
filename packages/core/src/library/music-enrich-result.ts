@@ -6,6 +6,7 @@
  * orchestration and re-exports the public names.
  */
 
+import { OPERATION_ACTION, OPERATION_OUTCOME } from "../domain.js";
 import type { ProviderBlockReason } from "../persist/provider-blocks.js";
 import type { MetadataArtifactWriteResult } from "./metadata-write.js";
 import type { MusicTagWriteResult } from "./tag-repair.js";
@@ -157,18 +158,18 @@ export function countsOf(
   let artifactsFailed = 0;
   for (const file of files) {
     const outcome = file.tag?.outcome;
-    if (outcome === "planned") tagsPlanned += 1;
-    else if (outcome === "written") tagsWritten += 1;
-    else if (outcome === "skipped") tagsSkipped += 1;
-    else if (outcome === "refused") tagsRefused += 1;
-    else if (outcome === "failed") tagsFailed += 1;
+    if (outcome === OPERATION_OUTCOME.planned) tagsPlanned += 1;
+    else if (outcome === OPERATION_OUTCOME.written) tagsWritten += 1;
+    else if (outcome === OPERATION_OUTCOME.skipped) tagsSkipped += 1;
+    else if (outcome === OPERATION_OUTCOME.refused) tagsRefused += 1;
+    else if (outcome === OPERATION_OUTCOME.failed) tagsFailed += 1;
   }
   for (const artifact of artifacts) {
-    if (artifact.result.outcome === "written") artifactsWritten += 1;
-    else if (artifact.result.outcome === "planned") artifactsPlanned += 1;
-    else if (artifact.result.outcome === "skipped") artifactsSkipped += 1;
-    else if (artifact.result.outcome === "refused") artifactsRefused += 1;
-    else if (artifact.result.outcome === "failed") artifactsFailed += 1;
+    if (artifact.result.outcome === OPERATION_OUTCOME.written) artifactsWritten += 1;
+    else if (artifact.result.outcome === OPERATION_OUTCOME.planned) artifactsPlanned += 1;
+    else if (artifact.result.outcome === OPERATION_OUTCOME.skipped) artifactsSkipped += 1;
+    else if (artifact.result.outcome === OPERATION_OUTCOME.refused) artifactsRefused += 1;
+    else if (artifact.result.outcome === OPERATION_OUTCOME.failed) artifactsFailed += 1;
   }
   return {
     files: files.length,
@@ -193,7 +194,7 @@ export function refusalReason(
 ): string | null {
   const refused = items.filter(
     (item) =>
-      (item.outcome === "refused" || item.outcome === "failed") &&
+      (item.outcome === OPERATION_OUTCOME.refused || item.outcome === OPERATION_OUTCOME.failed) &&
       (item.code === null || !ignored.has(item.code)),
   );
   if (refused.length === 0) return null;
@@ -242,8 +243,8 @@ export function sidecarSkip(
   message: string,
 ): MetadataArtifactWriteResult {
   return {
-    action: "refuse",
-    outcome: "refused",
+    action: OPERATION_ACTION.refuse,
+    outcome: OPERATION_OUTCOME.refused,
     code,
     message,
     bytes: null,

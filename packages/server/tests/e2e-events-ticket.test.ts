@@ -42,7 +42,7 @@ interface SseReader {
 
 let app: E2eApp;
 let auth: Minted;
-let streamModule: typeof import("../src/events-stream.js");
+let streamModule: typeof import("../src/events/stream.js");
 let sequence = 0;
 const openControllers = new Set<AbortController>();
 
@@ -61,7 +61,7 @@ before(async () => {
   assert.equal(enabled.status, 200, JSON.stringify(enabled.body));
 
   // The app is already serving, so this is the module instance it uses.
-  streamModule = await import("../src/events-stream.js");
+  streamModule = await import("../src/events/stream.js");
   assert.equal(streamModule.eventStreamClientCount(), 0);
 });
 

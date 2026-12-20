@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 
 import { categoryRootOf } from "../indexers/categories.js";
 import type { Release } from "../indexers/index.js";
-import type { MediaType } from "../domain.js";
+import { ACTION, OUTCOME, type MediaType } from "../domain.js";
 import { createMoviePolicy } from "../engine/media/movie.js";
 import { createMusicPolicy } from "../engine/media/music.js";
 import { createTvPolicy } from "../engine/media/tv.js";
@@ -141,8 +141,8 @@ export function manualApprovedDecision(input: ManualApprovedDecisionInput): Deci
     subjectKind: input.target.subjectKind,
     subjectId: input.target.subjectId,
     subjectName: input.target.subjectName,
-    action: "grab",
-    outcome: "approved",
+    action: ACTION.grab,
+    outcome: OUTCOME.approved,
     reason: input.reason,
     runId: input.runId ?? null,
     release: {

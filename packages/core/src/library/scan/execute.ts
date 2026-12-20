@@ -1,6 +1,7 @@
 import path from "node:path";
 
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import { loggerFor } from "../../logs/root.js";
 import { finishScan, insertScanItems } from "../../persist/library-scan.js";
 import { effectiveSettings } from "../../settings.js";
@@ -16,6 +17,7 @@ import type { PreparedScan } from "./discovery.js";
 import { itemsFor } from "./media.js";
 import { getLibraryScan } from "./read.js";
 import { FileRefusals, WalkRefusals } from "./refusals.js";
+import { messageOf } from "../../errors.js";
 
 function scanSettings(settings: Settings): {
   readonly maxFiles: number;
@@ -176,7 +178,7 @@ export async function execute(
       reason: signal.aborted ? "cancelled" : reason,
     });
     appendEvent({
-      type: "library.scan.finished",
+      type: EVENT_TYPE.libraryScanFinished,
       actor: "core:library",
       subjectKind: "library-scan",
       subjectId: scanId,
@@ -211,11 +213,11 @@ export async function execute(
       state: "failed",
       finishedAt: nowIso(deps),
       warnings,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
     loggerFor("library").error("library scan failed", {
       scanId,
-      error: error instanceof Error ? error.message : String(error),
+      error: messageOf(error),
     });
   }
 }
@@ -236,7 +238,7 @@ export async function notifyFinished(
     // records its own failure.
     loggerFor("library").error("library scan follow-up failed", {
       scanId,
-      error: error instanceof Error ? error.message : String(error),
+      error: messageOf(error),
     });
   }
 }

@@ -24,6 +24,8 @@ import { randomUUID } from "node:crypto";
 
 import { recordDecisions, type Decision } from "../decisions.js";
 import type { MediaType } from "../domain.js";
+import { DOWNLOAD_STATE } from "../downloads/types.js";
+import { EVENT_TYPE } from "../events/types.js";
 import { acquisitionEnabled } from "../media/index.js";
 import { effectiveSettings } from "../settings.js";
 import { loggerFor } from "../logs/root.js";
@@ -35,7 +37,7 @@ import {
   type WantedAcquireReport,
   type WantedAcquireSearchResult,
 } from "./acquire-types.js";
-import { WANTED_REASON } from "./types.js";
+import { WANTED_REASON, WANTED_STATE } from "./types.js";
 import {
   candidatePreview,
   cooldownActive,
@@ -91,11 +93,6 @@ export type {
   WantedAcquireReport,
 } from "./acquire-types.js";
 
-const ACQUIRE_EVENT = Object.freeze({
-  grabbed: "wanted.acquire.grabbed",
-  failed: "wanted.acquire.failed",
-} as const);
-
 const ACQUISITION_MEDIA_TYPES: ReadonlySet<string> = new Set<MediaType>([
   "music",
   "movie",
@@ -149,7 +146,7 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
 
   for (const wanted of targets) {
     if (deps.signal?.aborted) throw new Error("wanted acquisition aborted");
-    if (wanted.state !== "wanted") {
+    if (wanted.state !== WANTED_STATE.wanted) {
       reports.push(
         failedReport(wanted, ACQUIRE_OUTCOME.skipped, `wanted item is ${wanted.state}, not wanted`),
       );
@@ -347,7 +344,9 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
         decision: winnerDecision,
         runId,
       });
-      const success = ["sent", "queued", "downloading"].includes(grabbed.state);
+      const success = [DOWNLOAD_STATE.sent, DOWNLOAD_STATE.queued, DOWNLOAD_STATE.downloading].some(
+        (state) => state === grabbed.state,
+      );
       if (!success) {
         const reason = `the client did not accept the grab (state ${grabbed.state})`;
         journalAttempt(wanted, now, runId, ACQUIRE_OUTCOME.refused, {
@@ -375,10 +374,10 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
       grabs += 1;
       try {
         const current = deps.store.get(wanted.id);
-        if (current !== null && current.state === "wanted") {
+        if (current !== null && current.state === WANTED_STATE.wanted) {
           deps.store.setState(
             wanted.id,
-            "grabbed",
+            WANTED_STATE.grabbed,
             `grabbed by ${actor}`,
             actor,
             WANTED_REASON["grabbed-by"],
@@ -403,7 +402,7 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
         grabId: grabbed.grabId,
         release: selectedPreview.title,
       });
-      deps.emit?.(ACQUIRE_EVENT.grabbed, {
+      deps.emit?.(EVENT_TYPE.wantedAcquireGrabbed, {
         wantedId: wanted.id,
         subjectId: wanted.subjectId,
         decisionId: winnerDecision.id,
@@ -430,7 +429,7 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
         decisionId: winnerDecision.id,
         reason,
       });
-      deps.emit?.(ACQUIRE_EVENT.failed, {
+      deps.emit?.(EVENT_TYPE.wantedAcquireFailed, {
         wantedId: wanted.id,
         subjectId: wanted.subjectId,
         decisionId: winnerDecision.id,

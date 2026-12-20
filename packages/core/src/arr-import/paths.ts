@@ -9,22 +9,24 @@
 
 import { basename, posix } from "node:path";
 import type { MediaType } from "../domain.js";
+import { MEDIA_LEAF } from "../media/leaves.js";
+import { mediaSettingKey } from "../settings/media-indexers.js";
 import type { ArrFsCandidate, ArrRootPlanItem, ArrSettingAction } from "./types.js";
 
 /** The shared leaf a per-type root scopes; `scopedSetting` takes this, not the full key. */
-export const MEDIA_ROOT_LEAF = "library_root";
+export const MEDIA_ROOT_LEAF = MEDIA_LEAF.libraryRootLeaf;
 
 /** The shared leaf each media type's switch scopes. */
-export const MEDIA_ENABLED_LEAF = "enabled";
+export const MEDIA_ENABLED_LEAF = MEDIA_LEAF.enabled;
 
 /** The full key a per-type root is stored under. */
 export function mediaRootKey(mediaType: MediaType): string {
-  return `media.${mediaType}.${MEDIA_ROOT_LEAF}`;
+  return mediaSettingKey(mediaType, MEDIA_ROOT_LEAF);
 }
 
 /** The full key each media type's switch is stored under. */
 export function mediaEnabledKey(mediaType: MediaType): string {
-  return `media.${mediaType}.${MEDIA_ENABLED_LEAF}`;
+  return mediaSettingKey(mediaType, MEDIA_ENABLED_LEAF);
 }
 
 /** A path as the planner compares it: posix, absolute, no trailing slash. */

@@ -14,7 +14,7 @@
 import { CONFIG } from "../config/index.js";
 import { db, tx, type DatabaseSync } from "../db.js";
 import { isMediaType } from "../domain.js";
-import { isRecord } from "../json.js";
+import { isRecord, tryParseJson } from "../json.js";
 import type {
   LibraryScan,
   LibraryScanItem,
@@ -333,19 +333,23 @@ export function selectScanCounts(scanId: string): ScanCounts {
 }
 
 function arrayOfStrings(value: string, field: string): string[] {
-  const parsed: unknown = JSON.parse(value);
-  if (!Array.isArray(parsed) || !parsed.every((entry) => typeof entry === "string")) {
+  const parsed = tryParseJson(value);
+  if (!parsed.ok) throw new Error(`${field} is not valid JSON`);
+  if (!Array.isArray(parsed.value) || !parsed.value.every((entry) => typeof entry === "string")) {
     throw new Error(`${field} is not a string array`);
   }
-  return parsed;
+  return parsed.value;
 }
 
 export function scanFromRow(row: ScanRow): LibraryScan {
   if (!(SCAN_STATES as readonly string[]).includes(row.state)) {
     throw new Error(`library_scans.state holds an unknown value: ${row.state}`);
   }
-  const roots: unknown = JSON.parse(row.roots_json);
-  if (!Array.isArray(roots)) throw new Error("library_scans.roots_json is not an array");
+  const parsedRoots = tryParseJson(row.roots_json);
+  if (!parsedRoots.ok) throw new Error("library_scans.roots_json is not valid JSON");
+  if (!Array.isArray(parsedRoots.value)) {
+    throw new Error("library_scans.roots_json is not an array");
+  }
   const mediaTypes = arrayOfStrings(row.media_types_json, "library_scans.media_types_json");
   for (const type of mediaTypes) {
     if (!isMediaType(type)) throw new Error(`library_scans.media_types_json holds ${type}`);
@@ -355,7 +359,7 @@ export function scanFromRow(row: ScanRow): LibraryScan {
     state: row.state as ScanState,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
-    roots: roots as ScanRoot[],
+    roots: parsedRoots.value as ScanRoot[],
     mediaTypes: mediaTypes.filter(isMediaType),
     fingerprint: row.fingerprint === 1,
     warnings: arrayOfStrings(row.warnings_json, "library_scans.warnings_json"),
@@ -365,9 +369,10 @@ export function scanFromRow(row: ScanRow): LibraryScan {
 }
 
 function factsFromJson(value: string): ScanFacts {
-  const parsed: unknown = JSON.parse(value);
-  if (!isRecord(parsed)) throw new Error("library_scan_items.facts_json is not an object");
-  return parsed as unknown as ScanFacts;
+  const parsed = tryParseJson(value);
+  if (!parsed.ok) throw new Error("library_scan_items.facts_json is not valid JSON");
+  if (!isRecord(parsed.value)) throw new Error("library_scan_items.facts_json is not an object");
+  return parsed.value as unknown as ScanFacts;
 }
 
 export function scanItemFromRow(row: ScanItemRow): LibraryScanItem {
@@ -442,14 +447,9 @@ export function selectLibraryScanRootPaths(): string[] {
     .all() as unknown as { roots_json: string }[];
   const roots = new Set<string>();
   for (const row of rows) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(row.roots_json);
-    } catch {
-      continue;
-    }
-    if (!Array.isArray(parsed)) continue;
-    for (const entry of parsed) {
+    const parsed = tryParseJson(row.roots_json);
+    if (!parsed.ok || !Array.isArray(parsed.value)) continue;
+    for (const entry of parsed.value) {
       if (typeof entry !== "object" || entry === null) continue;
       const record = entry as Record<string, unknown>;
       const realPath = typeof record.realPath === "string" ? record.realPath.trim() : "";

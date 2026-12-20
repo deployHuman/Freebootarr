@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  SEND_INTENT_STATE,
   blockingSend,
   enforceGrabQuota,
   isTerminalDownloadState,
@@ -37,7 +38,9 @@ export class GrabJournal {
 
   async listPendingIntents(): Promise<readonly SendIntent[]> {
     return this.store.listPendingIntents === undefined
-      ? (await this.store.listIntents()).filter((intent) => intent.state === "pending")
+      ? (await this.store.listIntents()).filter(
+          (intent) => intent.state === SEND_INTENT_STATE.pending,
+        )
       : await this.store.listPendingIntents();
   }
 
@@ -94,7 +97,8 @@ export class GrabJournal {
     if (refused !== undefined) {
       const current = grabs.find((candidate) => candidate.id === grab.id) ?? null;
       if (current?.intentId !== refused.id || !intents.some(
-        (candidate) => candidate.id === refused.id && candidate.state === "pending",
+        (candidate) => candidate.id === refused.id &&
+          candidate.state === SEND_INTENT_STATE.pending,
       )) return { accepted: false, existing: current };
       await this.store.saveIntent(refused);
     } else {
@@ -109,7 +113,7 @@ export class GrabJournal {
   async settleSend(grab: GrabRecord, intent: SendIntent): Promise<boolean> {
     if (this.store.settleSend !== undefined) return this.store.settleSend(grab, intent);
     const pending = await this.store.getIntent(intent.id);
-    if (pending?.state !== "pending" ||
+    if (pending?.state !== SEND_INTENT_STATE.pending ||
       (pending.grabId !== undefined && pending.grabId !== grab.id)) return false;
     await this.store.saveGrab(grab);
     await this.store.saveIntent(intent);

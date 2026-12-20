@@ -14,7 +14,7 @@ import {
 } from "../src/plugins/index.js";
 import { closeDb } from "../src/db.js";
 import { migrate } from "../src/migrations.js";
-import { listEvents } from "../src/events.js";
+import { listEvents } from "../src/events/index.js";
 
 const workspace = fs.mkdtempSync(path.join(os.tmpdir(), ".tmp-state-"));
 process.env.OVERTURE_STATE_DIR = workspace;

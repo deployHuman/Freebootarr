@@ -5,7 +5,8 @@
 
 import { promises as fs } from "node:fs";
 
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import { lstatOrNullQuiet } from "../../fs/lstat.js";
 import type { MediaType } from "../../domain.js";
 import {
@@ -16,12 +17,14 @@ import { restoreBackupAtomic } from "./fs.js";
 import { inspectTarget } from "./target.js";
 import {
   METADATA_WRITE_ERROR_CODE,
+  METADATA_WRITE_OUTCOME,
   METADATA_WRITE_UNDO_OUTCOME,
   MetadataWriteError,
   type MetadataWriteKind,
   type MetadataWriteUndoReport,
   type MetadataWriteUndoStep,
 } from "./types.js";
+import { messageOf } from "../../errors.js";
 
 export async function undoLibraryMetadataWrite(
   runId: string,
@@ -61,7 +64,7 @@ export async function undoLibraryMetadataWrite(
   const steps: MetadataWriteUndoStep[] = [];
 
   for (const row of rows) {
-    if (row.outcome !== "written") continue;
+    if (row.outcome !== METADATA_WRITE_OUTCOME.written) continue;
     const stepBase = {
       writeId: row.id,
       catalogKey: row.catalog_key,
@@ -106,7 +109,7 @@ export async function undoLibraryMetadataWrite(
       }
       markMetadataWriteUndone({ id: row.id, at });
       appendEvent({
-        type: "library.metadata.undone",
+        type: EVENT_TYPE.libraryMetadataUndone,
         actor,
         at,
         mediaType: row.media_type as MediaType,
@@ -126,7 +129,7 @@ export async function undoLibraryMetadataWrite(
       steps.push({
         ...stepBase,
         outcome: METADATA_WRITE_UNDO_OUTCOME.failed,
-        reason: error instanceof Error ? error.message : String(error),
+        reason: messageOf(error),
       });
     }
   }

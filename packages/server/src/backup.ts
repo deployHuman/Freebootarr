@@ -44,6 +44,7 @@ import {
   requireMethod,
   send,
 } from "./http.js";
+import { codedFailureHttp } from "./failure-http.js";
 import { integrationStore } from "./integrations.js";
 
 export const BACKUP_PASSPHRASE_HEADER = "x-freebootarr-backup-passphrase";
@@ -55,19 +56,14 @@ export interface BackupDeps {
 
 function backupFailure(error: unknown): unknown {
   if (error instanceof BackupCryptoError) {
-    const status = error.code === "unsupported-version" ? 409 : 400;
-    return new HttpError(status, error.message, { code: error.code });
+    return codedFailureHttp(error, { "unsupported-version": 409 }, 400);
   }
   if (error instanceof BackupStateError) {
-    const status =
-      error.code === "too-large"
-        ? 413
-        : error.code === "restore-pending" || error.code === "unsupported-version"
-          ? 409
-          : error.code === "io"
-            ? 500
-            : 400;
-    return new HttpError(status, error.message, { code: error.code });
+    return codedFailureHttp(
+      error,
+      { "too-large": 413, "restore-pending": 409, "unsupported-version": 409, io: 500 },
+      400,
+    );
   }
   return error;
 }

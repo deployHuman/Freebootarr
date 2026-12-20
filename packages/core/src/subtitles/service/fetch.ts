@@ -6,7 +6,8 @@
 import { randomUUID } from "node:crypto";
 
 import { CONFIG } from "../../config/index.js";
-import { appendEvent } from "../../events.js";
+import { OPERATION_OUTCOME } from "../../domain.js";
+import { appendEvent } from "../../events/stream.js";
 import {
   finishSubtitleRun,
   insertSubtitleRun,
@@ -112,11 +113,11 @@ export async function fetchSubtitles(
 
   const record = (item: SubtitleFetchItem): void => {
     items.push(item);
-    if (item.outcome === "planned") planned += 1;
-    else if (item.outcome === "written") written += 1;
-    else if (item.outcome === "refused") refused += 1;
+    if (item.outcome === OPERATION_OUTCOME.planned) planned += 1;
+    else if (item.outcome === OPERATION_OUTCOME.written) written += 1;
+    else if (item.outcome === OPERATION_OUTCOME.refused) refused += 1;
     else failed += 1;
-    if (journaled !== null && item.outcome !== "planned") {
+    if (journaled !== null && item.outcome !== OPERATION_OUTCOME.planned) {
       insertSubtitleWrite({
         runId: journaled.id,
         catalogKey: item.catalogKey,
@@ -135,9 +136,15 @@ export async function fetchSubtitles(
         reason: item.reason,
         at: now(),
       });
-      if (item.outcome === "written" || item.outcome === "refused") {
+      if (
+        item.outcome === OPERATION_OUTCOME.written ||
+        item.outcome === OPERATION_OUTCOME.refused
+      ) {
         appendEvent({
-          type: item.outcome === "written" ? SUBTITLE_WRITTEN_EVENT : SUBTITLE_REFUSED_EVENT,
+          type:
+            item.outcome === OPERATION_OUTCOME.written
+              ? SUBTITLE_WRITTEN_EVENT
+              : SUBTITLE_REFUSED_EVENT,
           actor: options.actor,
           at: now(),
           mediaType: item.mediaType,

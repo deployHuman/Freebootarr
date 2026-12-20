@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { getDecision } from "../decisions.js";
-import { appendEvent, listEvents } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent, listEvents } from "../events/stream.js";
 import { effectiveSettings, type Settings } from "../settings.js";
 import { listTasteArtists, tasteView } from "../taste/index.js";
 import type { DiscoveryTaste } from "./types.js";
-
-const EVENT_TYPE = "discover.music.recommended";
 
 export function discoveryTaste(settings: Settings): DiscoveryTaste {
   const view = tasteView(settings, listTasteArtists());
@@ -32,13 +31,13 @@ export function recordMusicRecommendations(
   runId: string, actor: string, decisionIds: number[], taste: DiscoveryTaste, lookbackDays: number,
 ): void {
   appendEvent({
-    type: EVENT_TYPE, actor, mediaType: "music", runId,
+    type: EVENT_TYPE.discoverMusicRecommended, actor, mediaType: "music", runId,
     payload: { decisionIds, tasteFingerprint: tasteFingerprint(taste, lookbackDays) },
   });
 }
 
 export function latestMusicRecommendations() {
-  const event = listEvents({ type: EVENT_TYPE, limit: 1 })[0];
+  const event = listEvents({ type: EVENT_TYPE.discoverMusicRecommended, limit: 1 })[0];
   if (event === undefined) return { runId: null, generatedAt: null, tasteChanged: null, decisions: [] };
   const { decisionIds } = event.payload;
   if (!Array.isArray(decisionIds)) throw new Error("Music recommendations have no decision ids");

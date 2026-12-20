@@ -15,6 +15,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ApiError, api, errorText } from "../../lib/api";
+import { asciiSlug } from "../../lib/text";
 import { asRecord } from "../../lib/values";
 import type {
   MountPlanRefusalView,
@@ -80,11 +81,7 @@ const AUTH_LABELS: Readonly<Record<StorageMountAuth, string>> = {
  */
 export function shareSlug(name: string): string {
   const leaf = name.split(/[\\/]/).filter((part) => part.length > 0).pop() ?? name;
-  const slug = leaf
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug.length > 0 ? slug : "media";
+  return asciiSlug(leaf) || "media";
 }
 
 type MountProtocol = "smb" | "nfs";

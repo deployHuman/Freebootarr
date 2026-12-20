@@ -22,6 +22,8 @@
 
 import type { MediaType } from "../domain.js";
 import { isRecord } from "../json.js";
+import { MEDIA_LEAF } from "../media/leaves.js";
+import { mediaSettingKey } from "../settings/media-indexers.js";
 
 export interface MediaLibrary {
   /** The server's own id for the folder, when it sends one. */
@@ -132,7 +134,7 @@ export function suggestedRoots(
     if (path === undefined) continue;
     seen.add(library.mediaType);
     out.push({
-      key: `media.${library.mediaType}.library_root`,
+      key: mediaSettingKey(library.mediaType, MEDIA_LEAF.libraryRootLeaf),
       mediaType: library.mediaType,
       path,
       library: library.name,

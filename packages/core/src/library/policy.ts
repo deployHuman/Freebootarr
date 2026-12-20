@@ -9,6 +9,7 @@
  */
 
 import type { MediaType } from "../domain.js";
+import { EVENT_TYPE } from "../events/types.js";
 import {
   CATALOG_TRACKING,
   defaultPolicyFor,
@@ -20,7 +21,7 @@ import {
 export type { SubjectPolicyRecord } from "./catalog.js";
 
 /** The event appended when a subject policy is written. */
-export const LIBRARY_POLICY_CHANGED_EVENT = "library.policy.changed";
+export const LIBRARY_POLICY_CHANGED_EVENT = EVENT_TYPE.libraryPolicyChanged;
 
 export const POLICY_ORIGINS = ["manual", "import-list", "delete", "migration"] as const;
 export type PolicyOrigin = (typeof POLICY_ORIGINS)[number];

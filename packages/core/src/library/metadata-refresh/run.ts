@@ -46,6 +46,7 @@ import {
   recordReviewCandidates,
   writeRefreshRecord,
 } from "./write.js";
+import { messageOf } from "../../errors.js";
 
 export async function refreshMetadata(
   deps: MetadataRefreshDeps,
@@ -211,7 +212,7 @@ export async function refreshMetadata(
     } catch (error) {
       if (ProviderError.is(error) && error.kind === "auth") throw error;
       counts.errors += 1;
-      const warnings = [error instanceof Error ? error.message : String(error)];
+      const warnings = [messageOf(error)];
       items.push(
         refreshItemOf({
           subject,

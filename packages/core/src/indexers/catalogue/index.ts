@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOWNLOAD_PROTOCOLS } from "../../domain.js";
+import { DOWNLOAD_PROTOCOL, DOWNLOAD_PROTOCOLS } from "../../domain.js";
 import { isRecord } from "../../json.js";
 
 export const CATALOGUE_KINDS = ["torznab", "newznab", "definition-required"] as const;
@@ -179,10 +179,10 @@ function validateEntry(
   // Torznab is the torrent dialect of the Newznab protocol and Newznab the
   // usenet one; a mismatched pair would make the UI request the wrong kind of
   // endpoint and fail at the first fetch.
-  if (kind === "torznab" && protocol !== "torrent") {
+  if (kind === "torznab" && protocol !== DOWNLOAD_PROTOCOL.torrent) {
     invalid(id, "a torznab entry must use the torrent protocol");
   }
-  if (kind === "newznab" && protocol !== "usenet") {
+  if (kind === "newznab" && protocol !== DOWNLOAD_PROTOCOL.usenet) {
     invalid(id, "a newznab entry must use the usenet protocol");
   }
 

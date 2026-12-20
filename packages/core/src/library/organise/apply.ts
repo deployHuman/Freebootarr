@@ -1,5 +1,6 @@
 import { messageOf } from "../../errors.js";
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import { lstatOrNullQuiet } from "../../fs/lstat.js";
 import {
   moveLibraryRowPath,
@@ -81,7 +82,7 @@ export async function applyPlannedItem(
           updatedAt: at,
         });
         appendEvent({
-          type: "library.held",
+          type: EVENT_TYPE.libraryHeld,
           actor: "core:library",
           at,
           mediaType: planned.item.mediaType,
@@ -136,7 +137,7 @@ export async function applyPlannedItem(
       updatedAt: at,
     });
     appendEvent({
-      type: "library.organised",
+      type: EVENT_TYPE.libraryOrganised,
       actor: "core:library",
       at,
       mediaType: planned.item.mediaType,

@@ -17,8 +17,8 @@ import {
   selectSettingKeys,
   type SettingRow,
 } from "./persist/settings.js";
-import { appendEvent, listEvents } from "./events.js";
-import { isRecord } from "./json.js";
+import { appendEvent, listEvents } from "./events/stream.js";
+import { isRecord, tryParseJson } from "./json.js";
 import { requireTrimmedText } from "./validators.js";
 import { loggerFor } from "./logs/root.js";
 import {
@@ -149,18 +149,26 @@ export interface SettingsChange {
 export function overrideMap(): Map<string, OverrideValue> {
   const rows = selectSettingKeys();
   const overrides = new Map<string, OverrideValue>();
-  for (const row of rows) overrides.set(row.key, decodeStoredValue(row.key, row.value_json));
+  for (const row of rows) {
+    const value = decodeStoredValue(row.key, row.value_json);
+    if (value !== undefined) overrides.set(row.key, value);
+  }
   return overrides;
 }
 
 function decodeStoredValue(key: string, valueJson: string): OverrideValue {
-  const parsed = JSON.parse(valueJson) as OverrideValue;
-  if (!isWriteOnlySetting(key)) return parsed;
-  if (typeof parsed !== "string" || parsed.length === 0) return parsed;
+  const parsed = tryParseJson(valueJson);
+  if (!parsed.ok) {
+    loggerFor("settings").warn("a stored setting row is not valid JSON; treating it as unset", { key });
+    return undefined;
+  }
+  const value = parsed.value;
+  if (!isWriteOnlySetting(key)) return value;
+  if (typeof value !== "string" || value.length === 0) return value;
   const store = defaultSecretStore();
-  if (!store.isSealed(parsed)) return parsed;
+  if (!store.isSealed(value)) return value;
   try {
-    return store.open("setting", key, parsed);
+    return store.open("setting", key, value);
   } catch (error) {
     if (!(error instanceof SecretEnvelopeError)) throw error;
     // Already recorded by the store. The value is unusable, so it reads as

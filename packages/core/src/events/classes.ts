@@ -32,7 +32,7 @@ export const EVENT_CLASS_AREAS: Readonly<
   decisions: ["decision", "discover"],
   wanted: ["wanted"],
   jobs: ["job"],
-  library: ["library"],
+  library: ["library", "media"],
   imports: ["import"],
   downloads: ["grab", "acquisition"],
   settings: ["settings"],

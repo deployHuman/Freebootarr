@@ -35,6 +35,7 @@ import {
   type ProviderTestResult,
   type ProviderWithSecrets,
 } from "./types.js";
+import { messageOf } from "../errors.js";
 
 function clientCode(error: ClientError): ProviderTestCode {
   switch (error.kind) {
@@ -121,7 +122,7 @@ function classify(error: unknown): Classified {
   }
   return {
     code: "internal",
-    message: error instanceof Error ? error.message : String(error),
+    message: messageOf(error),
     retryAfterMs: null,
   };
 }

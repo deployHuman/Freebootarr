@@ -27,6 +27,7 @@ import {
   type OnlineResult,
 } from "../metadata-refresh-facts.js";
 import type { MetadataRefreshDeps } from "./types.js";
+import { messageOf } from "../../errors.js";
 
 export async function readOnline(
   subject: MetadataRefreshSubject,
@@ -95,7 +96,7 @@ export async function readOnline(
       candidates: [],
       review: false,
       warnings: [
-        `online lookup failed: ${error instanceof Error ? error.message : String(error)}`,
+        `online lookup failed: ${messageOf(error)}`,
       ],
     };
   }
@@ -130,7 +131,7 @@ export async function lookupFanart(
         }
         if (!(ProviderError.is(error) && error.kind === "missing")) {
           fanartWarnings.push(
-            `fanart.tv lookup failed: ${error instanceof Error ? error.message : String(error)}`,
+            `fanart.tv lookup failed: ${messageOf(error)}`,
           );
         }
       }
@@ -233,7 +234,7 @@ async function enrichSeasonsWithEpisodes(
       }
       warnings.push(
         `episode lookup failed for season ${season.seasonNumber}: ` +
-          (error instanceof Error ? error.message : String(error)),
+          (messageOf(error)),
       );
     }
   }

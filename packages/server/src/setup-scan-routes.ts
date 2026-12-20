@@ -10,6 +10,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   CONFIG,
   PROBE_PORTS,
+  messageOf,
   runScan,
   scanHostsForTargets,
   storageInputOfCandidate,
@@ -66,7 +67,7 @@ function recordScanDevices(
       names.push(row.name ?? row.host);
     } catch (error) {
       if (refusals.length < MAX_RECORDED_REFUSALS) {
-        refusals.push(error instanceof Error ? error.message : String(error));
+        refusals.push(messageOf(error));
       }
     }
   }
@@ -192,7 +193,7 @@ export async function handleSetupScanRoutes(
   try {
     hosts = scanHostsForTargets(asked.targets);
   } catch (error) {
-    throw new HttpError(400, error instanceof Error ? error.message : String(error));
+    throw new HttpError(400, messageOf(error));
   }
 
   // A sweep can take minutes on a /24. If the browser stops waiting, the
@@ -338,14 +339,14 @@ export async function handleSetupScanRoutes(
       // in the same stream.
       writeNdjsonLine(response, {
         type: "error",
-        message: error instanceof Error ? error.message : String(error),
+        message: messageOf(error),
       });
       if (!response.writableEnded && !response.destroyed) response.end();
       return true;
     }
     // A public target or an over-wide range is a caller mistake, and the message
     // from the guard already says which.
-    throw new HttpError(400, error instanceof Error ? error.message : String(error));
+    throw new HttpError(400, messageOf(error));
   } finally {
     response.off("close", onClose);
   }

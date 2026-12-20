@@ -13,6 +13,7 @@ import {
   type TagRepairRequest,
   type TagRepairResult,
 } from "@freebootarr/core";
+import { codedFailureHttp, toError } from "./failure-http.js";
 import { HttpError, dryRunOf, objectBody, readJson, requireMethod, send } from "./http.js";
 
 export interface LibraryTagRepairDeps {
@@ -46,16 +47,12 @@ function repairRequest(raw: unknown): TagRepairRequest {
 }
 
 function repairFailure(error: unknown): Error {
-  if (!(error instanceof TagRepairError)) {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-  if (error.code === "scan-not-found") {
-    return new HttpError(404, error.message, { code: error.code });
-  }
-  if (error.code === "tags-disabled" || error.code === "confirm-required" || error.code === "too-many-items") {
-    return new HttpError(409, error.message, { code: error.code });
-  }
-  return new HttpError(400, error.message, { code: error.code });
+  if (!(error instanceof TagRepairError)) return toError(error);
+  return codedFailureHttp(
+    error,
+    { "scan-not-found": 404, "tags-disabled": 409, "confirm-required": 409, "too-many-items": 409 },
+    400,
+  );
 }
 
 export async function handleLibraryTagRepair(

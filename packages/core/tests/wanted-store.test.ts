@@ -12,7 +12,7 @@ delete process.env.OVERTURE_SKIP_MIGRATIONS;
 delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 
 type StoreModule = typeof import("../src/wanted/store.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 type DbModule = typeof import("../src/db.js");
 type MigrationsModule = typeof import("../src/migrations.js");
 type WantedItem = import("../src/wanted/types.js").WantedItem;
@@ -27,7 +27,7 @@ before(async () => {
   ({ migrate } = await import("../src/migrations.js"));
   migrate();
   ({ WantedStore, wantedId } = await import("../src/wanted/store.js"));
-  ({ listEvents } = await import("../src/events.js"));
+  ({ listEvents } = await import("../src/events/index.js"));
   ({ closeDb } = await import("../src/db.js"));
 });
 

@@ -23,8 +23,8 @@ import {
   eventClassOfType,
   isEventClassId,
   type EventClassId,
-} from "../event-classes.js";
-import { EVENT_PRUNED_TYPE, EVENT_PRUNE_SCOPE } from "../event-prune.js";
+} from "../events/classes.js";
+import { EVENT_PRUNED_TYPE, EVENT_PRUNE_SCOPE } from "../events/prune.js";
 import type {
   EventClassCount,
   EventFilter,
@@ -33,9 +33,9 @@ import type {
   EventRecord,
   EventRetentionStats,
   NewEvent,
-} from "../events.js";
+} from "../events/stream.js";
 import { CONFIG } from "../config/index.js";
-import { isRecord } from "../json.js";
+import { isRecord, tryParseJsonObject } from "../json.js";
 import { requireText } from "../validators.js";
 import { MS_PER_DAY } from "../time.js";
 
@@ -99,6 +99,9 @@ function toRecord(row: EventRow): EventRecord {
   if (row.media_type !== null && !isMediaType(row.media_type)) {
     throw new Error(`events row ${row.id} has an unknown media_type: ${row.media_type}`);
   }
+  // One corrupt audit row must not break the whole event listing; the row
+  // still answers with its identity and an empty payload.
+  const payload = tryParseJsonObject(row.payload_json);
   return {
     id: Number(row.id),
     at: row.at,
@@ -108,7 +111,7 @@ function toRecord(row: EventRow): EventRecord {
     subjectKind: row.subject_kind,
     subjectId: row.subject_id,
     runId: row.run_id,
-    payload: JSON.parse(row.payload_json) as Record<string, unknown>,
+    payload: payload.ok ? payload.value : {},
   };
 }
 

@@ -41,9 +41,13 @@ export function isDownloadState(value: unknown): value is DownloadState {
 }
 
 /** States after which the manager stops looking. The record stays. */
-export const TERMINAL_DOWNLOAD_STATES = ["failed", "vanished", "cleaned"] as const;
+export const TERMINAL_DOWNLOAD_STATES = [
+  DOWNLOAD_STATE.failed,
+  DOWNLOAD_STATE.vanished,
+  DOWNLOAD_STATE.cleaned,
+] as const;
 /** A finished release can be grabbed explicitly again; an in-flight one cannot. */
-export const CLOSED_SEND_STATES = [...TERMINAL_DOWNLOAD_STATES, "finished"] as const;
+export const CLOSED_SEND_STATES = [...TERMINAL_DOWNLOAD_STATES, DOWNLOAD_STATE.finished] as const;
 
 export function isClosedSendState(state: DownloadState): boolean {
   return (CLOSED_SEND_STATES as readonly DownloadState[]).includes(state);
@@ -58,7 +62,10 @@ export function isTerminalDownloadState(state: DownloadState): boolean {
  * nothing is (or was) in the client; every other state — queued through
  * cleaned — means a copy exists or existed.
  */
-export const NOT_DOWNLOADED_GRAB_STATES = ["failed", "vanished"] as const;
+export const NOT_DOWNLOADED_GRAB_STATES = [
+  DOWNLOAD_STATE.failed,
+  DOWNLOAD_STATE.vanished,
+] as const;
 
 export function isDownloadedGrabState(state: DownloadState): boolean {
   return !(NOT_DOWNLOADED_GRAB_STATES as readonly string[]).includes(state);
@@ -238,7 +245,7 @@ export function blockingSend(
   exceptIntentId?: string,
 ): SendAdmission {
   const pending = intents.find((intent) => intent.releaseId === releaseId &&
-    intent.state === "pending" && intent.id !== exceptIntentId);
+    intent.state === SEND_INTENT_STATE.pending && intent.id !== exceptIntentId);
   if (pending !== undefined) {
     const owners = intentOwners(pending, grabs);
     const owner = owners.length === 1 ? owners[0] : undefined;
@@ -287,7 +294,7 @@ export class MemoryGrabStore implements GrabStore {
     const admission = blockingSend(grab.releaseId, [...this.grabs.values()], [...this.intents.values()], refused?.id);
     if (!admission.accepted) return admission;
     if (refused !== undefined) {
-      if (this.intents.get(refused.id)?.state !== "pending" ||
+      if (this.intents.get(refused.id)?.state !== SEND_INTENT_STATE.pending ||
         this.grabs.get(grab.id)?.intentId !== refused.id) {
         return { accepted: false, existing: await this.getGrab(grab.id) };
       }
@@ -303,7 +310,7 @@ export class MemoryGrabStore implements GrabStore {
 
   async settleSend(grab: GrabRecord, intent: SendIntent): Promise<boolean> {
     const pending = this.intents.get(intent.id);
-    if (pending?.state !== "pending" ||
+    if (pending?.state !== SEND_INTENT_STATE.pending ||
       (pending.grabId !== undefined && pending.grabId !== grab.id)) return false;
     const owners = intentOwners(pending, [...this.grabs.values()]);
     const owner = owners[0];
@@ -344,7 +351,10 @@ export class MemoryGrabStore implements GrabStore {
 
   async listReported(): Promise<readonly GrabRecord[]> {
     return [...this.grabs.values()]
-      .filter((grab) => grab.state !== "finished" && grab.state !== "cleaned")
+      .filter(
+        (grab) =>
+          grab.state !== DOWNLOAD_STATE.finished && grab.state !== DOWNLOAD_STATE.cleaned,
+      )
       .map((grab) => ({ ...grab }));
   }
 
@@ -354,7 +364,7 @@ export class MemoryGrabStore implements GrabStore {
 
   async listPendingIntents(): Promise<readonly SendIntent[]> {
     return [...this.intents.values()]
-      .filter((intent) => intent.state === "pending")
+      .filter((intent) => intent.state === SEND_INTENT_STATE.pending)
       .map((intent) => ({ ...intent }));
   }
 

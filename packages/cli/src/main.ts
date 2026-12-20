@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import type { CommandDefinition, ParsedArgs, ArgValue } from "./command.js";
 import { ParsedArgs as Args } from "./command.js";
 import { ApiClient, DEFAULT_API_URL, DEFAULT_TIMEOUT_MS, DryRunError } from "./client.js";
-import { CliError, ApiError, UnreachableError, UsageError } from "./errors.js";
+import { CliError, ApiError, UnreachableError, UsageError, messageOf } from "./errors.js";
 import { GLOBAL_OPTIONS, SECRET_OPTION_NAMES } from "./globals.js";
 import { Output } from "./output.js";
 import { COMMANDS, commandsUnder, findCommand } from "./registry.js";
@@ -343,7 +343,7 @@ function exitCodeFor(error: unknown): { exit: number; status: number; message: s
   if (error instanceof CliError) {
     return { exit: 1, status: error.status, message: error.message };
   }
-  const message = error instanceof Error ? error.message : String(error);
+  const message = messageOf(error);
   return { exit: 1, status: 0, message: message.length === 0 ? "unexpected error" : message };
 }
 

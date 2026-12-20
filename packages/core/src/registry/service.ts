@@ -26,6 +26,7 @@ import {
   type ProviderView,
   type ProviderWithSecrets,
 } from "./types.js";
+import { messageOf } from "../errors.js";
 
 export interface ProviderServiceOptions extends ProviderStoreOptions {
   /** Transport injection for `test`; a server test passes a fake fetch. */
@@ -84,7 +85,7 @@ export class ProviderService {
           ProviderRegistryError.is(error) && error.code === "secret-unreadable"
             ? "secret-unreadable"
             : "internal",
-        message: error instanceof Error ? error.message : String(error),
+        message: messageOf(error),
         retryAfterMs: null,
         elapsedMs: 0,
       };

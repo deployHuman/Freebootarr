@@ -8,8 +8,9 @@
 
 import { db, tx } from "../db.js";
 import type { MediaType } from "../domain.js";
+import { EVENT_TYPE } from "../events/types.js";
 
-export const IMPORT_OUTSIDE_MATCH_EVENT = "import.outside_match";
+export const IMPORT_OUTSIDE_MATCH_EVENT = EVENT_TYPE.importOutsideMatch;
 
 export const OUTSIDE_MATCH_HOW = ["hash", "name"] as const;
 export type OutsideMatchHow = (typeof OUTSIDE_MATCH_HOW)[number];

@@ -14,7 +14,7 @@ delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 type AuthModule = typeof import("../src/auth/index.js");
 type DbModule = typeof import("../src/db.js");
 type MigrationsModule = typeof import("../src/migrations.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 
 let auth: AuthModule;
 let dbmod: DbModule;
@@ -53,7 +53,7 @@ before(async () => {
   dbmod = await import("../src/db.js");
   migrations = await import("../src/migrations.js");
   auth = await import("../src/auth/index.js");
-  events = await import("../src/events.js");
+  events = await import("../src/events/index.js");
   migrations.migrate();
 });
 

@@ -34,7 +34,7 @@ import {
   type IndexerCapabilities,
 } from "../indexers/types.js";
 import { stderrLogger } from "../logs/root.js";
-import { isRecord } from "../json.js";
+import { isRecord, tryParseJson } from "../json.js";
 import { messageOf } from "../errors.js";
 
 const log = stderrLogger("indexer-caps");
@@ -107,12 +107,16 @@ export function encodeCapsDocument(document: IndexerCapsDocument): string {
  * absent, because trusting a half-parsed snapshot is how every search breaks.
  */
 export function decodeCapsDocument(json: string): IndexerCapsDocument {
-  const parsed: unknown = JSON.parse(json);
-  if (!isRecord(parsed)) {
+  const parsed = tryParseJson(json);
+  if (!parsed.ok) {
+    throw new TypeError("capability snapshot is not valid JSON");
+  }
+  const document = parsed.value;
+  if (!isRecord(document)) {
     throw new TypeError("capability snapshot must be a JSON object");
   }
 
-  const declared = parsed.declared;
+  const declared = document.declared;
   if (!Array.isArray(declared)) {
     throw new TypeError("capability snapshot declared must be an array");
   }
@@ -124,7 +128,7 @@ export function decodeCapsDocument(json: string): IndexerCapsDocument {
     ids.push(id);
   }
 
-  const capabilities = parsed.capabilities;
+  const capabilities = document.capabilities;
   if (!isRecord(capabilities)) {
     throw new TypeError("capability snapshot capabilities must be an object");
   }

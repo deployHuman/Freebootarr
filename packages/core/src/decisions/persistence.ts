@@ -4,7 +4,9 @@ import {
   isMediaType,
   isOutcome,
 } from "../domain.js";
-import { appendEvent } from "../events.js";
+import { appendEvent } from "../events/stream.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { isRecord, tryParseJson } from "../json.js";
 import { loggerFor } from "../logs/root.js";
 import {
   inDecisionTransaction,
@@ -49,6 +51,15 @@ function rowToRelease(row: DecisionRow): ReleaseIdentity | null {
   };
 }
 
+function readJsonColumn<T>(
+  text: string | null,
+  read: (value: unknown) => T | null,
+): T | null {
+  if (text === null) return null;
+  const parsed = tryParseJson(text);
+  return parsed.ok ? read(parsed.value) : null;
+}
+
 export function rowToDecision(row: DecisionRow): Decision {
   return {
     id: Number(row.id),
@@ -60,18 +71,11 @@ export function rowToDecision(row: DecisionRow): Decision {
     action: readEnum(row.action, isAction, "action"),
     outcome: readEnum(row.outcome, isOutcome, "outcome"),
     gate: row.gate === null ? null : readEnum(row.gate, isGate, "gate"),
-    reasons:
-      row.reasons_json === null
-        ? null
-        : normaliseReasons(JSON.parse(row.reasons_json) as unknown),
-    quality:
-      row.quality_json === null
-        ? null
-        : normaliseQuality(JSON.parse(row.quality_json) as unknown),
-    components:
-      row.components_json === null
-        ? null
-        : (JSON.parse(row.components_json) as Record<string, number>),
+    reasons: readJsonColumn(row.reasons_json, (value) => normaliseReasons(value)),
+    quality: readJsonColumn(row.quality_json, (value) => normaliseQuality(value)),
+    components: readJsonColumn(row.components_json, (value) =>
+      isRecord(value) ? (value as Record<string, number>) : null,
+    ),
     score: row.score === null ? null : Number(row.score),
     reason: row.reason,
     runId: row.run_id,
@@ -125,7 +129,7 @@ function insertOne(id: number, item: NormalisedDecision): Decision {
   };
 
   appendEvent({
-    type: "decision.recorded",
+    type: EVENT_TYPE.decisionRecorded,
     actor: DECISION_ACTOR,
     at: item.at,
     mediaType: item.mediaType,

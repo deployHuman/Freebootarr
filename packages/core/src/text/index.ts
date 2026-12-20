@@ -23,4 +23,5 @@ export {
   type InvalidCodePointRecovery,
 } from "./entities.js";
 export { plural } from "./plural.js";
+export { matchesTokens, normaliseSearch, searchTokens } from "./search.js";
 export { normalisePortablePath, optionalText, stripTrailingSlash, trimmedText } from "./values.js";

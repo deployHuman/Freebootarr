@@ -25,6 +25,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
+import { messageOf } from "../errors.js";
 import {
   IndexerError,
   type Indexer,
@@ -49,12 +50,7 @@ export const SEARCH_SYSTEM_CLOCK: SearchClock = {
 };
 
 function describeFailure(failure: unknown): string {
-  if (failure instanceof Error) return failure.message;
-  try {
-    return String(failure);
-  } catch {
-    return "unprintable failure";
-  }
+  return messageOf(failure, "unprintable failure");
 }
 
 interface CompletedAnswer {

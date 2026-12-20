@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import {
+  ACQUIRE_OUTCOME,
+  GATE,
+  OUTCOME,
+  WANTED_STATE,
   candidatePreview,
   evaluateCandidates,
   isDownloadedGrabState,
@@ -29,8 +33,8 @@ import { grabCandidate } from "./grab-request.js";
 
 /** The ledger refusals a person may not override: re-grabbing a known release buys nothing. */
 const MANUAL_OVERRIDE_BLOCKED_GATES: ReadonlySet<string> = new Set([
-  "already_imported",
-  "blocklisted",
+  GATE.alreadyImported,
+  GATE.blocklisted,
 ]);
 
 function searchCandidateOf(indexer: Indexer, release: Release): SearchCandidate {
@@ -220,7 +224,7 @@ export async function grabWantedCandidate(
   if (evaluated === undefined) {
     throw new HttpError(500, "the candidate could not be evaluated");
   }
-  const approvedByRules = evaluated.validation.outcome === "approved";
+  const approvedByRules = evaluated.validation.outcome === OUTCOME.approved;
   const overrideRequired = !approvedByRules;
   const gate = evaluated.validation.gate;
   const firstReason = evaluated.validation.reasons[0] ?? null;
@@ -287,7 +291,7 @@ export async function grabWantedCandidate(
     ? evaluated.decision
     : {
         ...evaluated.decision,
-        outcome: "approved" as const,
+        outcome: OUTCOME.approved,
         gate: null,
         reasons: [],
         reason: "manual override",
@@ -301,7 +305,7 @@ export async function grabWantedCandidate(
     decisionId: decision.id,
   });
   try {
-    journalAttempt(input.wanted, input.now, runId, "grabbed", {
+    journalAttempt(input.wanted, input.now, runId, ACQUIRE_OUTCOME.grabbed, {
       decisionId: decision.id,
       grabId: grab.id,
       releaseIdentity: decision.release?.identity ?? null,
@@ -316,8 +320,8 @@ export async function grabWantedCandidate(
   }
   try {
     const current = input.wantedStore.get(input.wanted.id);
-    if (current !== null && (current.state === "wanted" || current.state === "found")) {
-      input.wantedStore.setState(current.id, "grabbed", "grabbed manually", input.actor);
+    if (current !== null && (current.state === WANTED_STATE.wanted || current.state === WANTED_STATE.found)) {
+      input.wantedStore.setState(current.id, WANTED_STATE.grabbed, "grabbed manually", input.actor);
     }
   } catch (error) {
     deps.logger?.warn("the wanted item could not move to grabbed after a manual send", {

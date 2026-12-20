@@ -30,7 +30,7 @@ import {
   type LogRecord,
 } from "../logs/types.js";
 import type { LogCounts, LogQuery, PruneLogsOptions } from "../logs/query.js";
-import { isRecord } from "../json.js";
+import { tryParseJsonObject } from "../json.js";
 import { requireText } from "../validators.js";
 import { MS_PER_DAY } from "../time.js";
 import { sqlPlaceholders } from "./chunks.js";
@@ -83,12 +83,8 @@ function mediaType(value: unknown): LogRecord["mediaType"] {
 
 function parseObject(json: string | null): Record<string, unknown> | null {
   if (json === null) return null;
-  try {
-    const parsed: unknown = JSON.parse(json);
-    return isRecord(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  const parsed = tryParseJsonObject(json);
+  return parsed.ok ? parsed.value : null;
 }
 
 function parseError(json: string | null): LogErrorInfo | null {

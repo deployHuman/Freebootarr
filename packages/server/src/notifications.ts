@@ -35,6 +35,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  OUTBOUND_EVENT_TYPE,
   messageOf,
   SqlNotificationStore,
   createWebhookPost,
@@ -175,7 +176,7 @@ export async function handleNotifications(
     {
       id: 0,
       at,
-      type: "notifications.test",
+      type: OUTBOUND_EVENT_TYPE.notificationsTest,
       actor: "api:notifications",
       payload: { test: true, note: "Synthetic payload from POST /api/notifications/test" },
     },

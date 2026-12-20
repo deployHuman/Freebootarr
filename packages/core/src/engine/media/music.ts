@@ -12,6 +12,7 @@
  * file outrank a known one.
  */
 
+import { GATE } from "../../domain.js";
 import { MediaPolicy } from "../registry.js";
 import { createQualityRater, qualityKnownValidator } from "../quality.js";
 import type { LadderStep, ReasonInput, Validator } from "../types.js";
@@ -77,7 +78,7 @@ export function bitrateValidityValidator(
       ) {
         return [
           {
-            code: "quality_unknown",
+            code: GATE.qualityUnknown,
             severity: "reject",
             message: `bitrate ${String(bitrate)} is not a plausible kbps value`,
           },
@@ -91,7 +92,7 @@ export function bitrateValidityValidator(
       ) {
         return [
           {
-            code: "quality_unknown",
+            code: GATE.qualityUnknown,
             severity: "reject",
             message: `bit depth ${String(depth)} is not a plausible value`,
           },

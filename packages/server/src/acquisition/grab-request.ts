@@ -1,4 +1,7 @@
 import {
+  ACTION,
+  DOWNLOAD_PROTOCOL,
+  EVENT_TYPE,
   IndexerError,
   MS_PER_MINUTE,
   acquisitionEnabled,
@@ -24,7 +27,7 @@ import { assertDeliverable } from "./deliverable.js";
 import type { AcquisitionDeps } from "./deps.js";
 import { buildGrabManager } from "./grab-manager.js";
 
-export const GRAB_REFUSED_EVENT = "acquisition.grab_refused";
+export const GRAB_REFUSED_EVENT = EVENT_TYPE.acquisitionGrabRefused;
 
 interface GrabRequestBody {
   readonly releaseId: string;
@@ -111,7 +114,7 @@ function grabRequestOf(
         decisionId: value,
       });
     }
-    if (decision.action !== "grab") {
+    if (decision.action !== ACTION.grab) {
       throw new HttpError(
         400,
         `decision ${String(value)} has action ${decision.action}, not grab`,
@@ -146,7 +149,7 @@ function grabRequestOf(
       : null;
   // A magnet names its own identity. For an HTTP link, only the adapter that
   // resolved this candidate can attest a hash; the request body cannot.
-  const infoHash = protocol === "torrent"
+  const infoHash = protocol === DOWNLOAD_PROTOCOL.torrent
     ? infoHashFromMagnet(link) ?? normaliseTorrentHash(resolved?.release.infoHash)
     : null;
 
@@ -283,7 +286,7 @@ export async function performGrabRequest(
 
   if (release.unapproved) {
     appendEvent({
-      type: "acquisition.grab_unapproved",
+      type: EVENT_TYPE.acquisitionGrabUnapproved,
       actor: "core:acquisition",
       subjectKind: "release",
       subjectId: release.releaseId,

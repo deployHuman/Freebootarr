@@ -1,6 +1,7 @@
 /** Public types and option shapes for the plugin host. */
 
 import type { MediaType } from "../../domain.js";
+import type { EVENT_TYPE } from "../../events/types.js";
 import type { PluginLogLevel } from "../context.js";
 import type { PluginStateEntry } from "../state.js";
 import type { PolicyDescriptor } from "../wire.js";
@@ -38,11 +39,11 @@ export type PluginRequestFailure =
   | "unsendable";
 
 export type PluginHostAuditType =
-  | "plugin.start_refused"
-  | "plugin.ready"
-  | "plugin.crashed"
-  | "plugin.disabled"
-  | "plugin.stopped";
+  | typeof EVENT_TYPE.pluginStartRefused
+  | typeof EVENT_TYPE.pluginReady
+  | typeof EVENT_TYPE.pluginCrashed
+  | typeof EVENT_TYPE.pluginDisabled
+  | typeof EVENT_TYPE.pluginStopped;
 
 export interface PluginHostStatus {
   readonly id: string;

@@ -4,7 +4,7 @@
  * field with the same status and message shape.
  */
 
-import { IntegrationError } from "@freebootarr/core";
+import { IntegrationError, messageOf } from "@freebootarr/core";
 import { HttpError, optionalBoolean as httpOptionalBoolean, requireText } from "../http.js";
 
 export { integrationFailure } from "../failure-http.js";
@@ -43,6 +43,6 @@ export function errorResult(error: unknown): { kind: string; message: string; re
   }
   return {
     kind: "unavailable",
-    message: error instanceof Error ? error.message : String(error),
+    message: messageOf(error),
   };
 }

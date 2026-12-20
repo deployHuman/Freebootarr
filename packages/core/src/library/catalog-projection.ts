@@ -24,6 +24,7 @@
  */
 
 import { isMediaType } from "../domain.js";
+import { tryParseJson } from "../json.js";
 import {
   replaceCatalogProjection,
   selectCatalogProjectionCounts,
@@ -152,14 +153,9 @@ function parseTracking(value: string): CatalogTracking {
 }
 
 function parseQualityLabels(text: string): readonly string[] {
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    return Array.isArray(parsed)
-      ? parsed.filter((label): label is string => typeof label === "string")
-      : [];
-  } catch {
-    return [];
-  }
+  const parsed = tryParseJson(text);
+  if (!parsed.ok || !Array.isArray(parsed.value)) return [];
+  return parsed.value.filter((label): label is string => typeof label === "string");
 }
 
 function rowIdentityOf(row: CatalogProjectionRow): {
