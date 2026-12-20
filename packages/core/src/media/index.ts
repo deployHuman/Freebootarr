@@ -91,7 +91,7 @@ export function mediaEnabled(type: MediaType, settings: Settings = effectiveSett
 }
 
 /**
- * Whether this type's acquire switch is on, independent of `enabled`.
+ * Whether this type's auto-download switch is on, independent of `enabled`.
  *
  * The media report surfaces this so a page can say wanted items are saved but
  * not being pursued even while the type remains visible.
@@ -101,11 +101,22 @@ export function mediaAcquireEnabled(type: MediaType, settings: Settings = effect
 }
 
 /**
- * Whether this type may be pursued, or only imported from what is on disk.
+ * Whether the scheduled music discovery job may add new releases to Wanted.
+ *
+ * Music-only: no other media type has a scheduled discovery pipeline. Manual
+ * discovery runs are not gated by this — they are the operator asking now.
+ */
+export function musicDiscoveryEnabled(settings: Settings = effectiveSettings()): boolean {
+  return scopedSetting<boolean>(MEDIA_LEAF.discover, "music", settings) !== false;
+}
+
+/**
+ * Whether this type may be downloaded, or only imported from what is on disk.
  *
  * A library-only install — films and shows curated by another tool, music
- * fetched here — says so once per type. Off makes scheduled discovery skip the type and
- * refuses a grab; it never stops a scan, an import or the catalog.
+ * fetched here — says so once per type. Off refuses grabs and makes automatic
+ * acquisition skip the type; it never stops a manual wanted add, a discovery
+ * run, a scan, an import or the catalog.
  */
 export function acquisitionEnabled(type: MediaType, settings: Settings = effectiveSettings()): boolean {
   return mediaEnabled(type, settings) && mediaAcquireEnabled(type, settings);

@@ -42,7 +42,7 @@ export function AcquisitionOffNotice({
   return (
     <WarningNote title={`Auto-download is off for ${label}.`}>
       Wanted items are saved, but nothing is searching for or grabbing them automatically while
-      acquisition is off. <Link href={mediaSettingsHref(mediaType, "acquire")}>Turn on acquisition</Link>{" "}
+      auto-download is off. <Link href={mediaSettingsHref(mediaType, "acquire")}>Turn on auto-download</Link>{" "}
       in Settings → {label} → Media.
     </WarningNote>
   );

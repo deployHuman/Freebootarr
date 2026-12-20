@@ -1228,6 +1228,16 @@ test("the media switches are three literal leaves, described from one spec each"
   assert.ok(!keys.includes("media.music"), "a media type is a container, not a leaf");
 });
 
+test("music auto-discovery is published as a music-scope boolean leaf", () => {
+  const entry = described("media.music.discover");
+  assert.equal(entry.kind, "boolean");
+  assert.equal(entry.group, "media");
+  assert.equal(entry.scope, "music");
+  assert.equal(entry.default, true);
+  assert.equal(entry.value, true);
+  assert.ok(entry.help && entry.help.length > 20, "the leaf must explain what it switches");
+});
+
 test("the media switch round-trips and refuses a non-boolean", () => {
   const written = settings.writeSettings(
     [{ key: "media.tv.enabled", value: false }],

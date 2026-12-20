@@ -8,6 +8,7 @@
 
 export const MEDIA_LEAF = {
   enabled: "enabled",
+  discover: "discover",
   acquire: "acquire",
   libraryRootLeaf: "library_root",
   editionOutranksBitrate: "edition_outranks_bitrate",

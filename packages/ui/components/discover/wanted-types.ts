@@ -79,7 +79,7 @@ export interface WantedDomain {
   note: string | null;
   /** False when media.<type>.enabled is off; rows stay visible, new work is refused. */
   enabled?: boolean;
-  /** False when acquisition is off; wanted items are saved but not pursued. */
+  /** False when auto-download is off; wanted items are saved but not pursued. */
   acquire?: boolean;
   /** The quality gate applied when this type's wanted items are evaluated. */
   quality?: MediaQualityGate;

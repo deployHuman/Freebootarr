@@ -80,7 +80,7 @@ export function Wanted({
                   </Link>
                 </span>
               ))}{" "}
-              are saved, but nothing is searching for or grabbing them while acquisition is off.
+              are saved, but nothing is searching for or grabbing them while auto-download is off.
             </WarningNote>
           )}
           {active !== null && active.limits !== undefined && active.limits.blockedBy !== null && (

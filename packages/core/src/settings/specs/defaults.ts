@@ -89,6 +89,7 @@ export const DEFAULTS: Settings = {
   media: {
     music: {
       enabled: true,
+      discover: true,
       acquire: true,
       wanted: { max_per_day: 25, max_total: 200, max_per_run: 5 },
       edition_outranks_bitrate: false,

@@ -663,7 +663,7 @@ test("the quality gate, acquisition warning and All wanted view are available", 
     "/settings?scope=music&category=media#setting-media.music.quality.profile",
   );
   assert.equal(
-    screen.getByRole("link", { name: "Turn on acquisition" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Turn on auto-download" }).getAttribute("href"),
     "/settings?scope=music&category=media#setting-media.music.acquire",
   );
 
