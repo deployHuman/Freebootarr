@@ -21,6 +21,7 @@ import {
   effectiveSettings,
   isMediaType,
   isWantedQuality,
+  isWantedScope,
   isWantedState,
   mediaAcquireEnabled,
   mediaEnabled,
@@ -32,6 +33,7 @@ import {
   WANTED_QUALITY_BEST,
   WANTED_QUALITY_DEFAULT,
   MUSIC_RELEASE_DOMAIN_ID,
+  WANTED_SCOPES,
   WANTED_STATES,
   WANTED_TRANSITIONS,
   WantedCapError,
@@ -45,6 +47,7 @@ import {
   type WantedAcquireSearchResult,
   type WantedBulkSelection,
   type WantedQuality,
+  type WantedScope,
   type WantedState,
 } from "@freebootarr/core";
 import { LOCAL_ACTOR, actorOf } from "./auth.js";
@@ -194,7 +197,7 @@ function optionalReason(value: unknown, field: string): string | null {
 
 /**
  * A bulk request names explicit ids or the list route's filter — never both,
- * and never neither. The filter shape is deliberately the same three fields
+ * and never neither. The filter shape is deliberately the same fields
  * `GET /api/wanted` accepts, so "all matching" means what the page is showing.
  */
 function bulkSelectionOf(body: Record<string, unknown>): WantedBulkSelection {
@@ -217,7 +220,7 @@ function bulkSelectionOf(body: Record<string, unknown>): WantedBulkSelection {
   }
   const rawFilter = body.filter;
   if (!isRecord(rawFilter)) throw new HttpError(400, "filter must be an object");
-  const allowed = new Set(["domainId", "mediaType", "state"]);
+  const allowed = new Set(["domainId", "mediaType", "state", "scope"]);
   for (const key of Object.keys(rawFilter)) {
     if (!allowed.has(key)) throw new HttpError(400, `filter.${key} is not a supported field`);
   }
@@ -225,6 +228,7 @@ function bulkSelectionOf(body: Record<string, unknown>): WantedBulkSelection {
     domainId?: string;
     mediaType?: MediaType;
     state?: WantedState;
+    scope?: WantedScope;
   } = {};
   if (rawFilter.domainId !== undefined) {
     if (typeof rawFilter.domainId !== "string" || rawFilter.domainId.trim().length === 0) {
@@ -240,6 +244,12 @@ function bulkSelectionOf(body: Record<string, unknown>): WantedBulkSelection {
       throw new HttpError(400, `filter.state must be one of ${WANTED_STATES.join(", ")}`);
     }
     filter.state = rawFilter.state;
+  }
+  if (rawFilter.scope !== undefined) {
+    if (!isWantedScope(rawFilter.scope)) {
+      throw new HttpError(400, `filter.scope must be one of ${WANTED_SCOPES.join(", ")}`);
+    }
+    filter.scope = rawFilter.scope;
   }
   return { filter };
 }
@@ -351,6 +361,10 @@ export async function handleWanted(
       if (state !== undefined && !isWantedState(state)) {
         throw new HttpError(400, `state must be one of ${WANTED_STATES.join(", ")}`);
       }
+      const scope = queryValue(url, "scope");
+      if (scope !== undefined && !isWantedScope(scope)) {
+        throw new HttpError(400, `scope must be one of ${WANTED_SCOPES.join(", ")}`);
+      }
       const mediaType = mediaTypeParam(url);
       const bounds = listPageBounds(url);
       // The store pages its own list; copying the whole collection to slice
@@ -359,6 +373,7 @@ export async function handleWanted(
         {
           domainId: queryValue(url, "domainId"),
           state,
+          scope,
           mediaType,
           catalogKey: queryValue(url, "catalogKey"),
         },

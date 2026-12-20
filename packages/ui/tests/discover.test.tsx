@@ -615,7 +615,10 @@ test("the quality bar shows acquisition status and a saved card opens its exact 
         counts: { total: 2, byState: { wanted: 2 } } }],
       states: ["wanted"], transitions: { wanted: ["found"] },
     });
-    if (call.url.startsWith("/api/wanted?domainId=movie.feature&catalogKey=movie%3Amovie%3Atmdb%3A603")) {
+    if (
+      call.url.startsWith("/api/wanted?domainId=movie.feature") &&
+      call.url.includes("catalogKey=movie%3Amovie%3Atmdb%3A603")
+    ) {
       return json({ items: [{
         id: "matrix", domainId: "movie.feature", mediaType: "movie", subjectId: "tmdb:603", subjectName: "The Matrix",
         catalogKey: "movie:movie:tmdb:603", state: "wanted", updatedAt: NOW, reason: null, runId: null,

@@ -5896,6 +5896,8 @@ test("wanted list maps its filters to the route's query names", async () => {
     "music.release",
     "--state",
     "wanted",
+    "--scope",
+    "active",
     "--media-type",
     "music",
     "--json",
@@ -5904,7 +5906,7 @@ test("wanted list maps its filters to the route's query names", async () => {
   assert.equal(result.code, 0);
   assert.equal(
     requests[0]?.url,
-    "/api/wanted?domainId=music.release&state=wanted&mediaType=music",
+    "/api/wanted?domainId=music.release&state=wanted&scope=active&mediaType=music",
   );
 });
 
@@ -6100,6 +6102,23 @@ test("wanted bulk previews by default, maps filters and applies with --apply", a
     dryRun: false,
   });
   assert.equal(applied.stdout, "wanted-1\n");
+
+  requests = [];
+  const scoped = await runApi([
+    "wanted",
+    "bulk",
+    "--action",
+    "delete",
+    "--filter-scope",
+    "history",
+    "--json",
+  ]);
+  assert.equal(scoped.code, 0);
+  assert.deepEqual(requests[0]?.body, {
+    action: "delete",
+    filter: { scope: "history" },
+    dryRun: true,
+  });
 
   requests = [];
   const all = await runApi(["wanted", "bulk", "--action", "delete", "--all", "--json"]);

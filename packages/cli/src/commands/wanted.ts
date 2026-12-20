@@ -110,6 +110,12 @@ export const wantedListCommand: CommandDefinition = {
       type: "string",
       description: "wanted, found, grabbed, imported or ignored",
     },
+    {
+      name: "--scope",
+      required: false,
+      type: "string",
+      description: "all, active (wanted, found, grabbed) or history (imported, ignored)",
+    },
     { name: "--media-type", required: false, type: "string", target: "mediaType" },
     { name: "--catalog-key", required: false, type: "string", target: "catalogKey" },
     { name: "--limit", required: false, type: "number" },
@@ -120,6 +126,7 @@ export const wantedListCommand: CommandDefinition = {
     const payload = await client.get<WantedListResponse>("/api/wanted", {
       domainId: args.string("--domain"),
       state: args.string("--state"),
+      scope: args.string("--scope"),
       mediaType: args.string("--media-type"),
       catalogKey: args.string("--catalog-key"),
       limit: args.number("--limit"),
@@ -409,6 +416,12 @@ export const wantedBulkCommand: CommandDefinition = {
       description: "filter: current wanted state",
     },
     {
+      name: "--filter-scope",
+      required: false,
+      type: "string",
+      description: "filter: all, active (wanted, found, grabbed) or history (imported, ignored)",
+    },
+    {
       name: "--all",
       required: false,
       type: "boolean",
@@ -441,15 +454,17 @@ export const wantedBulkCommand: CommandDefinition = {
     const domain = args.string("--domain");
     const mediaType = args.string("--media-type");
     const filterState = args.string("--filter-state");
+    const filterScope = args.string("--filter-scope");
     if (domain !== undefined) filter.domainId = domain;
     if (mediaType !== undefined) filter.mediaType = mediaType;
     if (filterState !== undefined) filter.state = filterState;
+    if (filterScope !== undefined) filter.scope = filterScope;
     const hasFilter = Object.keys(filter).length > 0;
     if (ids.length > 0 && (hasFilter || all)) {
       throw new UsageError("wanted bulk accepts --id or filter flags/--all, not both");
     }
     if (all && hasFilter) {
-      throw new UsageError("--all cannot be combined with --domain, --media-type or --filter-state");
+      throw new UsageError("--all cannot be combined with --domain, --media-type, --filter-state or --filter-scope");
     }
     if (ids.length === 0 && !hasFilter && !all) {
       throw new UsageError(

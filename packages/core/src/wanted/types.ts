@@ -36,6 +36,26 @@ export function isWantedState(value: unknown): value is WantedState {
 }
 
 /**
+ * Which slice of the wanted store a list read asks for. `active` is the work
+ * still in progress (wanted, found, grabbed); `history` is what is finished or
+ * paused (imported, ignored). `all` keeps the historical unfiltered read.
+ */
+export const WANTED_SCOPES = ["all", "active", "history"] as const;
+export type WantedScope = (typeof WANTED_SCOPES)[number];
+
+export const WANTED_SCOPE = {
+  all: "all",
+  active: "active",
+  history: "history",
+} as const satisfies Readonly<Record<WantedScope, WantedScope>>;
+
+const WANTED_SCOPE_SET: ReadonlySet<string> = new Set(WANTED_SCOPES);
+
+export function isWantedScope(value: unknown): value is WantedScope {
+  return typeof value === "string" && WANTED_SCOPE_SET.has(value);
+}
+
+/**
  * Transitions are deliberately few. `ignored` is reversible, because a manual
  * mistake must not need a delete; `imported` can return to `wanted` so an
  * upgrade is still a normal wanted item rather than a special state.
@@ -242,6 +262,7 @@ export interface WantedFilter {
   readonly domainId?: string | undefined;
   readonly mediaType?: MediaType | undefined;
   readonly state?: WantedState | undefined;
+  readonly scope?: WantedScope | undefined;
   readonly catalogKey?: string | undefined;
 }
 
