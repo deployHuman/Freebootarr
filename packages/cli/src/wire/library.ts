@@ -1,6 +1,7 @@
 /** Placed library entries and the held files retention keeps. */
 
 import type { DecisionQuality } from "./decisions.js";
+import type { ScreenTitleFactsView } from "./discover.js";
 
 export interface HeldCopy {
   path: string;
@@ -154,11 +155,33 @@ export interface LibraryMetadataCandidateView {
   createdAt: string;
 }
 
+export interface LibraryArtworkRefView {
+  kind: string;
+  provider: string | null;
+  path: string | null;
+  size: string | null;
+}
+
+export interface LibraryTitleMetadataView extends ScreenTitleFactsView {
+  state: CatalogMetadataStateView;
+  fetchedAt: string | null;
+  updatedAt: string;
+  provider: string | null;
+  providerId: string | null;
+  localNfoPath: string | null;
+  originalTitle: string | null;
+  runtimeMinutes: number | null;
+  rating: { value: number; votes: number } | null;
+  genres: string[];
+  artworkRefs: LibraryArtworkRefView[];
+}
+
 export interface LibraryCatalogDetailResponse {
   title: CatalogTitleView;
   files: LibraryEntryView[];
   candidates: LibraryMetadataCandidateView[];
   musicEnrichment?: MusicEnrichmentSummaryView | null;
+  metadata?: LibraryTitleMetadataView | null;
 }
 
 export interface LibraryReviewResponse {

@@ -13,6 +13,7 @@ import { Button, Empty, ViewSwitcher } from "../ui";
 import { LibraryFiles } from "./LibraryFiles";
 import { LibraryMetadata } from "./LibraryMetadata";
 import { LibraryReview } from "./LibraryReview";
+import { LibraryTitleView } from "./LibraryTitleView";
 import { MissingTracked } from "./MissingTracked";
 import { MusicEnrichmentAttention } from "./MusicEnrichmentAttention";
 import styles from "./library.module.css";
@@ -24,16 +25,24 @@ const TOOLS = [
   { panel: "metadata", label: "Metadata & artwork", description: "Refresh metadata, enrich music, write NFO/artwork, and manage the local artwork cache." },
   { panel: "missing", label: "Find missing tracked items", description: "Preview which items to add to Discover → Wanted." },
 ] as const;
-type WorkspaceLocation = { panel: Panel; match: string | null; media: MediaScope };
-const INITIAL: WorkspaceLocation = { panel: "collection", match: null, media: "all" };
+type WorkspaceLocation = { panel: Panel; match: string | null; media: MediaScope; detail: string | null };
+const INITIAL: WorkspaceLocation = { panel: "collection", match: null, media: "all", detail: null };
 const COLLECTION_MEDIA = ["all", ...MEDIA_TAB_ORDER] as const;
 
 function readLocation(): WorkspaceLocation {
   const params = new URLSearchParams(window.location.search);
-  const panel = PANELS.find((value) => value === params.get("panel")) ?? "collection";
+  const detail = params.get("detail") || null;
+  const panel = detail !== null
+    ? "collection"
+    : PANELS.find((value) => value === params.get("panel")) ?? "collection";
   const requestedMedia = params.get("media");
   const media = COLLECTION_MEDIA.find((value) => value === requestedMedia) ?? "all";
-  return { panel, match: panel === "matches" ? params.get("match") || null : null, media };
+  return {
+    panel,
+    match: panel === "matches" ? params.get("match") || null : null,
+    media,
+    detail,
+  };
 }
 
 export function LibraryWorkspace() {
@@ -45,7 +54,7 @@ export function LibraryWorkspace() {
   const onChanged = useCallback(() => setRevision((value) => value + 1), []);
   const mediaInfo = useSharedApi<MediaResponse>("/api/media", { ttlMs: 60_000 });
 
-  const { panel, match, media } = location;
+  const { panel, match, media, detail } = location;
   const enabledTypes =
     mediaInfo.data !== null && Array.isArray(mediaInfo.data.enabled) ? mediaInfo.data.enabled : null;
   const mediaScopes = COLLECTION_MEDIA.filter(
@@ -72,13 +81,13 @@ export function LibraryWorkspace() {
   }, [show]);
 
   function go(next: Panel, key: string | null = null) {
-    if (panel === next && match === key) return;
+    if (panel === next && match === key && detail === null) return;
     const params = new URLSearchParams();
     if (next !== "collection") params.set("panel", next);
     if (key !== null) params.set("match", key);
     if (media !== "all") params.set("media", media);
     window.history.pushState(null, "", `${window.location.pathname}${params.size > 0 ? `?${params}` : ""}`);
-    show({ panel: next, match: key, media });
+    show({ panel: next, match: key, media, detail: null });
   }
 
   function chooseMedia(scope: MediaScope) {
@@ -88,8 +97,22 @@ export function LibraryWorkspace() {
     if (match !== null) params.set("match", match);
     if (scope !== "all") params.set("media", scope);
     window.history.pushState(null, "", `${window.location.pathname}${params.size > 0 ? `?${params}` : ""}`);
-    setLocation({ panel, match, media: scope });
+    setLocation({ panel, match, media: scope, detail: null });
     setSelected(new Set());
+  }
+
+  function openTitle(catalogKey: string) {
+    const params = new URLSearchParams({ detail: catalogKey });
+    if (media !== "all") params.set("media", media);
+    window.history.pushState(null, "", `${window.location.pathname}?${params}`);
+    show({ panel: "collection", match: null, media, detail: catalogKey });
+  }
+
+  function closeTitle() {
+    const params = new URLSearchParams();
+    if (media !== "all") params.set("media", media);
+    window.history.pushState(null, "", `${window.location.pathname}${params.size > 0 ? `?${params}` : ""}`);
+    show({ panel: "collection", match: null, media, detail: null });
   }
 
   return (
@@ -101,6 +124,11 @@ export function LibraryWorkspace() {
       </>
     }>
       <div className={styles.workspace}>
+        {detail !== null ? (
+          <LibraryTitleView key={detail} catalogKey={detail} onBack={closeTitle}
+            onReview={(key) => go("matches", key)} onChanged={onChanged} />
+        ) : (
+          <>
         <MediaSwitcherBar>
           <ViewSwitcher label="Library views">
             <button type="button" className={`tab${panel === "collection" ? " active" : ""}`}
@@ -119,7 +147,8 @@ export function LibraryWorkspace() {
           </Empty>
         ) : collectionMounted && <div hidden={panel !== "collection"}>
           <LibraryCollection media={media} onResetMedia={() => chooseMedia("all")} selected={selected} setSelected={setSelected}
-            revision={revision} onScan={() => go("scan")} onReview={(key) => go("matches", key)} />
+            revision={revision} onScan={() => go("scan")} onReview={(key) => go("matches", key)}
+            onOpenTitle={openTitle} />
         </div>}
 
         {attention && (
@@ -159,6 +188,8 @@ export function LibraryWorkspace() {
             {panel === "files" && <LibraryFiles />}
             {panel === "metadata" && <LibraryMetadata onChanged={onChanged} onReview={() => go("matches")} />}
             {panel === "missing" && <MissingTracked onChanged={onChanged} />}
+          </>
+        )}
           </>
         )}
       </div>

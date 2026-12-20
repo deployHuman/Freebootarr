@@ -7,15 +7,72 @@ export interface DiscoverGenreView {
   name: string;
 }
 
-export interface DiscoverTitleDetails {
+export interface TitleCastMemberView {
+  id: string | null;
+  name: string;
+  character: string | null;
+  order: number | null;
+  profilePath: string | null;
+}
+
+export interface TitleSeasonView {
+  seasonNumber: number;
+  name: string | null;
+  overview: string | null;
+  airDate: string | null;
+  episodeCount: number | null;
+  posterPath: string | null;
+}
+
+export interface TitleCollectionView {
+  id: string;
+  name: string;
+  overview: string | null;
+}
+
+/** Screen facts shared by the Discover details route and the Library metadata cache. */
+export interface ScreenTitleFactsView {
+  tagline: string | null;
+  certification: string | null;
+  releaseDate: string | null;
+  endDate: string | null;
+  status: string | null;
+  homepage: string | null;
+  countries: string[];
+  studios: string[];
+  directors: string[];
+  writers: string[];
+  creators: string[];
+  keywords: string[];
+  cast: TitleCastMemberView[];
+  seasons: TitleSeasonView[];
+  collection: TitleCollectionView | null;
+  imdbId: string | null;
+  tmdbId: string | null;
+  tvdbId: string | null;
+}
+
+export interface DiscoverTitleDetails extends ScreenTitleFactsView {
   catalogKey: string;
+  mediaType: "movie" | "tv";
+  provider: "tmdb";
+  providerId: string;
+  subjectKind: "movie" | "series";
+  subjectId: string;
   title: string;
+  originalTitle: string | null;
   year: number | null;
   overview: string | null;
   genres: string[];
   runtimeMinutes: number | null;
-  cast: { name: string; character: string | null }[];
-  imdbId: string | null;
+  posterPath: string | null;
+  backdropPath: string | null;
+  logoPath: string | null;
+  backdrops: string[];
+  logos: string[];
+  state: "new" | "owned" | "wanted" | "dismissed";
+  wantedStatus?: DiscoverCardWantedStatus;
+  recommendations: DiscoverCardView[];
   ratings: { source: "TMDB" | "IMDb" | "Rotten Tomatoes" | "Metacritic"; value: number; scale: 10 | 100 }[];
   ratingsWarning: string | null;
 }

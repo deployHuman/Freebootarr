@@ -425,7 +425,7 @@ test("an empty catalog invites a scan; a filter that matches nothing offers to c
   await waitFor(() => assert.equal(lastCatalogCall().get("status"), null));
 });
 
-test("a title drawer shows its files, tracking, and the scoped match-review action", async () => {
+test("a title page shows its files, tracking, and the scoped match-review action", async () => {
   stub = installFetch(route((call) => {
     if (call.url === "/api/library/catalog/movie%3Amovie%3Atmdb%3A603") {
       return json({ title: MATRIX, files: [FILE_ROW], candidates: [CANDIDATE] });
@@ -440,19 +440,171 @@ test("a title drawer shows its files, tracking, and the scoped match-review acti
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
 
-  const drawer = await screen.findByRole("dialog", { name: "The Matrix" });
-  await within(drawer).findByText("A hacker learns the world is a simulation.");
-  assert.ok(within(drawer).getByRole("button", { name: "The Matrix.mkv" }));
-  assert.match(drawer.textContent ?? "", /bluray-1080p \(rank 8\)/);
-  assert.match(drawer.textContent ?? "", /tmdb/);
+  assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
+  assert.ok(await screen.findByText("A hacker learns the world is a simulation."));
+  assert.ok(screen.getByRole("button", { name: "The Matrix.mkv" }));
+  assert.match(document.body.textContent ?? "", /bluray-1080p \(rank 8\)/);
+  assert.match(document.body.textContent ?? "", /tmdb/);
 
-  assert.ok(within(drawer).getByRole("combobox", { name: "Tracking" }));
-  assert.ok(within(drawer).getByRole("checkbox", { name: "Favourite" }));
+  assert.ok(screen.getByRole("combobox", { name: "Tracking" }));
+  assert.ok(screen.getByRole("checkbox", { name: "Favourite" }));
 
-  fireEvent.click(within(drawer).getByRole("button", { name: "Fix match" }));
-  await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+  fireEvent.click(screen.getByRole("button", { name: "Fix match" }));
+  await waitFor(() => assert.equal(screen.queryByRole("heading", { name: "The Matrix" }), null));
   assert.ok(await screen.findByRole("button", { name: "Use this match" }));
   assert.equal(new URLSearchParams(window.location.search).get("match"), MATRIX.catalogKey);
+});
+
+test("a title page renders cached rich metadata, cast photos and extra artwork", async () => {
+  const RICH_MATRIX: CatalogTitleRow = {
+    ...MATRIX,
+    backdrop: { kind: "provider", provider: "tmdb", id: "603", size: "w1280" },
+  };
+  const metadata = {
+    state: "online",
+    fetchedAt: "2026-12-10T10:00:00.000Z",
+    updatedAt: "2026-12-10T10:00:00.000Z",
+    provider: "tmdb",
+    providerId: "603",
+    localNfoPath: null,
+    originalTitle: "The Matrix",
+    runtimeMinutes: 136,
+    rating: { value: 8.2, votes: 24000 },
+    genres: ["Action", "Science Fiction"],
+    tagline: "Welcome to the Real World.",
+    certification: "R",
+    releaseDate: "1999-03-31",
+    endDate: null,
+    status: "Released",
+    homepage: "https://www.warnerbros.com/movies/matrix",
+    countries: ["United States of America"],
+    studios: ["Warner Bros."],
+    directors: ["Lana Wachowski", "Lilly Wachowski"],
+    writers: ["Lana Wachowski"],
+    creators: [],
+    keywords: ["simulation"],
+    cast: [{
+      id: "2",
+      name: "Keanu Reeves",
+      character: "Neo",
+      order: 0,
+      profilePath: "/keanu.jpg",
+    }],
+    seasons: [],
+    collection: { id: "2344", name: "The Matrix Collection", overview: null },
+    imdbId: "tt0133093",
+    tmdbId: "603",
+    tvdbId: null,
+    artworkRefs: [
+      { kind: "poster", provider: "tmdb", path: "/matrix.jpg", size: "original" },
+      { kind: "backdrop", provider: "tmdb", path: "/matrix-backdrop.jpg", size: "original" },
+      { kind: "backdrop", provider: "tmdb", path: "/extra-backdrop.jpg", size: "original" },
+      { kind: "logo", provider: "tmdb", path: "/logo.png", size: "original" },
+    ],
+  };
+  stub = installFetch(route((call) => {
+    if (call.url === "/api/library/catalog/movie%3Amovie%3Atmdb%3A603") {
+      return json({ title: RICH_MATRIX, files: [FILE_ROW], candidates: [], metadata });
+    }
+    if (call.url.startsWith("/api/library/catalog?")) return json(catalogBody([RICH_MATRIX]));
+    return null;
+  }));
+
+  const { container } = render(<LibraryPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
+
+  assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.ok(screen.getByText("Welcome to the Real World."));
+  assert.ok(screen.getByText("2h 16m"));
+  assert.ok(screen.getByText("8.2 / 10"));
+  assert.ok(container.querySelector('img[src="/api/artwork/movie%3Amovie%3Atmdb%3A603/backdrop"]'));
+  assert.ok(container.querySelector('img[src="/api/artwork/movie%3Amovie%3Atmdb%3A603/logo/0"]'));
+  assert.ok(container.querySelector('img[src="https://image.tmdb.org/t/p/h632/keanu.jpg"]'));
+  assert.ok(screen.getByText("Neo"));
+  assert.match(document.body.textContent ?? "", /Lana Wachowski, Lilly Wachowski/);
+  assert.match(document.body.textContent ?? "", /Warner Bros\./);
+  assert.match(document.body.textContent ?? "", /Part of The Matrix Collection/);
+  assert.equal(
+    screen.getByRole("link", { name: "tt0133093" }).getAttribute("href"),
+    "https://www.imdb.com/title/tt0133093/",
+  );
+  const firstBackdrop = screen.getByRole("button", { name: "Use backdrop 1 as the backdrop" });
+  const secondBackdrop = screen.getByRole("button", { name: "Use backdrop 2 as the backdrop" });
+  assert.equal(firstBackdrop.getAttribute("aria-pressed"), "true");
+  assert.equal(secondBackdrop.getAttribute("aria-pressed"), "false");
+  assert.ok(screen.getByRole("link", { name: "logo 1" }));
+  fireEvent.click(secondBackdrop);
+  assert.equal(secondBackdrop.getAttribute("aria-pressed"), "true");
+});
+
+test("a TV title page shows cached seasons with posters and episode counts", async () => {
+  const SERIES: CatalogTitleRow = {
+    ...MATRIX,
+    catalogKey: "tv:series:tmdb:1399",
+    mediaType: "tv",
+    subjectKind: "series",
+    subjectId: "tmdb:1399",
+    name: "Game of Thrones",
+    fileCount: 0,
+    totalBytes: 0,
+    qualityLabels: [],
+  };
+  const metadata = {
+    state: "online",
+    fetchedAt: "2026-12-10T10:00:00.000Z",
+    updatedAt: "2026-12-10T10:00:00.000Z",
+    provider: "tmdb",
+    providerId: "1399",
+    localNfoPath: null,
+    originalTitle: "Game of Thrones",
+    runtimeMinutes: 54,
+    rating: null,
+    genres: ["Drama"],
+    tagline: null,
+    certification: "TV-MA",
+    releaseDate: "2011-04-17",
+    endDate: "2019-05-19",
+    status: "Ended",
+    homepage: null,
+    countries: [],
+    studios: ["HBO"],
+    directors: [],
+    writers: [],
+    creators: ["David Benioff", "D. B. Weiss"],
+    keywords: [],
+    cast: [],
+    seasons: [{
+      seasonNumber: 1,
+      name: "Season 1",
+      overview: "Winter is coming.",
+      airDate: "2011-04-17",
+      episodeCount: 10,
+      posterPath: "/s1.jpg",
+    }],
+    collection: null,
+    imdbId: "tt0944947",
+    tmdbId: "1399",
+    tvdbId: "121361",
+    artworkRefs: [],
+  };
+  stub = installFetch(route((call) => {
+    if (call.url === "/api/library/catalog/tv%3Aseries%3Atmdb%3A1399") {
+      return json({ title: SERIES, files: [], candidates: [], metadata });
+    }
+    if (call.url.startsWith("/api/library/catalog?")) return json(catalogBody([SERIES]));
+    return null;
+  }));
+
+  const { container } = render(<LibraryPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Open Game of Thrones" }));
+
+  assert.ok(await screen.findByRole("heading", { name: "Game of Thrones" }));
+  assert.ok(screen.getByRole("heading", { name: "Seasons" }));
+  assert.ok(screen.getByText("Season 1"));
+  assert.ok(screen.getByText("10 episodes · 2011-04-17"));
+  assert.ok(screen.getByText("Winter is coming."));
+  assert.ok(container.querySelector('img[src="https://image.tmdb.org/t/p/w342/s1.jpg"]'));
 });
 
 test("a movie's tracking options describe films, not seasons", async () => {
@@ -466,8 +618,8 @@ test("a movie's tracking options describe films, not seasons", async () => {
 
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
-  const drawer = await screen.findByRole("dialog", { name: "The Matrix" });
-  const tracking = await within(drawer).findByRole("combobox", { name: "Tracking" });
+  assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
+  const tracking = await screen.findByRole("combobox", { name: "Tracking" });
 
   const labels = within(tracking)
     .getAllByRole("option")
@@ -479,10 +631,10 @@ test("a movie's tracking options describe films, not seasons", async () => {
   );
   assert.ok(labels.some((label) => /^Wanted — add a missing copy to Wanted$/.test(label)));
   assert.match(
-    drawer.textContent ?? "",
+    document.body.textContent ?? "",
     /Wanted lets the library backfill add a missing movie to Wanted/,
   );
-  assert.doesNotMatch(drawer.textContent ?? "", /aired seasons/);
+  assert.doesNotMatch(document.body.textContent ?? "", /aired seasons/);
 });
 
 test("saving a policy PATCHes the title and reports the server's answer", async () => {
@@ -512,11 +664,11 @@ test("saving a policy PATCHes the title and reports the server's answer", async 
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
 
-  const drawer = await screen.findByRole("dialog", { name: "The Matrix" });
-  fireEvent.change(within(drawer).getByRole("combobox", { name: "Tracking" }), {
+  assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Tracking" }), {
     target: { value: "all" },
   });
-  fireEvent.click(within(drawer).getByRole("button", { name: "Save policy" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save policy" }));
 
   await waitFor(() => {
     const patch = (stub?.calls ?? []).find(
@@ -525,7 +677,7 @@ test("saving a policy PATCHes the title and reports the server's answer", async 
     assert.ok(patch, "the policy route was not called");
     assert.deepEqual(patch.body, { tracking: "all", favourite: false });
   });
-  assert.ok(await within(drawer).findByText("Saved: tracking all."));
+  assert.ok(await screen.findByText("Saved: tracking all."));
 });
 
 test("bulk policy applies to every checked title without restoring a selection cleared by a media switch", async () => {
@@ -727,11 +879,11 @@ test("a refused policy route is reported, not presented as saved", async () => {
 
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
-  const drawer = await screen.findByRole("dialog", { name: "The Matrix" });
-  fireEvent.click(await within(drawer).findByRole("button", { name: "Save policy" }));
+  assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Save policy" }));
 
-  assert.ok(await within(drawer).findByText(/does not serve the catalog policy route yet/));
-  assert.equal((drawer.textContent ?? "").includes("Saved:"), false);
+  assert.ok(await screen.findByText(/does not serve the catalog policy route yet/));
+  assert.equal((document.body.textContent ?? "").includes("Saved:"), false);
 });
 
 test("Scan folders opens a separate panel without doing scan work on Collection", async () => {
@@ -1713,10 +1865,10 @@ test("a show's files are grouped by season with episode coordinates", async () =
 
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Simpsons" }));
-  const drawer = await screen.findByRole("dialog", { name: "The Simpsons" });
+  assert.ok(await screen.findByRole("heading", { name: "The Simpsons" }));
 
-  const seasonOne = (await within(drawer).findByText("Season 1")).closest("details");
-  const seasonThree = within(drawer).getByText("Season 3").closest("details");
+  const seasonOne = (await screen.findByText("Season 1")).closest("details");
+  const seasonThree = screen.getByText("Season 3").closest("details");
   assert.ok(seasonOne !== null && seasonThree !== null, "each season is its own group");
   assert.match(
     seasonOne.querySelector("summary")?.textContent ?? "",
@@ -1751,8 +1903,8 @@ test("a show's tracking options keep the season wording", async () => {
 
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Simpsons" }));
-  const drawer = await screen.findByRole("dialog", { name: "The Simpsons" });
-  const tracking = await within(drawer).findByRole("combobox", { name: "Tracking" });
+  assert.ok(await screen.findByRole("heading", { name: "The Simpsons" }));
+  const tracking = await screen.findByRole("combobox", { name: "Tracking" });
 
   const labels = within(tracking)
     .getAllByRole("option")
@@ -1839,8 +1991,8 @@ test("episode coordinates fall back to the file name when the row carries none",
 
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Simpsons" }));
-  const drawer = await screen.findByRole("dialog", { name: "The Simpsons" });
-  const seasonOne = (await within(drawer).findByText("Season 1")).closest("details");
+  assert.ok(await screen.findByRole("heading", { name: "The Simpsons" }));
+  const seasonOne = (await screen.findByText("Season 1")).closest("details");
   assert.ok(seasonOne !== null);
   const labels = [...seasonOne.querySelectorAll("tbody tr td:first-child")].map(
     (cell) => cell.textContent,

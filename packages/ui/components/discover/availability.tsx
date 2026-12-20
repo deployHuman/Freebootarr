@@ -61,7 +61,7 @@ export function AvailabilityPanel({
   bestQuality,
   onFetched,
 }: {
-  card: DiscoverCardView;
+  card: Pick<DiscoverCardView, "mediaType" | "providerId" | "catalogKey">;
   seasonMode: "latest" | "all";
   bestQuality: boolean;
   onFetched: (catalogKey: string) => void;

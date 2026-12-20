@@ -11,11 +11,16 @@ import { createReadStream, promises as fs } from "node:fs";
 import nodePath from "node:path";
 import {
   MEDIA_TYPES,
+  METADATA_ARTWORK_KINDS,
   effectiveSettings,
   isWithinRoot,
   libraryRootFor,
   readCachedArtwork,
   readEmbeddedArtwork,
+  artworkSourceOf,
+  artworkUrl,
+  type ArtworkRef,
+  type MetadataArtworkKind,
 } from "@freebootarr/core";
 import {
   CACHE_CONTROL_IMMUTABLE,
@@ -28,6 +33,10 @@ import {
 import { artworkForRef } from "./artwork-cache.js";
 import { catalogKeyParam } from "./library-catalog-request.js";
 import type { LibraryCatalogDeps } from "./library-catalog-deps.js";
+
+const ARTWORK_PATH = new RegExp(
+  `^/api/artwork/([^/]+)/(${METADATA_ARTWORK_KINDS.join("|")})(?:/(\\d+))?$`,
+);
 
 /** Convert a fetched cover image to the configured sidecar format. */
 export async function convertMusicArtwork(input: {
@@ -58,14 +67,23 @@ export async function handleLibraryCatalogArtwork(
   path: string,
   deps: LibraryCatalogDeps,
 ): Promise<boolean> {
-  const artwork = /^\/api\/artwork\/([^/]+)\/(poster|backdrop)$/.exec(path);
+  const artwork = ARTWORK_PATH.exec(path);
   if (artwork !== null) {
     if (!requireMethod(request, response, ["GET"])) return true;
     const catalogKey = catalogKeyParam(artwork[1]);
-    const kind = artwork[2] as "poster" | "backdrop";
+    const kind = artwork[2] as MetadataArtworkKind;
+    const index = artwork[3] === undefined ? 0 : Number(artwork[3]);
+    if (!Number.isSafeInteger(index) || index < 0) throw new HttpError(400, "artwork index must be a non-negative integer");
     const metadata = deps.metadataByKey(catalogKey);
-    const ref = kind === "poster" ? metadata?.poster : metadata?.backdrop;
-    if (ref === undefined || ref === null || ref.kind === "none") {
+    const primary =
+      index === 0 && (kind === "poster" || kind === "backdrop")
+        ? kind === "poster" ? metadata?.poster : metadata?.backdrop
+        : null;
+    const ref: ArtworkRef | null =
+      primary ??
+      metadata?.artwork.filter((entry) => entry.kind === kind).map((entry) => entry.ref)[index] ??
+      null;
+    if (ref === null || ref.kind === "none") {
       throw new HttpError(404, "no artwork is stored for this title");
     }
     if (ref.kind === "provider") {
@@ -101,6 +119,16 @@ export async function handleLibraryCatalogArtwork(
         }
         response.writeHead(302, {
           location: `https://coverartarchive.org/release/${releaseId}/front-500`,
+          [HEADER_CACHE_CONTROL]: "public, max-age=86400",
+        });
+        response.end();
+        return true;
+      }
+      if (ref.provider === "fanarttv") {
+        const source = artworkSourceOf(ref);
+        if (source === null) throw new HttpError(404, "the Fanart.tv artwork reference is not usable");
+        response.writeHead(302, {
+          location: artworkUrl(source),
           [HEADER_CACHE_CONTROL]: "public, max-age=86400",
         });
         response.end();

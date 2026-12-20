@@ -15,6 +15,10 @@ import { apiJson, errorText } from "../../lib/api";
 import { useApi } from "../../lib/useApi";
 import { asNumberOr, asRecordOrEmpty } from "../../lib/values";
 import { Badge, Button, Empty, ErrorNote, Loading, Table, formatDate } from "../ui";
+import {
+  MUSIC_ENRICHMENT_STATUS_LABEL,
+  MUSIC_ENRICHMENT_STATUS_TONE,
+} from "../../lib/musicEnrichmentStatus";
 import type {
   MusicEnrichBackfillResponse,
   MusicEnrichQueueResponse,
@@ -116,16 +120,6 @@ function detailOf(row: MusicEnrichQueueRowView): DetailView {
   };
 }
 
-function statusLabel(status: MusicEnrichQueueRowView["status"]): string {
-  if (status === "review") return "needs attention";
-  if (status === "failed") return "failed";
-  return status;
-}
-
-function statusTone(status: MusicEnrichQueueRowView["status"]): "rejected" | "deferred" {
-  return status === "failed" ? "rejected" : "deferred";
-}
-
 export function MusicEnrichmentAttention() {
   const queue = useApi<MusicEnrichQueueResponse>(ATTENTION_PATH);
   const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -191,7 +185,9 @@ export function MusicEnrichmentAttention() {
                 <div className="card-body stack">
                   <div className="toolbar">
                     <strong className="mono small">{row.catalogKey}</strong>
-                    <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
+                    <Badge tone={MUSIC_ENRICHMENT_STATUS_TONE[row.status]}>
+                      {MUSIC_ENRICHMENT_STATUS_LABEL[row.status]}
+                    </Badge>
                     {detail.release !== null && (
                       <span className="small muted">{detail.release}</span>
                     )}

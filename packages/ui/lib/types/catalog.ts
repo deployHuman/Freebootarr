@@ -1,4 +1,5 @@
 import type { MediaType } from "./decisions-events";
+import type { ScreenTitleFactsView } from "./discover-wanted";
 import type { LibraryPageInfo, LibraryRow } from "./library";
 import type { MusicEnrichmentSummaryView } from "./music-enrichment";
 
@@ -64,11 +65,33 @@ export interface LibraryCatalogResponse {
   };
 }
 
+export interface LibraryArtworkRefView {
+  kind: string;
+  provider: string | null;
+  path: string | null;
+  size: string | null;
+}
+
+export interface LibraryTitleMetadataView extends ScreenTitleFactsView {
+  state: CatalogMetadataState;
+  fetchedAt: string | null;
+  updatedAt: string;
+  provider: string | null;
+  providerId: string | null;
+  localNfoPath: string | null;
+  originalTitle: string | null;
+  runtimeMinutes: number | null;
+  rating: { value: number; votes: number } | null;
+  genres: string[];
+  artworkRefs: LibraryArtworkRefView[];
+}
+
 export interface LibraryCatalogDetailResponse {
   title: CatalogTitleRow;
   files: LibraryRow[];
   candidates: LibraryMetadataCandidateView[];
   musicEnrichment?: MusicEnrichmentSummaryView | null;
+  metadata?: LibraryTitleMetadataView | null;
 }
 
 export type MetadataMatchState = "pending" | "accepted" | "rejected" | "never";

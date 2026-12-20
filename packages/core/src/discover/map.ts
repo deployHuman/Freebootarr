@@ -12,6 +12,7 @@ import { invalidResponse, requireRecordField } from "../metadata/types.js";
 import { parseProviderDate } from "../metadata/dates.js";
 import { isImdbTitleId } from "../metadata/omdb.js";
 import type { ScreenTitle } from "../metadata/screen.js";
+import { screenDetailsFromTitle, screenTitleFacts } from "../metadata/screen.js";
 import { catalogKeyOf } from "../library/catalog.js";
 import { DISCOVER_CARD_STATE } from "./types.js";
 import type {
@@ -219,19 +220,30 @@ export function discoverGenresFromRaw(raw: unknown): { ids: number[]; names: str
 export function discoverTitleFacts(title: ScreenTitle) {
   const raw = requireRecordField(title.raw, "title details");
   const externalIds = isRecord(raw.external_ids) ? raw.external_ids : null;
-  const imdbId = [externalIds?.imdb_id, raw.imdb_id].find(isImdbTitleId) ?? null;
-  const credits = isRecord(raw.credits) ? raw.credits.cast : undefined;
-  if (credits != null && !Array.isArray(credits)) throw invalidResponse("title credits.cast must be an array");
-  const cast = (Array.isArray(credits) ? credits : []).map((entry, index) => {
-    const what = `title credits.cast[${index}]`;
-    const credit = requireRecordField(entry, what);
-    return { name: requiredString(credit, "name", what), character: optionalString(credit, "character", what) };
-  });
+  const imdbId = [externalIds?.imdb_id, raw.imdb_id].find(isImdbTitleId)
+    ?? title.externalIds.imdb;
   const average = optionalNumber(raw, "vote_average", "title details");
   const count = optionalNumber(raw, "vote_count", "title details");
+  const media: ScreenDiscoverMedia = title.kind === "movie" ? "movie" : "tv";
+  const recommendationsRaw = raw.recommendations;
+  const hasRecommendations = isRecord(recommendationsRaw) && Array.isArray(recommendationsRaw.results);
+  const artwork = (kind: ScreenTitle["artwork"][number]["kind"]): string[] =>
+    title.artwork.filter((entry) => entry.kind === kind).map((entry) => entry.path);
+  const posters = artwork("poster");
+  const backdrops = artwork("backdrop");
+  const logos = artwork("logo");
+  const facts = screenTitleFacts(screenDetailsFromTitle(title), title.id);
   return {
-    imdbId,
-    cast,
+    ...facts,
+    imdbId: imdbId ?? facts.imdbId,
+    posterPath: posters[0] ?? null,
+    backdropPath: backdrops[0] ?? null,
+    logoPath: logos[0] ?? null,
+    backdrops,
+    logos,
+    recommendations: hasRecommendations
+      ? mapDiscoverResults(media, recommendationsRaw, "title details.recommendations")
+      : [],
     tmdbRating: average !== null && average > 0 && average <= 10 && count !== null && count > 0 ? average : null,
   };
 }
