@@ -7,6 +7,8 @@ import { useApi } from "../../lib/useApi";
 import { formatQueueBytes } from "../../lib/bytes";
 import { Shell } from "../../components/Shell";
 import { ClientQueue } from "../../components/downloads/ClientQueue";
+import { QueueProgress } from "../../components/downloads/QueueProgress";
+import downloadsStyles from "../../components/downloads/downloads.module.css";
 import {
   qbitTargets,
   targetMatchesClientId,
@@ -17,7 +19,6 @@ import {
   CLIENT_STATE,
   clientStateLabel,
   matchesTokens,
-  percent,
   sameTorrentId,
   searchTokens,
   type ClientItemWithSource,
@@ -39,7 +40,6 @@ import {
   ErrorNote,
   Loading,
   PageIntro,
-  Table,
   ViewSwitcher,
   formatDate,
 } from "../../components/ui";
@@ -348,60 +348,55 @@ export default function DownloadsPage() {
           onSelect={(id) => show(DOWNLOAD_VIEW.clients, id, true)}
         />
       ) : (
-        <Card
-          title="Downloads"
-          subtitle="Every tracked grab, newest first"
-          actions={
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <label className="field" style={{ margin: 0 }}>
-                <span className="field-label">State</span>
-                <select
-                  className="select"
-                  aria-label="Filter downloads by state"
-                  value={stateFilter}
-                  onChange={(event) => setStateFilter(event.target.value as StateGroup)}
-                >
-                  <option value="">All states</option>
-                  {Object.entries(DOWNLOAD_STATE_GROUP_LABELS).map(([group, label]) => (
-                    <option key={group} value={group}>{label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field" style={{ margin: 0 }}>
-                <span className="field-label">History limit</span>
-                <select
-                  className="select"
-                  aria-label="History limit"
-                  value={historyLimit}
-                  onChange={(event) => setHistoryLimit(Number(event.target.value))}
-                >
-                  {historyLimitOptions.map((value) => (
-                    <option key={value} value={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          }
-          tight
-        >
-          <div className="row" style={{ padding: "12px 16px 0", gap: 8, flexWrap: "wrap" }}>
-            <label className="field" style={{ flex: "1 1 260px", margin: 0 }}>
-              <span className="field-label">Search downloads</span>
+        <Card title="Downloads" subtitle="Every tracked grab, newest first" tight>
+          <div className={downloadsStyles.toolbar}>
+            <div className={downloadsStyles.searchWrap}>
               <input
-                className="input"
+                className={downloadsStyles.searchInput}
                 type="search"
                 aria-label="Search downloads"
-                placeholder="Title, grab ID, client or state"
+                placeholder="Filter by title, grab ID, client or state"
                 value={query}
                 onChange={(event) => changeQuery(event.target.value)}
               />
-            </label>
+            </div>
             {query.trim() !== "" && (
               <Button small onClick={() => changeQuery("")}>Clear search</Button>
             )}
+            <label className={downloadsStyles.toolbarField}>
+              <span>State</span>
+              <select
+                className={downloadsStyles.toolbarSelect}
+                aria-label="Filter downloads by state"
+                value={stateFilter}
+                onChange={(event) => setStateFilter(event.target.value as StateGroup)}
+              >
+                <option value="">All states</option>
+                {Object.entries(DOWNLOAD_STATE_GROUP_LABELS).map(([group, label]) => (
+                  <option key={group} value={group}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label className={downloadsStyles.toolbarField}>
+              <span>History limit</span>
+              <select
+                className={downloadsStyles.toolbarSelect}
+                aria-label="History limit"
+                value={historyLimit}
+                onChange={(event) => setHistoryLimit(Number(event.target.value))}
+              >
+                {historyLimitOptions.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
+            </label>
           </div>
-          {queue.error !== null && <ErrorNote>{queue.error}</ErrorNote>}
-          {history.error !== null && <ErrorNote>{history.error}</ErrorNote>}
+          {queue.error !== null && (
+            <div className={downloadsStyles.emptyPad}><ErrorNote>{queue.error}</ErrorNote></div>
+          )}
+          {history.error !== null && (
+            <div className={downloadsStyles.emptyPad}><ErrorNote>{history.error}</ErrorNote></div>
+          )}
           {clientData.error !== null && (
             <p className="small muted" style={{ padding: "8px 16px 0" }}>
               Client titles could not be loaded: {clientData.error}
@@ -420,8 +415,16 @@ export default function DownloadsPage() {
               Try a different title, grab ID or state filter.
             </Empty>
           ) : (
-            <Table label="Downloads">
-              <thead>
+            <div className={downloadsStyles.tableWrap} role="region" aria-label="Downloads" tabIndex={0}>
+              <table className={downloadsStyles.transferTable}>
+                <colgroup>
+                  <col className={downloadsStyles.colRelease} />
+                  <col className={downloadsStyles.colState} />
+                  <col className={downloadsStyles.colClient} />
+                  <col className={downloadsStyles.colCreated} />
+                  <col className={downloadsStyles.colActions} />
+                </colgroup>
+                <thead>
                 <tr>
                   <th>Release</th>
                   <th>State</th>
@@ -442,13 +445,15 @@ export default function DownloadsPage() {
                   return (
                     <Fragment key={grab.id}>
                       <tr>
-                        <td>
-                          <div className="queue-name" title={title}>
-                            {fallbackRelease && clientItem === null
-                              ? <span className="mono">{title}</span>
-                              : <strong>{title}</strong>}
+                        <td className={downloadsStyles.nameCell}>
+                          <div className={downloadsStyles.nameLine}>
+                            <span className={downloadsStyles.name} title={title}>
+                              {fallbackRelease && clientItem === null
+                                ? <span className={downloadsStyles.namePlain}>{title}</span>
+                                : title}
+                            </span>
                           </div>
-                          <div className="small faint" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          <div className={downloadsStyles.meta}>
                             <span className="mono">{grab.id}</span>
                             <span>{formatAge(grab.ageMs)} ago</span>
                             {clientItem !== null && clientItem.sizeBytes !== null && (
@@ -475,11 +480,12 @@ export default function DownloadsPage() {
                             </div>
                           )}
                           {clientItem !== null && clientItem.state === CLIENT_STATE.downloading && (
-                            <div className="queue-progress" style={{ marginTop: 4 }}>
-                              <div className="bar">
-                                <span style={{ width: `${percent(clientItem.progress)}%` }} />
-                              </div>
-                              <span className="small num">{percent(clientItem.progress)}%</span>
+                            <div className={downloadsStyles.inlineProgress}>
+                              <QueueProgress
+                                progress={clientItem.progress}
+                                state={clientItem.state}
+                                label={`${title} progress`}
+                              />
                             </div>
                           )}
                         </td>
@@ -493,9 +499,9 @@ export default function DownloadsPage() {
                         </td>
                       </tr>
                       {open && (
-                        <tr>
-                          <td colSpan={5} style={{ paddingTop: 0 }}>
-                            <div className="stack small" style={{ gap: 6 }}>
+                        <tr className={downloadsStyles.detailRow}>
+                          <td colSpan={5}>
+                            <div className={`small ${downloadsStyles.detailPanel}`}>
                               {grab.endReason !== null && (
                                 <div>
                                   <div>
@@ -535,7 +541,8 @@ export default function DownloadsPage() {
                   );
                 })}
               </tbody>
-            </Table>
+              </table>
+            </div>
           )}
           {history.data !== null && (
             <>

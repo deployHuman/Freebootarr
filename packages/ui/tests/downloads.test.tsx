@@ -451,7 +451,8 @@ test("the in-client view lists every torrent with its own client selector and st
     /Legacy integrations can still be inspected/,
   );
 
-  fireEvent.change(screen.getByLabelText("Filter by state"), { target: { value: "finished" } });
+  const statusFilters = within(screen.getByRole("group", { name: "Status" }));
+  fireEvent.click(statusFilters.getByRole("button", { name: "Finished / seeding (40)" }));
   await waitFor(() =>
     assert.ok(stub?.calls.some((call) => call.url.includes("state=finished"))),
   );
@@ -468,5 +469,66 @@ test("the in-client view lists every torrent with its own client selector and st
   fireEvent.click(views.getByRole("button", { name: /^Downloads/ }));
   assert.equal(window.location.search, "");
   assert.ok(await screen.findByText("No downloads tracked yet"));
+  assertNoForbiddenText();
+});
+
+test("in-client category and tag filters narrow the loaded torrents and clear together", async () => {
+  const items = [
+    {
+      id: "aaa111",
+      name: "Movie.Release-GROUP",
+      state: "downloading",
+      progress: 0.5,
+      sizeBytes: 1_000_000_000,
+      seeds: 5,
+      peers: 2,
+      category: "movies",
+      tags: ["4k", "movies"],
+    },
+    {
+      id: "bbb222",
+      name: "Album.Release-GROUP",
+      state: "finished",
+      progress: 1,
+      sizeBytes: 2_000_000_000,
+      seeds: 1,
+      peers: 0,
+      category: "music",
+      tags: ["flac"],
+    },
+  ];
+  stub = installFetch((call) => {
+    if (call.url === "/api/providers?kind=download-client") {
+      return json({ providers: [PROVIDER], count: 1 });
+    }
+    if (call.url === "/api/integrations") return json({ instances: [] });
+    if (call.url === `/api/qbit/${encodeURIComponent("provider:main-qbittorrent")}/queue?limit=500`) {
+      return json({ total: 2, byState: { downloading: 1, finished: 1 }, items });
+    }
+    return handler(call);
+  });
+  window.history.replaceState(null, "", "/downloads?view=clients");
+
+  render(<DownloadsPage />);
+  await screen.findByText("Movie.Release-GROUP");
+  assert.ok(screen.getByText("Album.Release-GROUP"));
+  assert.equal(
+    screen.getByRole("progressbar", { name: "Movie.Release-GROUP progress" }).getAttribute("aria-valuenow"),
+    "50",
+  );
+
+  await screen.findByRole("group", { name: "Categories" });
+  const categories = within(screen.getByRole("group", { name: "Categories" }));
+  fireEvent.click(categories.getByRole("button", { name: "movies (1)" }));
+  assert.equal(screen.queryByText("Album.Release-GROUP"), null);
+  assert.ok(screen.getByText("Movie.Release-GROUP"));
+  assert.match(screen.getByText(/Showing 1 of 2 matching torrents/).textContent ?? "", /2/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  assert.ok(screen.getByText("Album.Release-GROUP"));
+  const tags = within(screen.getByRole("group", { name: "Tags" }));
+  fireEvent.click(tags.getByRole("button", { name: "flac (1)" }));
+  assert.equal(screen.queryByText("Movie.Release-GROUP"), null);
+  assert.ok(screen.getByText("Album.Release-GROUP"));
   assertNoForbiddenText();
 });

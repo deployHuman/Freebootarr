@@ -191,7 +191,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Download queue",
     status: "ready",
     summary:
-      "Downloads lists every tracked grab — active, finished, imported or failed — newest first with its release title (backfilled from the approving decision or matched from the client when an older row has none), state, client, search and state filter, and a deep link from search/grab results. Grab state is what the poll recorded; live progress comes only from a matching item in the client. The In client view lists every torrent a configured or legacy qBittorrent client holds, including finished and seeding items, with search and state filtering.",
+      "Downloads lists every tracked grab — active, finished, imported or failed — newest first with its release title (backfilled from the approving decision or matched from the client when an older row has none), state, client, search and state filter, and a deep link from search/grab results. Grab state is what the poll recorded; live progress comes only from a matching item in the client. The In client view lists every torrent a configured or legacy qBittorrent client holds, including finished and seeding items, in a torrent-client transfer list with search and status, category and tag filters.",
     route: "/downloads",
   },
   {
@@ -218,7 +218,7 @@ export const FEATURES: readonly Feature[] = [
     label: "qBittorrent client",
     status: "ready",
     summary:
-      "Configure and test a provider once in Settings → Downloads → Clients, then inspect its categories and live torrents in Activity → Downloads → In client, or send through the manager. The In client list searches by name, category, tag or hash and filters by state, and an existing torrent can be filed under another category through POST /api/qbit/:id/torrents/:hash/category or qbit set-category (the category is created when missing). Existing legacy integrations remain inspectable there.",
+      "Configure and test a provider once in Settings → Downloads → Clients, then inspect its categories and live torrents in Activity → Downloads → In client, or send through the manager. The In client list searches by name, category, tag or hash and filters by state, category and tag, and an existing torrent can be filed under another category through POST /api/qbit/:id/torrents/:hash/category or qbit set-category (the category is created when missing). Existing legacy integrations remain inspectable there.",
     route: "/settings",
   },
   {
