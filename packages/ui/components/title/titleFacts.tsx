@@ -80,7 +80,6 @@ export function screenFacts(source: ScreenFactInput, options: ScreenFactOptions 
         : null,
     },
     ...(options.afterOriginalTitle ?? []),
-    { label: "Keywords", value: listText(source.keywords) },
     {
       label: "Homepage",
       value: source.homepage === null ? null : externalLink(source.homepage, "Visit homepage"),
@@ -108,6 +107,7 @@ export function screenFacts(source: ScreenFactInput, options: ScreenFactOptions 
         source.tvdbId,
       ),
     },
+    { label: "Keywords", value: listText(source.keywords) },
     ...(options.tail ?? []),
   ];
   return facts.filter((fact) => fact.value !== null && fact.value !== undefined && fact.value !== "");
