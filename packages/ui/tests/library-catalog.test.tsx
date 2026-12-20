@@ -444,7 +444,9 @@ test("a title page shows its files, tracking, and the scoped match-review action
   assert.ok(await screen.findByText("A hacker learns the world is a simulation."));
   assert.ok(screen.getByRole("button", { name: "The Matrix.mkv" }));
   assert.match(document.body.textContent ?? "", /bluray-1080p/);
-  assert.match(document.body.textContent ?? "", /tmdb/);
+  assert.match(document.body.textContent ?? "", /7\.5 GB/);
+  assert.match(document.body.textContent ?? "", /From scan/);
+  assert.equal(document.body.textContent?.includes("Library details"), false);
 
   assert.ok(screen.getByRole("combobox", { name: "Tracking" }));
   assert.ok(screen.getByRole("checkbox", { name: "Favourite" }));
