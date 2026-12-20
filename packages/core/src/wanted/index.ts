@@ -17,6 +17,7 @@ export * from "./domains/index.js";
 export * from "./sources/index.js";
 export { ACQUIRE_OUTCOME } from "./acquire-types.js";
 export * from "./acquire.js";
+export * from "./rating.js";
 export * from "./status.js";
 export * from "./release.js";
 export * from "./manual-grab.js";

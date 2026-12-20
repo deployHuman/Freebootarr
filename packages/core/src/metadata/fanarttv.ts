@@ -12,11 +12,12 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import { createHttpClient, HttpError } from "../http/index.js";
+import { createHttpClient } from "../http/index.js";
 import { isRecord } from "../json.js";
 import { loggerFor } from "../logs/root.js";
 import type { Logger } from "../logs/logger.js";
 import { DEFAULT_PAYLOAD_CACHE_MAX_ENTRIES, PayloadCache } from "./cache.js";
+import { translateProviderHttpError } from "./http-error.js";
 import { SerialThrottle } from "./throttle.js";
 import { ProviderError, invalidResponse, type ProviderProbeResult } from "./types.js";
 
@@ -220,31 +221,23 @@ export class FanartTvClient {
     try {
       return await this.http.getJson(path);
     } catch (error) {
-      if (!HttpError.is(error)) throw error;
-      if (error.status === 404 || error.status === 410) {
-        throw new ProviderError("missing", "Fanart.tv has no artwork for this title", {
-          status: error.status,
-        });
-      }
-      if (error.kind === "rate-limited" && error.retryAfterMs !== null) {
-        this.throttle.defer(error.retryAfterMs);
-      }
-      const kind =
-        error.kind === "rate-limited" || error.kind === "auth" || error.kind === "invalid-response"
-          ? error.kind
-          : "unavailable";
-      const message =
-        kind === "auth"
-          ? "Fanart.tv rejected the configured API key"
-          : kind === "rate-limited"
-            ? "Fanart.tv rate limit reached"
-            : kind === "invalid-response"
-              ? "Fanart.tv returned an invalid response"
-              : "Fanart.tv is unavailable";
-      this.logger.debug("fanart.tv request failed", { resource, kind });
-      throw new ProviderError(kind, message, {
-        status: error.status,
-        retryAfterMs: error.retryAfterMs,
+      throw translateProviderHttpError(error, {
+        messages: {
+          auth: "Fanart.tv rejected the configured API key",
+          "rate-limited": "Fanart.tv rate limit reached",
+          missing: "Fanart.tv has no artwork for this title",
+          "invalid-response": "Fanart.tv returned an invalid response",
+          unavailable: "Fanart.tv is unavailable",
+        },
+        fallback: "unavailable",
+        defer: (retryAfterMs) => this.throttle.defer(retryAfterMs),
+        options: (kind, cause) =>
+          kind === "missing" ? {} : { retryAfterMs: cause.retryAfterMs },
+        onClassified: (kind) => {
+          if (kind !== "missing") {
+            this.logger.debug("fanart.tv request failed", { resource, kind });
+          }
+        },
       });
     }
   }

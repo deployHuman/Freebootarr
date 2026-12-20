@@ -149,6 +149,12 @@ behaviour, validation, query builders, defaults, labels and UI components.
 - **Composition over inheritance.** Assemble behaviour from small pure
   functions, explicit option objects and discriminated unions instead of class
   hierarchies or boolean parameter sprawl.
+- **No god objects.** A source module stays at or below **800 lines**, and a
+  class at or below **600 lines and 25 methods** (getters and setters count;
+  constructors do not). These are ratchets enforced by
+  `scripts/check-drift.sh`: split by responsibility instead of growing a file,
+  and never raise a ceiling to make room. A legacy ceiling may only fall, and a
+  module that drops below the limit must delete its allowlist entry.
 
 A reviewer should be able to ask: *where is the one home for this rule, which
 module owns it, could a new media type or provider be added without touching

@@ -31,6 +31,7 @@ let musicOwnership: MusicModule["musicOwnership"];
 let createTvDomain: TvModule["createTvDomain"];
 let createMovieDomain: MovieModule["createMovieDomain"];
 let movieIdentify: MovieModule["movieIdentify"];
+let combineValidation: WantedModule["combineValidation"];
 let recordDecisions: DecisionsModule["recordDecisions"];
 let queryDecisions: DecisionsModule["queryDecisions"];
 let scoreComponents: DecisionsModule["scoreComponents"];
@@ -47,6 +48,7 @@ before(async () => {
     defaultRegistry,
     runDiscovery,
     memorySource,
+    combineValidation,
   } = await import("../src/wanted/index.js"));
   ({ createMusicDomain, musicOwnership } = await import("../src/wanted/domains/music.js"));
   ({ createTvDomain } = await import("../src/wanted/domains/tv.js"));
@@ -932,4 +934,25 @@ test("discovery promotes at most the per-run cap and the next run adds the remai
     store.list().map((item) => item.subjectId).sort(),
     releases.map((entry) => entry.releaseId).sort(),
   );
+});
+
+test("a rejecting quality gate wins over a deferred policy validation", () => {
+  const merged = combineValidation(
+    {
+      outcome: "deferred",
+      gate: "policy_defer",
+      reasons: [{ code: "policy_defer", severity: "defer", message: "wait", source: "test:policy" }],
+    },
+    [
+      {
+        code: "quality_not_allowed",
+        severity: "reject",
+        message: "below floor",
+        source: "quality_gate",
+      },
+    ],
+  );
+  assert.equal(merged.outcome, "rejected");
+  assert.equal(merged.gate, "quality_not_allowed");
+  assert.equal(merged.reasons.length, 2);
 });

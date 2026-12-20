@@ -64,7 +64,7 @@ import {
   type TvWantedQuery,
   type WantedAcquireCandidateQuality,
 } from "./acquire-match.js";
-import { qualityOfRating, ratingDecisionScore } from "./rating.js";
+import { combineValidation, qualityOfRating, ratingDecisionScore } from "./rating.js";
 import {
   ACQUIRE_OUTCOME,
   type WantedAcquireCandidatePreview,
@@ -155,17 +155,6 @@ function categoryFamilyReason(
     message: `release is not filed in the ${family} category family`,
     source: ACQUIRE_SOURCE.category,
   };
-}
-
-function combineValidation(
-  policyValidation: Validation,
-  reasons: readonly PolicyReason[],
-): Validation {
-  const all = [...policyValidation.reasons, ...reasons];
-  if (all.length === 0) return policyValidation;
-  const rejected = all.find((reason) => reason.severity === "reject");
-  if (rejected !== undefined) return { outcome: "rejected", gate: rejected.code, reasons: all };
-  return { outcome: "deferred", gate: all[0]?.code ?? policyValidation.gate, reasons: all };
 }
 
 export function candidatePreview(evaluated: EvaluatedCandidate): WantedAcquireCandidatePreview {

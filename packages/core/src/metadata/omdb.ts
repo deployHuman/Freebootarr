@@ -1,7 +1,8 @@
 import { CONFIG } from "../config/index.js";
-import { createHttpClient, HttpError } from "../http/index.js";
+import { createHttpClient } from "../http/index.js";
 import { isRecord } from "../json.js";
 import { DEFAULT_PAYLOAD_CACHE_MAX_ENTRIES, PayloadCache } from "./cache.js";
+import { translateProviderHttpError } from "./http-error.js";
 import { SerialThrottle } from "./throttle.js";
 import { ProviderError, invalidResponse, type ProviderProbeResult } from "./types.js";
 
@@ -105,14 +106,17 @@ export class OmdbRatings {
     try {
       return await this.http.getJson(`/?${query.toString()}`);
     } catch (error) {
-      if (!HttpError.is(error)) throw error;
-      if (error.kind === "rate-limited" && error.retryAfterMs !== null) this.throttle.defer(error.retryAfterMs);
-      const kind = error.kind === "rate-limited" || error.kind === "auth" || error.kind === "invalid-response"
-        ? error.kind : "unavailable";
-      const message = kind === "auth" ? "OMDb rejected the configured key"
-        : kind === "rate-limited" ? "OMDb request limit reached"
-        : kind === "invalid-response" ? "OMDb returned an invalid response" : "OMDb is unavailable";
-      throw new ProviderError(kind, message, { status: error.status, retryAfterMs: error.retryAfterMs });
+      throw translateProviderHttpError(error, {
+        messages: {
+          auth: "OMDb rejected the configured key",
+          "rate-limited": "OMDb request limit reached",
+          "invalid-response": "OMDb returned an invalid response",
+          unavailable: "OMDb is unavailable",
+        },
+        fallback: "unavailable",
+        defer: (retryAfterMs) => this.throttle.defer(retryAfterMs),
+        options: (_kind, cause) => ({ retryAfterMs: cause.retryAfterMs }),
+      });
     }
   }
 }

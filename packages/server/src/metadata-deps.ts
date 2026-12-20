@@ -238,6 +238,68 @@ function userAgentFor(contact: string): string {
   return `${CONFIG.http.userAgentProduct.default} ( ${contact} )`;
 }
 
+/** Per-instance options the live provider and the one-shot probe pass differently. */
+interface ProviderOverrides {
+  readonly language?: string;
+  readonly requestIntervalMs?: number;
+  readonly cacheTtlMs?: number;
+}
+
+type ProviderBuild<T> =
+  | { readonly ok: true; readonly provider: T }
+  | { readonly ok: false; readonly reason: string };
+
+function attemptBuild<T>(build: () => T): ProviderBuild<T> {
+  try {
+    return { ok: true, provider: build() };
+  } catch (error) {
+    return { ok: false, reason: messageOf(error) };
+  }
+}
+
+/**
+ * One constructor for the live TMDb provider and the unsaved-key probe: the
+ * credential shape decides the transport, and only pacing/language differ.
+ */
+function buildTmdbProvider(
+  key: string,
+  overrides: ProviderOverrides,
+  fetchImpl: MetadataFetchLike | undefined,
+): ProviderBuild<TmdbProvider> {
+  return attemptBuild(
+    () =>
+      new TmdbProvider({
+        // TMDb shows an operator either a v3 key or a v4 Read Access Token. The
+        // shape decides the transport: one field, no second thing to paste.
+        ...(isTmdbReadAccessToken(key) ? { readAccessToken: key } : { apiKey: key }),
+        ...(overrides.language === undefined ? {} : { language: overrides.language }),
+        ...(overrides.requestIntervalMs === undefined
+          ? {}
+          : { requestIntervalMs: overrides.requestIntervalMs }),
+        ...(overrides.cacheTtlMs === undefined ? {} : { cacheTtlMs: overrides.cacheTtlMs }),
+        ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
+      }),
+  );
+}
+
+function buildFanartTvClient(
+  apiKey: string,
+  overrides: ProviderOverrides,
+  fetchImpl: MetadataFetchLike | undefined,
+): ProviderBuild<FanartTvClient> {
+  return attemptBuild(
+    () =>
+      new FanartTvClient({
+        apiKey,
+        ...(overrides.requestIntervalMs === undefined
+          ? {}
+          : { requestIntervalMs: overrides.requestIntervalMs }),
+        ...(overrides.cacheTtlMs === undefined ? {} : { cacheTtlMs: overrides.cacheTtlMs }),
+        ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
+      }),
+  );
+}
+
 /** The setting first, the environment fallback second, never a value. */
 function missingReason(setting: string, variable: string, consequence: string): string {
   return `set \`${setting}\` in Setup → External lookups (or \`${variable}\`); ${consequence}`;
@@ -296,37 +358,34 @@ function buildSource(
       ),
     });
   } else {
-    try {
-      // TMDb shows an operator either a v3 key or a v4 Read Access Token. The
-      // shape decides the transport: one field, no second thing to paste.
-      const provider = new TmdbProvider({
-        ...(isTmdbReadAccessToken(lookups.tmdbApiKey)
-          ? { readAccessToken: lookups.tmdbApiKey }
-          : { apiKey: lookups.tmdbApiKey }),
+    const built = buildTmdbProvider(
+      lookups.tmdbApiKey,
+      {
         language: lookups.tmdbLanguage,
         requestIntervalMs: lookups.tmdbRequestIntervalMs,
         cacheTtlMs: CONFIG.provider.cacheTtlMs.default,
-        ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
-      });
-      providers.set(provider.id, provider);
-    } catch (error) {
-      unavailable.push({ providerId: TMDB_PROVIDER_ID, reason: messageOf(error) });
+      },
+      fetchImpl,
+    );
+    if (built.ok) {
+      providers.set(built.provider.id, built.provider);
+    } else {
+      unavailable.push({ providerId: TMDB_PROVIDER_ID, reason: built.reason });
     }
   }
 
   const ratings = lookups.omdbApiKey === "" ? null : new OmdbRatings(lookups.omdbApiKey, fetchImpl);
   let fanarttv: FanartTvClient | null = null;
   if (lookups.fanarttvApiKey !== "") {
-    try {
-      fanarttv = new FanartTvClient({
-        apiKey: lookups.fanarttvApiKey,
+    const built = buildFanartTvClient(
+      lookups.fanarttvApiKey,
+      {
         requestIntervalMs: lookups.tmdbRequestIntervalMs,
         cacheTtlMs: CONFIG.provider.cacheTtlMs.default,
-        ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
-      });
-    } catch {
-      fanarttv = null;
-    }
+      },
+      fetchImpl,
+    );
+    fanarttv = built.ok ? built.provider : null;
   }
   const acoustid =
     lookups.acoustidApiKey === ""
@@ -359,17 +418,10 @@ function probeLookupKey(
     return Promise.resolve({ status: null, reason: "a key is required to test this lookup service" });
   }
   if (providerId === TMDB_PROVIDER_ID) {
-    try {
-      const provider = new TmdbProvider({
-        ...(isTmdbReadAccessToken(key) ? { readAccessToken: key } : { apiKey: key }),
-        requestIntervalMs: 0,
-        cacheTtlMs: 0,
-        ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
-      });
-      return provider.probe();
-    } catch (error) {
-      return Promise.resolve({ status: null, reason: messageOf(error) });
-    }
+    const built = buildTmdbProvider(key, { requestIntervalMs: 0, cacheTtlMs: 0 }, fetchImpl);
+    return built.ok
+      ? built.provider.probe()
+      : Promise.resolve({ status: null, reason: built.reason });
   }
   if (providerId === "omdb") {
     try {
@@ -379,16 +431,10 @@ function probeLookupKey(
     }
   }
   if (providerId === "fanarttv") {
-    try {
-      return new FanartTvClient({
-        apiKey: key,
-        requestIntervalMs: 0,
-        cacheTtlMs: 0,
-        ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
-      }).probe();
-    } catch (error) {
-      return Promise.resolve({ status: null, reason: messageOf(error) });
-    }
+    const built = buildFanartTvClient(key, { requestIntervalMs: 0, cacheTtlMs: 0 }, fetchImpl);
+    return built.ok
+      ? built.provider.probe()
+      : Promise.resolve({ status: null, reason: built.reason });
   }
   if (providerId === "acoustid") {
     return probeAcoustIdKey(key, fetchImpl === undefined ? {} : { fetch: fetchImpl });
