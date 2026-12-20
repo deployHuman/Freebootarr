@@ -36,7 +36,9 @@ import {
   DOWNLOAD_STATE,
   DOWNLOAD_STATES,
   SqlGrabStore,
+  catalogKeyOf,
   describeGrabEndReason,
+  getDecision,
   isClosedSendState,
   isoTime,
   type DownloadState,
@@ -44,6 +46,7 @@ import {
   type GrabRecord,
   type GrabSendAttempt,
   type GrabStore,
+  type MediaType,
   type SendIntent,
 } from "@freebootarr/core";
 import { HttpError, integerParam, listLimit, requireMethod, send } from "./http.js";
@@ -160,8 +163,23 @@ async function readChains(
     [grab.id, fallbackChain(grab, all, intents).map((intent) => attemptView(intent, grab))] as const));
 }
 
+/**
+ * The library subject behind a grab's approving decision. A manual grab has no
+ * decision and therefore no link; a missing decision row keeps the honest null.
+ */
+function libraryTargetOf(grab: GrabRecord): { catalogKey: string; mediaType: MediaType } | null {
+  if (grab.decisionId === null) return null;
+  const decision = getDecision(grab.decisionId);
+  if (decision === null) return null;
+  return {
+    catalogKey: catalogKeyOf(decision.mediaType, decision.subjectKind, decision.subjectId),
+    mediaType: decision.mediaType,
+  };
+}
+
 function grabView(grab: GrabRecord, now: number): Record<string, unknown> {
   const endReason = describeGrabEndReason(grab.endReason);
+  const libraryTarget = libraryTargetOf(grab);
   return {
     id: grab.id,
     releaseId: grab.releaseId,
@@ -178,6 +196,8 @@ function grabView(grab: GrabRecord, now: number): Record<string, unknown> {
     endReasonLabel: endReason?.label ?? null,
     endReasonHint: endReason?.hint ?? null,
     decisionId: grab.decisionId,
+    catalogKey: libraryTarget?.catalogKey ?? null,
+    mediaType: libraryTarget?.mediaType ?? null,
   };
 }
 

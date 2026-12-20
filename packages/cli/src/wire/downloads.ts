@@ -1,6 +1,6 @@
 /** Grabs: the queue, the history, and sending a release to a download client. */
 
-import type { ProviderUnavailable } from "./common.js";
+import type { MediaType, ProviderUnavailable } from "./common.js";
 
 /** Download read routes. Mirrors `packages/server/src/downloads.ts`. */
 export interface GrabView {
@@ -22,6 +22,10 @@ export interface GrabView {
   /** What to check next for endReason, when there is a clear step. */
   endReasonHint?: string | null;
   decisionId: number | null;
+  /** The library catalog key behind the approving decision, when one exists. */
+  catalogKey?: string | null;
+  /** Media type of that library subject, for the link's scope. */
+  mediaType?: MediaType | null;
 }
 
 export interface GrabChainEntry {

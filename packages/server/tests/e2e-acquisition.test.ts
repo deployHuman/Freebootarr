@@ -492,10 +492,13 @@ test("a grab names the decision that approved it, and the queue reads the link b
   );
   assert.ok(row, "the grab is in flight");
   assert.equal(row.decisionId, decisionId, "the queue carries the link");
+  assert.equal(row.catalogKey, "music:release:rel-e2e-decided", "the queue names the library subject");
+  assert.equal(row.mediaType, "music");
 
   const detail = await call(`/api/downloads/${String(row.id)}`);
   assert.equal(detail.status, 200);
   assert.equal(detail.data.grab.decisionId, decisionId);
+  assert.equal(detail.data.grab.catalogKey, "music:release:rel-e2e-decided");
 });
 
 test("a grab with no decision still sends and reports null", async (t) => {
@@ -528,6 +531,8 @@ test("a grab with no decision still sends and reports null", async (t) => {
   );
   assert.ok(row);
   assert.equal(row.decisionId, null);
+  assert.equal(row.catalogKey, null, "a manual grab has no decision to link to");
+  assert.equal(row.mediaType, null);
 });
 
 test("a recorded send without a client confirmation is not retried", async (t) => {

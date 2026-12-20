@@ -1,3 +1,5 @@
+import type { MediaType } from "./decisions-events";
+
 export type DownloadState =
   | "sent"
   | "queued"
@@ -31,6 +33,10 @@ export interface GrabView {
   /** What to check next for endReason, when there is a clear step. */
   endReasonHint?: string | null;
   decisionId: number | null;
+  /** The library catalog key behind the approving decision, when one exists. */
+  catalogKey?: string | null;
+  /** Media type of that library subject, for the link's scope. */
+  mediaType?: MediaType | null;
 }
 
 /** One send attempt, oldest first; `current` marks the grab's last intent. */

@@ -176,7 +176,7 @@
 .colState { width: 200px; }
 .colClient { width: 200px; }
 .colCreated { width: 160px; }
-.colActions { width: 100px; }
+.colActions { width: 154px; }
 
 .transferTable thead th {
   position: sticky;
@@ -223,6 +223,12 @@
 }
 
 .namePlain { font-family: var(--mono); font-size: 12px; font-weight: 500; }
+
+.nameLink { color: var(--text); text-decoration: none; }
+.nameLink:hover { color: var(--blue); text-decoration: underline; }
+
+.rowActions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
+.rowLink { color: var(--blue); font-size: 12px; white-space: nowrap; }
 
 .hash {
   margin-top: 1px;
