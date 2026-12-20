@@ -132,6 +132,64 @@ export function Button({
 }
 
 
+export type IconName = "plus" | "check" | "heart" | "heart-filled" | "more" | "pencil";
+
+const ICON_PATHS: Record<IconName, ReactNode> = {
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7" />,
+  heart: <path d="M12 20.2S4.5 15.2 4.5 9.9A4.2 4.2 0 0 1 8.7 5.7c1.4 0 2.6.7 3.3 1.8.7-1.1 1.9-1.8 3.3-1.8a4.2 4.2 0 0 1 4.2 4.2c0 5.3-7.5 10.3-7.5 10.3Z" />,
+  "heart-filled": <path fill="currentColor" d="M12 20.2S4.5 15.2 4.5 9.9A4.2 4.2 0 0 1 8.7 5.7c1.4 0 2.6.7 3.3 1.8.7-1.1 1.9-1.8 3.3-1.8a4.2 4.2 0 0 1 4.2 4.2c0 5.3-7.5 10.3-7.5 10.3Z" />,
+  more: (
+    <>
+      <circle cx="12" cy="5.5" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="18.5" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  pencil: <path d="M4 20h4L19.2 8.8a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0L4 16v4Z" />,
+};
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {ICON_PATHS[name]}
+    </svg>
+  );
+}
+
+export function IconButton({
+  label,
+  icon,
+  onClick,
+  disabled,
+  pressed,
+  title,
+  className,
+}: {
+  label: string;
+  icon: IconName;
+  onClick?: (() => void) | undefined;
+  disabled?: boolean | undefined;
+  pressed?: boolean | undefined;
+  title?: string | undefined;
+  className?: string | undefined;
+}) {
+  return (
+    <button
+      type="button"
+      className={className === undefined ? "icon-button" : `icon-button ${className}`}
+      aria-label={label}
+      title={title ?? label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
 export interface ActionMenuItem {
   readonly id: string;
   readonly label: string;
@@ -152,10 +210,16 @@ export function ActionMenu({
   label,
   items,
   onOpen,
+  icon,
+  triggerClassName,
+  placement = "below",
 }: {
   label: string;
   items: readonly ActionMenuItem[];
   onOpen?: (() => void) | undefined;
+  icon?: IconName | undefined;
+  triggerClassName?: string | undefined;
+  placement?: "below" | "above" | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -199,19 +263,21 @@ export function ActionMenu({
       <button
         ref={trigger}
         type="button"
-        className="button small ghost"
+        className={icon === undefined
+          ? "button small ghost"
+          : triggerClassName === undefined ? "icon-button" : `icon-button ${triggerClassName}`}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         title={label}
-        style={{ padding: "4px 7px" }}
+        style={icon === undefined ? { padding: "4px 7px" } : undefined}
         onClick={() => {
           const next = !open;
           setOpen(next);
           if (next) onOpen?.();
         }}
       >
-        <span aria-hidden="true">▾</span>
+        {icon === undefined ? <span aria-hidden="true">▾</span> : <Icon name={icon} />}
       </button>
       {open && (
         <div
@@ -220,8 +286,9 @@ export function ActionMenu({
           style={{
             position: "absolute",
             insetInlineEnd: 0,
-            top: "100%",
-            marginTop: "4px",
+            ...(placement === "above"
+              ? { bottom: "100%", marginBottom: "4px" }
+              : { top: "100%", marginTop: "4px" }),
             zIndex: 30,
             minWidth: "170px",
             padding: "4px",

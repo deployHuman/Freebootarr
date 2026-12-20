@@ -492,6 +492,42 @@ test("TV card actions offer want everything and best quality directly", async ()
   });
 });
 
+test("the card actions stay reachable in list layout", async () => {
+  const posts: unknown[] = [];
+  stub = installFetch(baseHandler((call) => {
+    if (call.url === "/api/discover/want" && call.method === "POST") {
+      posts.push(call.body);
+      return json({ created: 1, createdIds: ["w1"], items: [], seasons: [1] });
+    }
+    return null;
+  }));
+
+  render(<DiscoverPage />);
+  await screen.findByText("The Matrix");
+  fireEvent.click(screen.getByRole("button", { name: "List" }));
+  fireEvent.click(screen.getByRole("button", { name: "Want The Matrix" }));
+  await waitFor(() => assert.deepEqual(posts[0], { media: "movie", tmdbId: "603" }));
+});
+
+test("a show with only future seasons keeps its status badge and loses the Want button", async () => {
+  stub = installFetch(baseHandler((call) => {
+    const url = new URL(call.url, "http://localhost");
+    if (url.pathname === "/api/discover/want" && call.method === "POST") {
+      return json({ created: 0, createdIds: [], items: [], seasons: [] });
+    }
+    return null;
+  }));
+
+  render(<DiscoverPage />);
+  const tabs = within(await screen.findByRole("group", { name: "Discover media" }));
+  fireEvent.click(tabs.getByRole("button", { name: "TV" }));
+  await screen.findByText("Game of Thrones");
+  fireEvent.click(screen.getByRole("button", { name: "Want Game of Thrones" }));
+
+  assert.ok(await screen.findByText("Tracking future seasons"));
+  assert.equal(screen.queryByRole("button", { name: "Want Game of Thrones" }), null);
+});
+
 test("missing TMDB explains itself and shelf errors keep stale cards visible", async () => {
   stub = installFetch(baseHandler((call) => {
     const url = new URL(call.url, "http://localhost");

@@ -16,9 +16,15 @@ import { Collection, LayoutControl, SelectionBar, type Layout, type MediaTile } 
 import type { MediaScope } from "./media-switcher/MediaSwitcher";
 import styles from "./library/library.module.css";
 import { Button, Empty, ErrorNote, Field, Loading } from "./ui";
-import type { CatalogStatus, CatalogTracking } from "../lib/types";
-import { bulkTrackingOptions, patchPolicy, policyFailureText } from "./library/CatalogPolicy";
-import { titleTile } from "./library/CatalogTile";
+import type { CatalogStatus, CatalogTitleRow, CatalogTracking } from "../lib/types";
+import {
+  bulkTrackingOptions,
+  patchPolicy,
+  policyFailureText,
+  trackingName,
+  type PolicyPatch,
+} from "./library/CatalogPolicy";
+import { titleOverlay, titleTile } from "./library/CatalogTile";
 import { CatalogTitleDrawer } from "./library/CatalogTitleDrawer";
 
 type CatalogSort = "recent" | "title" | "year" | "priority" | "size";
@@ -62,6 +68,9 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
   const [busy, setBusy] = useState(false);
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
+  const [tileNotice, setTileNotice] = useState<string | null>(null);
+  const [tileError, setTileError] = useState<string | null>(null);
 
   // The feed appends batches; the offset and batch size are its business.
   const params = new URLSearchParams({ sort });
@@ -145,6 +154,29 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
     setBulkError(null);
   }
 
+  async function applyPolicy(row: CatalogTitleRow, update: PolicyPatch): Promise<void> {
+    if (acting !== null) return;
+    setActing(row.catalogKey);
+    setTileNotice(null);
+    setTileError(null);
+    try {
+      const result = await patchPolicy(row.catalogKey, update);
+      const saved = result.policy;
+      setTileNotice(
+        update.tracking !== undefined && update.favourite !== undefined
+          ? `${row.name}: saved tracking ${trackingName(row.mediaType, saved.tracking)}${saved.favourite ? ", favourite" : ""}.`
+          : update.favourite !== undefined
+            ? `${row.name} ${saved.favourite ? "is now a favourite" : "is no longer a favourite"}.`
+            : `${row.name}: tracking set to ${trackingName(row.mediaType, saved.tracking)}.`,
+      );
+      feed.refresh();
+    } catch (failure) {
+      setTileError(`${row.name}: ${policyFailureText(failure)}`);
+    } finally {
+      setActing(null);
+    }
+  }
+
   async function applyBulk(): Promise<void> {
     if (selected.size === 0) return;
     setBusy(true);
@@ -184,6 +216,16 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
   }
 
   const emptyLibrary = rows.length === 0 && !filtersActive;
+  const rowByKey = new Map(rows.map((row) => [row.catalogKey, row]));
+  const overlay = selecting ? undefined : (tile: MediaTile) => {
+    const row = rowByKey.get(tile.id);
+    return row === undefined ? undefined : titleOverlay(row, {
+      busy: acting === row.catalogKey,
+      onTrack: (target, tracking) => void applyPolicy(target, { tracking }),
+      onFavourite: (target) => void applyPolicy(target, { favourite: !target.favourite }),
+      onFixMatch: (target) => onReview(target.catalogKey),
+    });
+  };
 
   return (
     <div className={styles.workspace}>
@@ -231,6 +273,9 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
         </div>
       )}
 
+      {tileNotice !== null && <p className="small" role="status">{tileNotice}</p>}
+      {tileError !== null && <ErrorNote>{tileError}</ErrorNote>}
+
       {!feed.loaded ? (
         feed.busy ? (
           <Loading label="reading the catalog" />
@@ -259,6 +304,7 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
       ) : (
         <>
           <Collection label="Library titles" tiles={rows.map(titleTile)} layout={layout} onOpen={setOpenTile}
+            overlay={overlay}
             select={selecting ? (tile) => ({
               checked: selected.has(tile.id), disabled: busy, onToggle: () => toggleSelected(tile.id),
             }) : undefined} />

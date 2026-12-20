@@ -10,9 +10,10 @@
   border-radius: var(--radius);
   background: var(--surface);
 }
-.tile:focus-within, .tile:hover { border-color: var(--border-strong); }
+.tile:focus-within, .tile:hover { border-color: var(--border-strong); z-index: 5; }
 .tile[data-selected="true"] { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
 .open {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
@@ -42,7 +43,8 @@
 .art[data-media="music"] { aspect-ratio: 1; }
 .art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .caption { display: grid; gap: 4px; padding: 10px; min-width: 0; overflow-wrap: anywhere; }
-.caption :global(.badge) { justify-self: start; }
+.badge { display: inline-flex; }
+.grid .badge { position: absolute; top: 8px; left: 8px; z-index: 4; }
 .tileAction { padding: 0 10px 10px; }
 .list .tile { flex-direction: row; align-items: center; }
 .list .open { flex-direction: row; align-items: center; min-height: 62px; padding: 5px; }
@@ -52,6 +54,7 @@
 .check {
   position: absolute;
   inset: 5px 5px auto auto;
+  z-index: 4;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -82,6 +85,121 @@
 .drawerSummary > div { min-width: 0; }
 .drawerSummary .art { border-radius: var(--radius); }
 .drawerSummary :global(.stack) > :global(.badge) { align-self: flex-start; }
+
+/* ---------- tile actions ---------- */
+
+/* The hover overlay covers the artwork only; the title and state badge stay
+   visible without it. Hidden actions keep their tab stops, and :focus-within
+   reveals them for keyboard users. */
+.overlay {
+  position: absolute;
+  inset: 0 0 auto 0;
+  aspect-ratio: 2 / 3;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: rgb(0 0 0 / 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.tile[data-media="music"] .overlay { aspect-ratio: 1 / 1; }
+.tile:hover .overlay,
+.tile:focus-within .overlay,
+.overlay:has([aria-expanded="true"]) { opacity: 1; }
+.tile:hover .overlay > *,
+.tile:focus-within .overlay > *,
+.overlay:has([aria-expanded="true"]) > * { pointer-events: auto; }
+
+.primaryAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 72%);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.primaryAction:hover, .primaryAction:focus-visible {
+  background: rgb(0 0 0 / 88%);
+  border-color: var(--amber);
+  text-decoration: none;
+  transform: scale(1.04);
+}
+.primaryAction:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.primaryAction svg { width: 18px; height: 18px; }
+
+.quickActions {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.overlay .overlayAction {
+  width: 32px;
+  height: 32px;
+  background: rgb(0 0 0 / 72%);
+  border-color: rgb(255 255 255 / 22%);
+  color: rgb(255 255 255 / 92%);
+}
+.overlay .overlayAction:hover:not(:disabled), .overlay .overlayAction:focus-visible {
+  background: rgb(0 0 0 / 88%);
+  border-color: rgb(255 255 255 / 60%);
+}
+.overlay .overlayAction[aria-pressed="true"] { color: var(--amber); }
+
+.inlineActions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.inlinePrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--control-radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+}
+.inlinePrimary:hover:not(:disabled), .inlinePrimary:focus-visible {
+  background: var(--surface-3);
+  border-color: #3a4d68;
+  text-decoration: none;
+}
+.inlinePrimary:disabled { opacity: 0.45; cursor: not-allowed; }
+.inlinePrimary svg { width: 15px; height: 15px; }
+.tileAction .inlineAction { width: 28px; height: 28px; color: var(--muted); }
+.tileAction .inlineAction:hover:not(:disabled), .tileAction .inlineAction:focus-visible {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.tileAction .inlineAction[aria-pressed="true"] { color: var(--amber); }
+
+@media (hover: none), (pointer: coarse) {
+  .overlay { opacity: 1; background: transparent; }
+  .overlay > * { pointer-events: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .primaryAction { transition: none; }
+  .primaryAction:hover, .primaryAction:focus-visible { transform: none; }
+}
 
 @media (max-width: 520px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
