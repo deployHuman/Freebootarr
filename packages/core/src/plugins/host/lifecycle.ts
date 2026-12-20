@@ -8,6 +8,7 @@ import { PluginChannel } from "./channel.js";
 import { PluginHostError } from "./errors.js";
 import { notReadyError } from "./requests.js";
 import type { HostStatusBoard } from "./status-board.js";
+import { PLUGIN_HOST_STATE } from "./types.js";
 import type {
   HostTimers,
   PluginChildProcess,
@@ -129,8 +130,8 @@ export class PluginLifecycle {
     this.clearRestart(id);
 
     if (plugin === undefined) {
-      if (this.board.status(id).state === "crashed") {
-        this.board.setStatus(id, { state: "stopped", code: null, reason: null });
+      if (this.board.status(id).state === PLUGIN_HOST_STATE.crashed) {
+        this.board.setStatus(id, { state: PLUGIN_HOST_STATE.stopped, code: null, reason: null });
       }
       return this.board.status(id);
     }
@@ -149,7 +150,7 @@ export class PluginLifecycle {
       plugin.channel.kill("SIGKILL");
       if (this.live.get(id) === plugin) this.live.delete(id);
       plugin.channel.rejectPending("stopped", "the plugin was stopped");
-      this.board.setStatus(id, { state: "stopped", code: null, reason: null });
+      this.board.setStatus(id, { state: PLUGIN_HOST_STATE.stopped, code: null, reason: null });
       this.board.audit(EVENT_TYPE.pluginStopped, id, null, null);
     }
 
@@ -203,14 +204,19 @@ export class PluginLifecycle {
     };
 
     this.live.set(id, plugin);
-    this.board.setStatus(id, { state: "starting", code: null, reason: null, registrations: [] });
+    this.board.setStatus(id, {
+      state: PLUGIN_HOST_STATE.starting,
+      code: null,
+      reason: null,
+      registrations: [],
+    });
 
     channel.attach({
       isHalted: () => plugin.exited || plugin.stopped || plugin.failure !== null,
       onRegistered: (registrations) => {
         this.clearReadyTimer(plugin);
         this.board.setStatus(plugin.id, {
-          state: "ready",
+          state: PLUGIN_HOST_STATE.ready,
           code: null,
           reason: null,
           registrations,
@@ -290,7 +296,7 @@ export class PluginLifecycle {
     }
 
     this.lastCrash.set(plugin.id, now);
-    this.board.setStatus(plugin.id, { state: "crashed", code: "exit", reason });
+    this.board.setStatus(plugin.id, { state: PLUGIN_HOST_STATE.crashed, code: "exit", reason });
     this.board.audit(EVENT_TYPE.pluginCrashed, plugin.id, "exit", reason);
     this.scheduleRestart(plugin.id);
   }
@@ -330,7 +336,7 @@ export class PluginLifecycle {
 
     this.clearReadyTimer(plugin);
     plugin.channel.rejectPending("exited", `the plugin did not start: ${reason}`);
-    this.board.setStatus(plugin.id, { state: "refused", code, reason });
+    this.board.setStatus(plugin.id, { state: PLUGIN_HOST_STATE.refused, code, reason });
     this.live.delete(plugin.id);
 
     const settle = plugin.settle;
@@ -358,7 +364,7 @@ export class PluginLifecycle {
 
   private disable(id: string, code: PluginFailureCode, reason: string): void {
     this.clearRestart(id);
-    this.board.setStatus(id, { state: "disabled", code, reason });
+    this.board.setStatus(id, { state: PLUGIN_HOST_STATE.disabled, code, reason });
 
     try {
       this.state.deactivate(id, this.actor);
@@ -370,7 +376,7 @@ export class PluginLifecycle {
   }
 
   private refuse(id: string, code: PluginFailureCode, reason: string): never {
-    this.board.setStatus(id, { state: "refused", code, reason });
+    this.board.setStatus(id, { state: PLUGIN_HOST_STATE.refused, code, reason });
     this.board.audit(EVENT_TYPE.pluginStartRefused, id, code, reason);
     throw new PluginHostError(id, code, reason);
   }

@@ -11,6 +11,7 @@
 import { CONFIG } from "../config/index.js";
 import { mapDiscoverGenres, mapDiscoverPage } from "./map.js";
 import {
+  DISCOVER_CARD_STATE,
   discoverAliasKey,
   type DiscoverBrowseResult,
   type DiscoverCard,
@@ -207,15 +208,15 @@ export function discoverStateOf(
   );
   if (alias !== undefined) keys.add(alias);
   for (const key of keys) {
-    if (snapshot.ownedCatalogKeys.has(key)) return "owned";
+    if (snapshot.ownedCatalogKeys.has(key)) return DISCOVER_CARD_STATE.owned;
   }
   for (const key of keys) {
-    if (snapshot.dismissedCatalogKeys.has(key)) return "dismissed";
+    if (snapshot.dismissedCatalogKeys.has(key)) return DISCOVER_CARD_STATE.dismissed;
   }
   for (const key of keys) {
-    if (snapshot.wantedCatalogKeys.has(key)) return "wanted";
+    if (snapshot.wantedCatalogKeys.has(key)) return DISCOVER_CARD_STATE.wanted;
   }
-  return "new";
+  return DISCOVER_CARD_STATE.new;
 }
 
 function visibleCards(
@@ -230,7 +231,7 @@ function visibleCards(
     if (seen.has(card.catalogKey)) continue;
     seen.add(card.catalogKey);
     const cardState = discoverStateOf(card, state);
-    if (cardState === "owned" || cardState === "dismissed") continue;
+    if (cardState === DISCOVER_CARD_STATE.owned || cardState === DISCOVER_CARD_STATE.dismissed) continue;
     if (genre !== null && !card.genreIds.includes(genre)) continue;
     out.push({ ...card, state: cardState });
     if (out.length >= limit) break;

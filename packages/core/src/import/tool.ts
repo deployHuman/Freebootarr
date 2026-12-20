@@ -26,6 +26,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { BYTES_PER_MB, CONFIG } from "../config/index.js";
+import { messageOf } from "../errors.js";
 import { loggerFor } from "../logs/root.js";
 import { displaySafe } from "../text/names.js";
 import { normalizeEntryName } from "./entry-name.js";
@@ -492,7 +493,7 @@ async function verifyExtraction(listing: ToolListing, destination: string): Prom
       refusal: {
         path: listing.archivePath,
         code: "archive-damaged",
-        message: `the unpacked files could not be read back: ${firstLine(String(error)) ?? "unknown error"}`,
+        message: `the unpacked files could not be read back: ${firstLine(messageOf(error)) ?? "unknown error"}`,
       },
     };
   }
@@ -590,7 +591,7 @@ function toolUnavailable(tool: string, archivePath: string, error: unknown): Imp
   return {
     path: archivePath,
     code: "archive-unsupported",
-    message: `"${archivePath}" needs ${tool}, which could not be run: ${firstLine(String(error)) ?? "unknown error"}`,
+    message: `"${archivePath}" needs ${tool}, which could not be run: ${firstLine(messageOf(error)) ?? "unknown error"}`,
   };
 }
 

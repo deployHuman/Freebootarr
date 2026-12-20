@@ -17,10 +17,18 @@
  * where a hold is the only complete copy survives.
  */
 
-export { RECOVERY_KINDS, RecoveryError } from "./types.js";
+export {
+  RECOVERY_ACTION,
+  RECOVERY_ACTION_OUTCOME,
+  RECOVERY_KINDS,
+  RECOVERY_RESTORE_OUTCOME,
+  RecoveryError,
+} from "./types.js";
 export type {
   RecoveryAction,
   RecoveryChange,
+  RecoveryActionOutcome,
+  RecoveryActionType,
   RecoveryItem,
   RecoveryKind,
   RecoveryListOptions,
@@ -30,6 +38,7 @@ export type {
   RecoveryPruneRequest,
   RecoveryPruneResponse,
   RecoveryRestoreRequest,
+  RecoveryRestoreOutcome,
   RecoveryRestoreResponse,
 } from "./types.js";
 export { recoveryRetentionDays } from "./shared.js";

@@ -13,6 +13,7 @@ export * from "./wire/events.js";
 export * from "./wire/system.js";
 export * from "./wire/settings.js";
 export * from "./wire/library.js";
+export * from "./wire/library-scan.js";
 export * from "./wire/recovery.js";
 export * from "./wire/plugins.js";
 export * from "./wire/setup.js";

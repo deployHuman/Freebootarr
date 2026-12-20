@@ -33,6 +33,11 @@ export function messageOf(error: unknown, fallback = "unknown error"): string {
   }
 }
 
+/** The Error itself, or a safe Error carrying a printable message for a non-Error. */
+export function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(messageOf(error));
+}
+
 /** The form a diagnostic line uses: `TypeError: x is not a function`. */
 export function describeError(error: unknown): string {
   if (error instanceof Error) return `${error.name}: ${error.message}`;

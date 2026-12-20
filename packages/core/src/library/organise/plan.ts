@@ -12,6 +12,7 @@ import type { LibraryScan, LibraryScanItem } from "../scan-types.js";
 import { renderTemplate, templateFor } from "../template.js";
 import { uniqueHoldPath } from "./fs.js";
 import { refusal } from "./shared.js";
+import { ORGANISE_STEP_OUTCOME } from "./types.js";
 import type { OrganiseRefusal, OrganiseRequest, OrganiseStep } from "./types.js";
 
 export interface PlannedItem {
@@ -121,7 +122,7 @@ export function stepsFor(planned: PlannedItem): OrganiseStep[] {
       to: planned.hold,
       template: planned.template,
       reason: "the target already exists; it will be held, not overwritten",
-      outcome: "planned",
+      outcome: ORGANISE_STEP_OUTCOME.planned,
       mechanism: null,
     });
   }
@@ -132,7 +133,8 @@ export function stepsFor(planned: PlannedItem): OrganiseStep[] {
     to: planned.target,
     template: planned.template,
     reason: planned.skip ?? "move to the template path",
-    outcome: planned.skip === null ? "planned" : "skipped",
+    outcome:
+      planned.skip === null ? ORGANISE_STEP_OUTCOME.planned : ORGANISE_STEP_OUTCOME.skipped,
     mechanism: null,
   });
   return steps;

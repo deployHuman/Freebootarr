@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import {
   CONFIG,
   LIBRARY_METADATA_REFRESHED_EVENT,
+  METADATA_REFRESH_RUN_STATE,
   MetadataWriteError,
   appendEvent,
   effectiveSettings,
@@ -392,7 +393,7 @@ export async function handleLibraryCatalogMetadata(
             : metadataRefreshFailure(error);
         deps.recordRefreshRun({
           id: runId,
-          state: "failed",
+          state: METADATA_REFRESH_RUN_STATE.failed,
           startedAt,
           finishedAt: deps.now(),
           scope,
@@ -423,7 +424,9 @@ export async function handleLibraryCatalogMetadata(
       const counts = refreshCountsOf(report);
       deps.recordRefreshRun({
         id: runId,
-        state: cancelled ? "cancelled" : "done",
+        state: cancelled
+          ? METADATA_REFRESH_RUN_STATE.cancelled
+          : METADATA_REFRESH_RUN_STATE.done,
         startedAt,
         finishedAt: deps.now(),
         scope,

@@ -16,6 +16,7 @@ import type { FileHandle } from "node:fs/promises";
 import path from "node:path";
 
 import { CONFIG } from "../../config/index.js";
+import { isMissing } from "../../errors.js";
 import { SAFE_READ_FLAGS } from "../../fs/lstat.js";
 import { mapBounded } from "../../concurrency.js";
 import type { MediaType } from "../../domain.js";
@@ -34,10 +35,6 @@ import {
 } from "./types.js";
 
 type ExistingMatch = "missing" | "same" | "different";
-
-function isMissingError(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
-}
 
 async function existingMatch(file: string, bytes: Uint8Array): Promise<ExistingMatch> {
   let handle: FileHandle | undefined;
@@ -60,7 +57,7 @@ async function existingMatch(file: string, bytes: Uint8Array): Promise<ExistingM
     if (extra.bytesRead > 0) return "different";
     return existing.equals(bytes) ? "same" : "different";
   } catch (error) {
-    return handle === undefined && isMissingError(error) ? "missing" : "different";
+    return handle === undefined && isMissing(error) ? "missing" : "different";
   } finally {
     await handle?.close().catch(() => undefined);
   }

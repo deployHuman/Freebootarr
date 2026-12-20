@@ -51,6 +51,7 @@ import {
   qualityProfileIdFor,
   toMovie,
   toSeries,
+  unicodeSlug,
   type CompatMediaOptions,
 } from "@freebootarr/core";
 
@@ -325,10 +326,7 @@ export function toMovieResource(
 }
 
 function slugOfTitle(title: string, id: number): string {
-  const slug = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const slug = unicodeSlug(title);
   return slug.length === 0 ? `title-${id}` : `${slug}-${id}`;
 }
 

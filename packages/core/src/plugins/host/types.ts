@@ -6,7 +6,15 @@ import type { PluginLogLevel } from "../context.js";
 import type { PluginStateEntry } from "../state.js";
 import type { PolicyDescriptor } from "../wire.js";
 
-export type PluginHostState = "stopped" | "starting" | "ready" | "crashed" | "refused" | "disabled";
+export const PLUGIN_HOST_STATE = {
+  stopped: "stopped",
+  starting: "starting",
+  ready: "ready",
+  crashed: "crashed",
+  refused: "refused",
+  disabled: "disabled",
+} as const;
+export type PluginHostState = (typeof PLUGIN_HOST_STATE)[keyof typeof PLUGIN_HOST_STATE];
 
 export type PluginFailureCode =
   | "not-installed"

@@ -5,7 +5,7 @@
 
 import { PROVIDER_ID_MAX_LENGTH } from "../../registry/types.js";
 import { ARR_PROVIDER_FIELDS } from "../sources.js";
-import { stripTrailingSlash, trimmedText } from "../../text/index.js";
+import { asciiSlug, stripTrailingSlash, trimmedText } from "../../text/index.js";
 
 export function firstText(fields: Readonly<Record<string, unknown>>, names: readonly string[]): string {
   for (const name of names) {
@@ -46,11 +46,7 @@ export function urlEquivalent(left: string, right: string): boolean {
 }
 
 export function slug(value: string, fallback: string): string {
-  const cleaned = value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/-{2,}/g, "-")
+  const cleaned = asciiSlug(value)
     .slice(0, PROVIDER_ID_MAX_LENGTH)
     .replace(/-+$/, "");
   return cleaned.length > 0 ? cleaned : fallback;

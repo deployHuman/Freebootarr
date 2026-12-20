@@ -24,6 +24,7 @@ import {
   selectLibraryFilePaths,
   selectSubjectMetadataByKey,
   selectSubjectPolicies,
+  TMDB_PROVIDER_ID,
   TV_EPISODE_DOMAIN_ID,
   tvNameFacts,
   wantedId,
@@ -44,6 +45,12 @@ import {
   type LibraryMetadataComposition,
 } from "../library-metadata.js";
 import { defaultWantedStore } from "../wanted.js";
+import {
+  SERIES_TRACKING_ITEM_ACTION,
+  SERIES_TRACKING_POLICY_ACTION,
+  type SeriesTrackingItemAction,
+  type SeriesTrackingPolicyAction,
+} from "./series-tracking-vocabulary.js";
 
 export interface SeriesTrackingHandlerOptions {
   readonly composition?: Pick<LibraryMetadataComposition, "refreshSeries"> &
@@ -68,7 +75,7 @@ export interface SeriesTrackingSeasonSummary {
   readonly reason: "forward" | "missing-season";
   readonly subjectId: string;
   readonly subjectName: string;
-  readonly action: "created" | "exists" | "refused";
+  readonly action: SeriesTrackingItemAction;
   readonly message: string | null;
 }
 
@@ -77,7 +84,7 @@ export interface SeriesTrackingEpisodeSummary {
   readonly episode: number;
   readonly subjectId: string;
   readonly subjectName: string;
-  readonly action: "created" | "exists" | "refused";
+  readonly action: SeriesTrackingItemAction;
   readonly message: string | null;
 }
 
@@ -87,7 +94,7 @@ export interface SeriesTrackingPolicySummary {
   readonly tracking: TvTrackingMode;
   readonly latestCoveredSeason: number | null;
   readonly latestAiredSeason: number | null;
-  readonly action: "synced" | "up-to-date" | "skipped" | "error";
+  readonly action: SeriesTrackingPolicyAction;
   readonly reason: string | null;
   readonly seasons: readonly SeriesTrackingSeasonSummary[];
   readonly episodes: readonly SeriesTrackingEpisodeSummary[];
@@ -252,7 +259,7 @@ function wantedPresenceBySeries(
 
 function tmdbProviderId(metadata: SubjectMetadataRecord | null, subjectId: string): string | null {
   if (
-    metadata?.provider === "tmdb" &&
+    metadata?.provider === TMDB_PROVIDER_ID &&
     metadata.providerId !== null &&
     metadata.providerId.trim() !== ""
   ) {
@@ -318,7 +325,7 @@ export function createSeriesTrackingHandler(
         return emptyPolicySummary(
           policy,
           metadata?.name.trim() || policy.subjectId,
-          "skipped",
+          SERIES_TRACKING_POLICY_ACTION.skipped,
           "acquisition-disabled",
         );
       });
@@ -362,7 +369,12 @@ export function createSeriesTrackingHandler(
       if (seasons.length === 0) {
         summary.skipped += 1;
         policies.push(
-          emptyPolicySummary(policy, seriesName, "skipped", "no-provider-seasons"),
+          emptyPolicySummary(
+            policy,
+            seriesName,
+            SERIES_TRACKING_POLICY_ACTION.skipped,
+            "no-provider-seasons",
+          ),
         );
         continue;
       }
@@ -423,7 +435,12 @@ export function createSeriesTrackingHandler(
       } catch (error) {
         summary.errors += 1;
         policies.push(
-          emptyPolicySummary(policy, seriesName, "error", messageOf(error)),
+          emptyPolicySummary(
+            policy,
+            seriesName,
+            SERIES_TRACKING_POLICY_ACTION.error,
+            messageOf(error),
+          ),
         );
       }
     }
@@ -433,9 +450,13 @@ export function createSeriesTrackingHandler(
     const refused = new Map(result.refused.map((entry) => [entry.id, entry.message]));
 
     for (const { policy, plan } of pending) {
-      const actionOf = (subjectId: string): "created" | "exists" | "refused" => {
+      const actionOf = (subjectId: string): SeriesTrackingItemAction => {
         const id = wantedId(TV_EPISODE_DOMAIN_ID, subjectId);
-        return createdIds.has(id) ? "created" : refused.has(id) ? "refused" : "exists";
+        return createdIds.has(id)
+          ? SERIES_TRACKING_ITEM_ACTION.created
+          : refused.has(id)
+            ? SERIES_TRACKING_ITEM_ACTION.refused
+            : SERIES_TRACKING_ITEM_ACTION.exists;
       };
       const messageOfSubject = (subjectId: string): string | null =>
         refused.get(wantedId(TV_EPISODE_DOMAIN_ID, subjectId)) ?? null;
@@ -456,21 +477,27 @@ export function createSeriesTrackingHandler(
         message: messageOfSubject(episode.subjectId),
       }));
       const all = [...seasonSummaries, ...episodeSummaries];
-      const created = all.filter((entry) => entry.action === "created").length;
-      const refusedCount = all.filter((entry) => entry.action === "refused").length;
-      const existing = all.filter((entry) => entry.action === "exists").length;
+      const created = all.filter(
+        (entry) => entry.action === SERIES_TRACKING_ITEM_ACTION.created,
+      ).length;
+      const refusedCount = all.filter(
+        (entry) => entry.action === SERIES_TRACKING_ITEM_ACTION.refused,
+      ).length;
+      const existing = all.filter(
+        (entry) => entry.action === SERIES_TRACKING_ITEM_ACTION.exists,
+      ).length;
       summary.created += created;
       summary.refused += refusedCount;
       summary.existing += existing;
       const metadata = readMetadata(policy.catalogKey);
       const action: SeriesTrackingPolicySummary["action"] =
         all.length === 0
-          ? "up-to-date"
+          ? SERIES_TRACKING_POLICY_ACTION["up-to-date"]
           : created > 0
-            ? "synced"
+            ? SERIES_TRACKING_POLICY_ACTION.synced
             : refusedCount > 0
-              ? "skipped"
-              : "up-to-date";
+              ? SERIES_TRACKING_POLICY_ACTION.skipped
+              : SERIES_TRACKING_POLICY_ACTION["up-to-date"];
       policies.push({
         catalogKey: policy.catalogKey,
         seriesName: metadata?.name.trim() || policy.subjectId,
@@ -478,7 +505,7 @@ export function createSeriesTrackingHandler(
         latestCoveredSeason: plan.latestCoveredSeason,
         latestAiredSeason: plan.latestAiredSeason,
         action,
-        reason: action === "skipped" ? "wanted-cap" : null,
+        reason: action === SERIES_TRACKING_POLICY_ACTION.skipped ? "wanted-cap" : null,
         seasons: seasonSummaries,
         episodes: episodeSummaries,
       });

@@ -2,7 +2,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   CONFIG,
   EVENT_TYPE,
+  METADATA_CANDIDATE_STATE,
   PersistConflictError,
+  TMDB_PROVIDER_ID,
   appendEvent,
   artworkRefOf,
   catalogIdentityOf,
@@ -26,12 +28,19 @@ import {
   reviewState,
 } from "./library-catalog-request.js";
 
+const LIBRARY_REVIEW_ROUTE_ACTION = {
+  accept: "accept",
+  reject: "reject",
+  never: "never",
+  search: "search",
+} as const;
+
 function candidatePosterRef(
   candidate: MetadataCandidateRecord,
 ): ReturnType<typeof artworkRefOf> | null {
   const posterPath = candidate.posterPath;
   if (
-    candidate.provider !== "tmdb" ||
+    candidate.provider !== TMDB_PROVIDER_ID ||
     posterPath === null ||
     !posterPath.startsWith("/") ||
     posterPath.includes("..") ||
@@ -39,7 +48,7 @@ function candidatePosterRef(
   ) {
     return null;
   }
-  return artworkRefOf({ provider: "tmdb", path: posterPath, size: "w342" });
+  return artworkRefOf({ provider: TMDB_PROVIDER_ID, path: posterPath, size: "w342" });
 }
 
 export async function handleLibraryCatalogReview(
@@ -72,7 +81,7 @@ export async function handleLibraryCatalogReview(
     const action = reviewAction[2];
     const body = await readJson(request);
     const raw = bodyRecordOrEmpty(body);
-    if (action === "search") {
+    if (action === LIBRARY_REVIEW_ROUTE_ACTION.search) {
       const candidate = deps.candidate(id);
       if (candidate === null) throw new HttpError(404, "metadata candidate not found");
       if (candidate.mediaType === "music") {
@@ -145,8 +154,12 @@ export async function handleLibraryCatalogReview(
       });
       return true;
     }
-    const state: Exclude<MetadataCandidateState, "pending"> =
-      action === "accept" ? "accepted" : action === "reject" ? "rejected" : "never";
+    const state: Exclude<MetadataCandidateState, typeof METADATA_CANDIDATE_STATE.pending> =
+      action === LIBRARY_REVIEW_ROUTE_ACTION.accept
+        ? METADATA_CANDIDATE_STATE.accepted
+        : action === LIBRARY_REVIEW_ROUTE_ACTION.reject
+          ? METADATA_CANDIDATE_STATE.rejected
+          : METADATA_CANDIDATE_STATE.never;
     const reason = reasonFrom(body);
     const dryRun = raw.dryRun === true;
     const at = deps.now();
@@ -159,7 +172,7 @@ export async function handleLibraryCatalogReview(
     const candidate = deps.candidate(id);
     if (candidate === null) throw new HttpError(404, "metadata candidate not found");
     let decided: MetadataCandidateRecord | null;
-    if (state === "accepted") {
+    if (state === METADATA_CANDIDATE_STATE.accepted) {
       // Accepting a candidate is what makes it a fact. Local fields stay local;
       // an online/review/missing row takes the provider's title and year, and
       // fills a missing overview or poster from the candidate's search answer.

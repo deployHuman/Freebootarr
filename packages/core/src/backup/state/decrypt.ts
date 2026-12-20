@@ -3,6 +3,7 @@
 import { createDecipheriv } from "node:crypto";
 import { Transform } from "node:stream";
 import { BACKUP_TAG_BYTES, BackupCryptoError } from "../crypto.js";
+import { toError } from "../../errors.js";
 import { BackupStateError } from "./types.js";
 
 export function toBuffer(value: unknown): Buffer {
@@ -31,7 +32,7 @@ export function makeDecryptTransform(key: Buffer, iv: Buffer, aad: Buffer): Tran
         if (output.length > 0) this.push(output);
         callback();
       } catch (error) {
-        callback(error instanceof Error ? error : new Error(String(error)));
+        callback(toError(error));
       }
     },
     flush(callback) {

@@ -34,7 +34,7 @@ import {
 import { identityMatches } from "./file-identity.js";
 import { rootFor } from "./roots.js";
 import { getLibraryScan, scanItemsById } from "./scan.js";
-import type { LibraryScanItem } from "./scan-types.js";
+import { SCAN_STATE, type LibraryScanItem } from "./scan-types.js";
 import { readEmbeddedTags, tagReaderSupports } from "./tags.js";
 import { TagWriteError, writeTags, type TagWriteChanges } from "./tag-write.js";
 import { messageOf } from "../errors.js";
@@ -569,7 +569,7 @@ export async function writeCanonicalMusicTags(
 export async function repairLibraryTags(request: TagRepairRequest): Promise<TagRepairResult> {
   const scan = getLibraryScan(request.scanId);
   if (scan === null) throw new TagRepairError("scan-not-found", `no scan ${request.scanId}`);
-  if (scan.state === "running") {
+  if (scan.state === SCAN_STATE.running) {
     throw new TagRepairError("scan-running", "a scan must finish before its items can be repaired");
   }
   const rawItems: unknown = request.items;

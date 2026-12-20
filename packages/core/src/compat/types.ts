@@ -209,6 +209,15 @@ export interface EpisodeResource {
   readonly sceneAbsoluteEpisodeNumber: number | null;
 }
 
+/** The v3 tracked-download states this surface can report. */
+export type CompatQueueState = "downloading" | "downloaded" | "failed" | "imported";
+export const COMPAT_QUEUE_STATE = {
+  downloading: "downloading",
+  downloaded: "downloaded",
+  failed: "failed",
+  imported: "imported",
+} as const satisfies Readonly<Record<CompatQueueState, CompatQueueState>>;
+
 /**
  * One record of `GET /api/v3/queue`.
  *

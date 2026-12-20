@@ -37,6 +37,10 @@ import {
 import { callProvider } from "./provider-http.js";
 import { metadataProviderSource, type UnavailableProvider } from "./metadata-deps.js";
 
+const METADATA_LOOKUP_ROUTE_ACTION = {
+  search: "search",
+} as const;
+
 export interface MetadataDeps {
   /** Configured providers by id. */
   readonly providers?: ReadonlyMap<string, MetadataProvider>;
@@ -190,7 +194,7 @@ export async function handleMetadata(
   const [, providerId, action] = match;
   const provider = providerOrFail(deps, providerId ?? "");
 
-  if (action === "search") {
+  if (action === METADATA_LOOKUP_ROUTE_ACTION.search) {
     const kind = parseKind(requireText(queryValue(url, "kind"), "kind"));
     // The provider indexes an entity by title and, separately, by artist. One
     // `term` was tempting and wrong: "Björk Homogenic" as a title finds nothing,

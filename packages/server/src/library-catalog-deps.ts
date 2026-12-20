@@ -7,6 +7,8 @@ import type {
   LibraryBackfillOptions,
   LibraryBackfillReport,
   LibraryEntry,
+  METADATA_CANDIDATE_STATE,
+  METADATA_REFRESH_RUN_STATE,
   MetadataCandidatePage,
   MetadataCandidateQuery,
   MetadataCandidateRecord,
@@ -23,6 +25,9 @@ import type {
   SubjectMetadataRecord,
   SubjectPolicyRecord,
 } from "@freebootarr/core";
+
+type MetadataRefreshRunState =
+  (typeof METADATA_REFRESH_RUN_STATE)[keyof typeof METADATA_REFRESH_RUN_STATE];
 
 export interface LibraryCatalogDeps {
   /** The wanted store's change signal; the store owns its file path. */
@@ -49,7 +54,7 @@ export interface LibraryCatalogDeps {
     };
     readonly decision: {
       readonly id: number;
-      readonly state: Exclude<MetadataCandidateState, "pending">;
+      readonly state: Exclude<MetadataCandidateState, typeof METADATA_CANDIDATE_STATE.pending>;
       readonly actor: string;
       readonly reason: string | null;
       readonly at: string;
@@ -62,7 +67,7 @@ export interface LibraryCatalogDeps {
   candidate(id: number): MetadataCandidateRecord | null;
   decideCandidate(input: {
     readonly id: number;
-    readonly state: Exclude<MetadataCandidateState, "pending">;
+    readonly state: Exclude<MetadataCandidateState, typeof METADATA_CANDIDATE_STATE.pending>;
     readonly actor: string;
     readonly reason: string | null;
     readonly at: string;
@@ -86,7 +91,7 @@ export interface LibraryCatalogDeps {
   ): EpisodeInventoryPage & { readonly items: readonly (EpisodeInventoryPage["items"][number] & { readonly monitored: boolean })[] };
   recordRefreshRun(input: {
     readonly id: string;
-    readonly state: "done" | "failed" | "cancelled";
+    readonly state: MetadataRefreshRunState;
     readonly startedAt: string;
     readonly finishedAt: string;
     readonly scope: Readonly<Record<string, unknown>>;

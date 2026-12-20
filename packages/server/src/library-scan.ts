@@ -17,6 +17,7 @@ import {
   ACOUSTID_KEY_ENV,
   CONFIG,
   LibraryScanBusyError,
+  SCAN_STATE,
   LibraryScanRequestError,
   cancelLibraryScan,
   createFingerprintProvider,
@@ -331,7 +332,7 @@ export async function handleLibraryScan(
     const id = scanIdParam(importMatch[1]);
     const scan = deps.get(id);
     if (scan === null) throw new HttpError(404, "scan not found");
-    if (scan.state === "running") {
+    if (scan.state === SCAN_STATE.running) {
       throw new HttpError(409, "the scan is still running; import after it finishes");
     }
     if (deps.importScan === undefined) {

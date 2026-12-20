@@ -4,6 +4,7 @@ import { isActiveWantedState } from "../../library/catalog.js";
 import { requireText } from "../../validators.js";
 import { wantedCapRefusal, type WantedLimits } from "../limits.js";
 import {
+  WANTED_BULK_ACTION,
   WANTED_EVENT,
   canTransition,
   isWantedState,
@@ -162,7 +163,7 @@ export class WantedBulk {
 
     const report: WantedBulkReport = {
       dryRun,
-      action: "state",
+      action: WANTED_BULK_ACTION.state,
       state,
       matched: resolved.matchedIds.length,
       changed: changes.length,
@@ -206,7 +207,7 @@ export class WantedBulk {
     const removed = [...resolved.items];
     const report: WantedBulkReport = {
       dryRun,
-      action: "delete",
+      action: WANTED_BULK_ACTION.delete,
       state: null,
       matched: resolved.matchedIds.length,
       changed: removed.length,

@@ -17,12 +17,13 @@ import {
   type ArrKindDescriptor,
   type ArrNamedSite,
 } from "../sources.js";
-import type {
-  ArrIndexer,
-  ArrIndexerPlanItem,
-  ArrNeed,
-  ArrSkipped,
-  ArrSnapshot,
+import {
+  ARR_PROVIDER_ACTION,
+  type ArrIndexer,
+  type ArrIndexerPlanItem,
+  type ArrNeed,
+  type ArrSkipped,
+  type ArrSnapshot,
 } from "../types.js";
 import type { ArrPlanContext } from "./context.js";
 import {
@@ -84,7 +85,7 @@ export function planIndexers(
             takenIds,
           );
           indexers.push(direct);
-          if (direct.action !== "already") {
+          if (direct.action !== ARR_PROVIDER_ACTION.already) {
             needs.push(...needsFor(direct.needs, target.secrets, direct.key, direct.name));
           }
           continue;
@@ -174,12 +175,12 @@ export function planIndexers(
       protocol: indexer.protocol === "unknown" ? mapped.protocol : indexer.protocol,
       privacy: indexer.privacy,
       baseUrl,
-      needs: action === "already" ? [] : secretNeeds,
+      needs: action === ARR_PROVIDER_ACTION.already ? [] : secretNeeds,
       viaProwlarr: false,
       action,
       reason: null,
     });
-    if (secretNeeds.length > 0 && action !== "already") {
+    if (secretNeeds.length > 0 && action !== ARR_PROVIDER_ACTION.already) {
       needs.push(...needsFor(secretNeeds, target.secrets, itemKey, indexer.name));
     }
   }
@@ -224,7 +225,7 @@ function directDefinitionIndexer(
     protocol: definition.protocol,
     privacy: definition.privacy,
     baseUrl: definition.baseUrl,
-    needs: action === "already" ? [] : required,
+    needs: action === ARR_PROVIDER_ACTION.already ? [] : required,
     viaProwlarr: false,
     action,
     reason: null,
@@ -263,7 +264,7 @@ function directNamedIndexer(
     settings: {},
     needs: [],
     viaProwlarr: false,
-    action: existing === null ? "create" : "already",
+    action: existing === null ? ARR_PROVIDER_ACTION.create : ARR_PROVIDER_ACTION.already,
     reason: null,
   };
 }
@@ -300,7 +301,7 @@ function proxyIndexer(
     baseUrl,
     needs: [],
     viaProwlarr: true,
-    action: existing === null ? "create" : "already",
+    action: existing === null ? ARR_PROVIDER_ACTION.create : ARR_PROVIDER_ACTION.already,
     reason: null,
   };
 }

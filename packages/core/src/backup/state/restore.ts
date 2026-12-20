@@ -8,7 +8,7 @@ import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 import { BYTES_PER_MB, CONFIG } from "../../config/index.js";
 import { inspectDatabaseSnapshot } from "../../db.js";
-import { messageOf } from "../../errors.js";
+import { messageOf, toError } from "../../errors.js";
 import { isRecord } from "../../json.js";
 import { LATEST_VERSION, verifyMigrationHistory } from "../../migrations.js";
 import { stateDir } from "../../paths.js";
@@ -97,13 +97,13 @@ export async function restoreStateArchive(
     write(chunk: Buffer, _encoding, callback) {
       extractor.consume(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)).then(
         () => callback(),
-        (error: unknown) => callback(error instanceof Error ? error : new Error(String(error))),
+        (error: unknown) => callback(toError(error)),
       );
     },
     final(callback) {
       extractor.finish().then(
         () => callback(),
-        (error: unknown) => callback(error instanceof Error ? error : new Error(String(error))),
+        (error: unknown) => callback(toError(error)),
       );
     },
   });

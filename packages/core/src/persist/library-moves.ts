@@ -8,6 +8,15 @@
 
 import { db } from "../db.js";
 
+export type LibraryMoveOutcome = "moved" | "held" | "refused" | "failed" | "undone";
+export const LIBRARY_MOVE_OUTCOME = {
+  moved: "moved",
+  held: "held",
+  refused: "refused",
+  failed: "failed",
+  undone: "undone",
+} as const satisfies Readonly<Record<LibraryMoveOutcome, LibraryMoveOutcome>>;
+
 export interface MoveRow {
   id: number;
   run_id: string;
@@ -81,7 +90,7 @@ export function insertMove(row: MoveInsert): MoveRow {
 
 export function finishMove(input: {
   readonly id: number;
-  readonly outcome: "moved" | "held" | "refused" | "failed" | "undone";
+  readonly outcome: LibraryMoveOutcome;
   readonly mechanism: "link" | "copy" | null;
   readonly reason: string | null;
 }): MoveRow {

@@ -5,9 +5,7 @@
  * refusals, so an operator can see why a copy was kept as well as what left.
  */
 import { db } from "../db.js";
-
-export type RecoveryActionType = "restore" | "prune";
-export type RecoveryActionOutcome = "restored" | "pruned" | "refused" | "failed";
+import type { RecoveryActionOutcome, RecoveryActionType } from "../recovery/types.js";
 
 export interface RecoveryActionRow {
   id: number;

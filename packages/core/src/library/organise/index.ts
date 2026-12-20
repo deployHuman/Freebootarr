@@ -9,6 +9,7 @@
 
 export {
   ORGANISE_REFUSALS,
+  ORGANISE_STEP_OUTCOME,
   OrganiseRequestError,
   type OrganiseCounts,
   type OrganiseOptions,

@@ -46,6 +46,7 @@ export {
   PluginHostError,
   PluginRequestError,
 } from "./host/errors.js";
+export { PLUGIN_HOST_STATE } from "./host/types.js";
 
 export type {
   HostTimers,

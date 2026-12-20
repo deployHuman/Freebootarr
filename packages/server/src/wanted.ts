@@ -30,6 +30,7 @@ import {
   runDiscovery,
   runWantedAcquire,
   selectSubjectMetadataByKeys,
+  WANTED_BULK_ACTION,
   WANTED_QUALITY_BEST,
   WANTED_QUALITY_DEFAULT,
   MUSIC_RELEASE_DOMAIN_ID,
@@ -496,14 +497,14 @@ export async function handleWanted(
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = objectBody(await readJson(request));
     const action = requireText(body.action, "action");
-    if (action !== "state" && action !== "delete") {
+    if (action !== WANTED_BULK_ACTION.state && action !== WANTED_BULK_ACTION.delete) {
       throw new HttpError(400, 'action must be "state" or "delete"');
     }
     const dryRun = dryRunOf(body);
     const selection = bulkSelectionOf(body);
 
     try {
-      if (action === "delete") {
+      if (action === WANTED_BULK_ACTION.delete) {
         if (body.state !== undefined && body.state !== null) {
           throw new HttpError(400, "state cannot be used with delete");
         }

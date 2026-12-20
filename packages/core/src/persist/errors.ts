@@ -8,7 +8,14 @@
  * caller branch on `code` instead of parsing a message.
  */
 
+import { messageOf } from "../errors.js";
+
 export type PersistErrorCode = "not-found" | "invalid-transition" | "invalid-input" | "conflict";
+
+/** Whether a SQLite failure says the named table does not exist yet. */
+export function isMissingTable(error: unknown, table: string): boolean {
+  return messageOf(error).toLowerCase().includes(`no such table: ${table.toLowerCase()}`);
+}
 
 export class PersistError extends Error {
   readonly code: PersistErrorCode;

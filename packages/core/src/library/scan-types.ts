@@ -17,6 +17,12 @@ import type { MediaType } from "../domain.js";
 
 export const SCAN_STATES = ["running", "done", "failed", "cancelled"] as const;
 export type ScanState = (typeof SCAN_STATES)[number];
+export const SCAN_STATE = {
+  running: "running",
+  done: "done",
+  failed: "failed",
+  cancelled: "cancelled",
+} as const satisfies Readonly<Record<ScanState, ScanState>>;
 
 /**
  * The network scan's vocabulary, reused: two independent signals are

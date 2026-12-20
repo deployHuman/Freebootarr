@@ -2,43 +2,39 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ApiError, apiJson, errorText } from "../../lib/api";
+import { ApiError, apiJson } from "../../lib/api";
 import {
-  EVENT_CLASSES,
-  EVENT_INITIAL_LIMIT,
-  EVENT_QUERY,
-  MEDIA_OPTIONS,
-  OUTCOME_OPTIONS,
   ROUTE,
   eventDetailId,
   eventMatchesFilters,
   explainEvent,
   filterGroupsForClass,
-  type EventMatchFilters,
 } from "../../lib/events";
 import { useApi } from "../../lib/useApi";
-import type {
-  EventRecord,
-  NotificationsStatusResponse,
-  NotificationTestResponse,
-  FeaturesResponse,
-} from "../../lib/types";
+import type { EventRecord, FeaturesResponse } from "../../lib/types";
 import { pageSizes } from "../../lib/page-sizes";
 import { Shell } from "../../components/Shell";
 import { EventDetailsRow } from "../../components/events/EventDetailsRow";
 import { EventRow } from "../../components/events/EventRow";
+import {
+  DEFAULT_FILTERS,
+  EventFiltersCard,
+  activeFiltersOf,
+  eventsQueryOf,
+  hasActiveFilters,
+  readFilters,
+  type EventFilters,
+} from "../../components/events/EventFiltersCard";
+import { EventNotificationsCard } from "../../components/events/EventNotificationsCard";
 import {
   Badge,
   Button,
   Card,
   Empty,
   ErrorNote,
-  Field,
   Loading,
   PageIntro,
   Table,
-  formatDate,
-  formatRelative,
 } from "../../components/ui";
 
 const STREAM_PATH = "/api/events/stream";
@@ -94,41 +90,6 @@ function streamBadge(state: StreamState): { tone: string; label: string } {
   }
 }
 
-interface EventFilters extends EventMatchFilters {
-  readonly limit: number;
-}
-
-const DEFAULT_FILTERS: EventFilters = {
-  eventClass: "",
-  type: "",
-  mediaType: "",
-  outcome: "",
-  gate: "",
-  reasonCode: "",
-  subjectId: "",
-  runId: "",
-  releaseIdentity: "",
-  limit: EVENT_INITIAL_LIMIT,
-};
-
-function readFilters(): EventFilters {
-  const params = new URLSearchParams(window.location.search);
-  const requestedClass = params.get(EVENT_QUERY.eventClass) ?? "";
-  const rawLimit = Number(params.get(EVENT_QUERY.limit) ?? "");
-  return {
-    eventClass: EVENT_CLASSES.some((entry) => entry.id === requestedClass) ? requestedClass : "",
-    type: params.get(EVENT_QUERY.type) ?? "",
-    mediaType: params.get(EVENT_QUERY.mediaType) ?? "",
-    outcome: params.get(EVENT_QUERY.outcome) ?? "",
-    gate: params.get(EVENT_QUERY.gate) ?? "",
-    reasonCode: params.get(EVENT_QUERY.reasonCode) ?? "",
-    subjectId: params.get(EVENT_QUERY.subjectId) ?? "",
-    runId: params.get(EVENT_QUERY.runId) ?? "",
-    releaseIdentity: params.get(EVENT_QUERY.releaseIdentity) ?? "",
-    limit: Number.isInteger(rawLimit) && rawLimit > 0 ? rawLimit : EVENT_INITIAL_LIMIT,
-  };
-}
-
 export default function EventsPage() {
   const [filters, setFilters] = useState<EventFilters>(DEFAULT_FILTERS);
   const [locationReady, setLocationReady] = useState(false);
@@ -147,41 +108,10 @@ export default function EventsPage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  const activeFilters: EventMatchFilters = {
-    eventClass: filters.eventClass,
-    type: filters.type,
-    mediaType: filters.mediaType,
-    outcome: filters.outcome,
-    gate: filters.gate.trim(),
-    reasonCode: filters.reasonCode.trim(),
-    subjectId: filters.subjectId.trim(),
-    runId: filters.runId.trim(),
-    releaseIdentity: filters.releaseIdentity.trim(),
-  };
-  const hasFilters =
-    activeFilters.eventClass !== "" ||
-    activeFilters.type !== "" ||
-    activeFilters.mediaType !== "" ||
-    activeFilters.outcome !== "" ||
-    activeFilters.gate !== "" ||
-    activeFilters.reasonCode !== "" ||
-    activeFilters.subjectId !== "" ||
-    activeFilters.runId !== "" ||
-    activeFilters.releaseIdentity !== "" ||
-    filters.limit !== EVENT_INITIAL_LIMIT;
+  const activeFilters = activeFiltersOf(filters);
+  const hasFilters = hasActiveFilters(filters);
 
-  const params = new URLSearchParams({ [EVENT_QUERY.limit]: String(filters.limit) });
-  if (activeFilters.eventClass !== "") params.set(EVENT_QUERY.eventClass, activeFilters.eventClass);
-  if (activeFilters.type !== "") params.set(EVENT_QUERY.type, activeFilters.type);
-  if (activeFilters.mediaType !== "") params.set(EVENT_QUERY.mediaType, activeFilters.mediaType);
-  if (activeFilters.outcome !== "") params.set(EVENT_QUERY.outcome, activeFilters.outcome);
-  if (activeFilters.gate !== "") params.set(EVENT_QUERY.gate, activeFilters.gate);
-  if (activeFilters.reasonCode !== "") params.set(EVENT_QUERY.reasonCode, activeFilters.reasonCode);
-  if (activeFilters.subjectId !== "") params.set(EVENT_QUERY.subjectId, activeFilters.subjectId);
-  if (activeFilters.runId !== "") params.set(EVENT_QUERY.runId, activeFilters.runId);
-  if (activeFilters.releaseIdentity !== "") {
-    params.set(EVENT_QUERY.releaseIdentity, activeFilters.releaseIdentity);
-  }
+  const params = eventsQueryOf(filters);
 
   const features = useApi<FeaturesResponse>("/api/features");
   const limitOptions = pageSizes(features.data?.limits?.maxLimit);
@@ -198,36 +128,6 @@ export default function EventsPage() {
   const feed = useApi<{ events: EventRecord[] }>(
     locationReady ? `/api/events?${params.toString()}` : null,
   );
-  const notifications = useApi<NotificationsStatusResponse>("/api/notifications");
-  const [testing, setTesting] = useState(false);
-  const [testOutcome, setTestOutcome] = useState<string | null>(null);
-
-  /**
-   * The same route the CLI's `notifications test` calls. It sends one synthetic
-   * envelope, touches no cursor and records no event: a test that consumed a
-   * real event would hide one, and the outcome — accepted or refused — is the
-   * whole answer.
-   */
-  async function sendTestNotification(): Promise<void> {
-    setTesting(true);
-    setTestOutcome(null);
-    try {
-      const outcome = await apiJson<NotificationTestResponse>("/api/notifications/test", "POST", {});
-      setTestOutcome(
-        outcome.ok
-          ? "The webhook accepted the test message."
-          : `The webhook refused the test message: ${outcome.reason ?? "no reason reported"}`,
-      );
-    } catch (failure) {
-      setTestOutcome(errorText(failure));
-    } finally {
-      setTesting(false);
-      notifications.reload();
-    }
-  }
-
-  const notificationState = notifications.data?.notifications ?? null;
-
   useEffect(() => {
     if (!live) return;
     if (typeof EventSource === "undefined") {
@@ -385,7 +285,6 @@ export default function EventsPage() {
     setExpandedId(null);
   }
 
-  const typeGroups = filterGroupsForClass(filters.eventClass);
   const fetched = feed.data?.events ?? [];
   const byId = new Map<number, EventRecord>();
   for (const event of streamEvents) byId.set(event.id, event);
@@ -423,162 +322,16 @@ export default function EventsPage() {
         <Link href={ROUTE.logs}>Logs</Link>.
       </div>
 
-      <Card
-        title="Filters"
-        subtitle="Narrow the feed by class, type or decision detail"
-        actions={
-          hasFilters ? (
-            <Button small variant="ghost" onClick={clearFilters}>
-              Clear filters
-            </Button>
-          ) : undefined
-        }
-      >
-        <div className="toolbar">
-          <Field label="Class" hint="broad event family">
-            <select
-              className="select"
-              value={filters.eventClass}
-              onChange={(event) => chooseClass(event.target.value)}
-            >
-              <option value="">Any class</option>
-              {EVENT_CLASSES.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field
-            label="Event type"
-            hint={filters.eventClass === "" ? "grouped by class" : "within the chosen class"}
-          >
-            <select
-              className="select"
-              value={filters.type}
-              onChange={(event) => patchFilters({ type: event.target.value })}
-            >
-              <option value="">Any type</option>
-              {typeGroups.map((group) => (
-                <optgroup key={group.classId} label={group.label}>
-                  {group.types.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </Field>
-          <Field label="Media" hint="music, movie or tv">
-            <select
-              className="select"
-              value={filters.mediaType}
-              onChange={(event) => patchFilters({ mediaType: event.target.value })}
-            >
-              <option value="">Any media</option>
-              {MEDIA_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Limit" hint="how many events to show">
-            <select
-              className="select"
-              value={filters.limit}
-              onChange={(event) => patchFilters({ limit: Number(event.target.value) })}
-            >
-              {limitOptions.map((value) => (
-                <option key={value} value={value}>{value}</option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <div className="divider" />
-        <div className="toolbar">
-          <Field label="Decision outcome" hint="narrows to matching decision events">
-            <select
-              className="select"
-              value={filters.outcome}
-              onChange={(event) => patchFilters({ outcome: event.target.value })}
-            >
-              <option value="">Any outcome</option>
-              {OUTCOME_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Primary gate" hint="e.g. quality_unknown">
-            <input
-              className="input"
-              type="text"
-              placeholder="e.g. quality_unknown"
-              value={filters.gate}
-              onChange={(event) => patchFilters({ gate: event.target.value })}
-            />
-          </Field>
-          <Field label="Any reason" hint="e.g. language_not_allowed">
-            <input
-              className="input"
-              type="text"
-              placeholder="e.g. language_not_allowed"
-              value={filters.reasonCode}
-              onChange={(event) => patchFilters({ reasonCode: event.target.value })}
-            />
-          </Field>
-          <Field label="Item id" hint="exact subject id">
-            <input
-              className="input"
-              type="text"
-              placeholder="exact id"
-              value={filters.subjectId}
-              onChange={(event) => patchFilters({ subjectId: event.target.value })}
-            />
-          </Field>
-          <Field label="Release key" hint="info hash, or indexerId:guid">
-            <input
-              className="input"
-              type="text"
-              placeholder="info hash, or indexerId:guid"
-              value={filters.releaseIdentity}
-              onChange={(event) => patchFilters({ releaseIdentity: event.target.value })}
-            />
-          </Field>
-          <Field label="Run id" hint="one job or discovery run">
-            <input
-              className="input"
-              type="text"
-              placeholder="run id"
-              value={filters.runId}
-              onChange={(event) => patchFilters({ runId: event.target.value })}
-            />
-          </Field>
-        </div>
-        <div className="small muted" style={{ marginTop: 10 }}>
-          Outcome, gate, reason and release-key filters match decision events. Clear a filter to
-          widen the list.
-        </div>
-        <div className="divider" />
-        <details>
-          <summary className="small">What a topic name means</summary>
-          <div className="small faint" style={{ marginTop: 6, lineHeight: 1.7 }}>
-            Every event type is <span className="mono">area.action</span>: the part before
-            the dot names the area (<span className="mono">decision</span>,{" "}
-            <span className="mono">settings</span>, <span className="mono">job</span>) and the
-            part after names what happened. The Class filter groups those areas into the
-            kind of thing a person is looking for; open a row for the explanation and the
-            place that controls it.
-          </div>
-          <div className="small faint" style={{ marginTop: 6, lineHeight: 1.7 }}>
-            Live uses the same sign-in as the rest of the app. If it cannot connect,
-            Refresh still lists what has been recorded.
-          </div>
-        </details>
-      </Card>
+
+      <EventFiltersCard
+        filters={filters}
+        hasFilters={hasFilters}
+        limitOptions={limitOptions}
+        onChooseClass={chooseClass}
+        onPatch={patchFilters}
+        onClear={clearFilters}
+      />
+
 
       {feed.error !== null && <ErrorNote>{feed.error}</ErrorNote>}
       {streamNote !== null && <ErrorNote>{streamNote}</ErrorNote>}
@@ -640,99 +393,7 @@ export default function EventsPage() {
         )}
       </Card>
 
-      <Card
-        title="Notifications"
-        subtitle="Send new events to one webhook"
-        actions={
-          <Badge tone={notificationState?.configured === true ? "ready" : "planned"}>
-            {notificationState === null
-              ? notifications.loading
-                ? "loading"
-                : "unknown"
-              : notificationState.configured
-                ? "configured"
-                : "off"}
-          </Badge>
-        }
-      >
-        <details>
-          <summary className="small">Webhook status and test</summary>
-          {notifications.error !== null && <ErrorNote>{notifications.error}</ErrorNote>}
-          {notifications.loading && notificationState === null ? (
-            <Loading />
-          ) : notificationState === null ? (
-            <Empty title="The notification status could not be read">
-              Reload the page to try again; the event feed is unaffected.
-            </Empty>
-          ) : (
-            <Table label="Webhook status" style={{ marginTop: 8 }}>
-              <tbody>
-                <tr>
-                  <td className="small muted">Webhook</td>
-                  <td className="small">
-                    {notificationState.webhook.configured ? (
-                      <span className="mono">{notificationState.webhook.host ?? "configured"}</span>
-                    ) : (
-                      <>
-                        No webhook yet — add one under <Link href={ROUTE.settings}>Settings</Link>.
-                        Events wait until you do, then the backlog is delivered.
-                      </>
-                    )}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="small muted">Events chosen</td>
-                  <td className="small">
-                    {notificationState.events.length === 0
-                      ? "none chosen, so nothing is sent"
-                      : notificationState.events.join(", ")}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="small muted">Last delivered</td>
-                  <td className="small">
-                    {notificationState.cursor.updatedAt === null
-                      ? "never"
-                      : `event #${notificationState.cursor.lastEventId}, ${formatRelative(
-                          notificationState.cursor.updatedAt,
-                        )} (${formatDate(notificationState.cursor.updatedAt)})`}
-                    {notificationState.pending > 0
-                      ? ` — ${notificationState.pending} waiting`
-                      : ""}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="small muted">Delivered / failed</td>
-                  <td className="small">
-                    {notificationState.cursor.delivered} delivered,{" "}
-                    {notificationState.cursor.failed} failed
-                  </td>
-                </tr>
-                <tr>
-                  <td className="small muted">Last failure</td>
-                  <td className="small">
-                    {notificationState.lastFailure === null
-                      ? "none"
-                      : `event #${notificationState.lastFailure.eventId} at ${formatDate(
-                          notificationState.lastFailure.at,
-                        )} — ${notificationState.lastFailure.reason}`}
-                  </td>
-                </tr>
-              </tbody>
-            </Table>
-          )}
-          <div className="chip-row" style={{ marginTop: 8 }}>
-            <Button
-              small
-              onClick={() => void sendTestNotification()}
-              disabled={testing || notificationState?.configured !== true}
-            >
-              {testing ? "Sending…" : "Send test"}
-            </Button>
-            {testOutcome !== null && <div className="small muted" role="status">{testOutcome}</div>}
-          </div>
-        </details>
-      </Card>
+      <EventNotificationsCard />
     </Shell>
   );
 }

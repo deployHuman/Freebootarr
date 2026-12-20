@@ -22,6 +22,7 @@ import {
   type TagWriteRow,
 } from "../persist/index.js";
 import { RecoveryError, restoreRecovery } from "../recovery/index.js";
+import { RECOVERY_RESTORE_OUTCOME } from "../recovery/types.js";
 import {
   undoLibraryMetadataWrite,
   type MetadataWriteKind,
@@ -212,7 +213,7 @@ export async function revertMusicEnrichment(
       steps.push({
         ...stepBase,
         outcome:
-          result.outcome === "restored"
+          result.outcome === RECOVERY_RESTORE_OUTCOME.restored
             ? MUSIC_ENRICH_REVERT_OUTCOME.reverted
             : result.outcome === UNDO_OUTCOME.planned
               ? MUSIC_ENRICH_REVERT_OUTCOME.planned

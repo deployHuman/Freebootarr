@@ -1,6 +1,7 @@
 import type { Stats } from "node:fs";
 
 import type { MoveRow } from "../../persist/library-moves.js";
+import { ORGANISE_STEP_OUTCOME } from "./types.js";
 import type {
   OrganiseCounts,
   OrganiseOptions,
@@ -44,8 +45,12 @@ export function stepCounts(
   refusals: readonly OrganiseRefusal[],
 ): OrganiseCounts {
   return {
-    moves: steps.filter((step) => step.kind === "move" && step.outcome !== "failed").length,
-    holds: steps.filter((step) => step.kind === "hold" && step.outcome !== "failed").length,
+    moves: steps.filter(
+      (step) => step.kind === "move" && step.outcome !== ORGANISE_STEP_OUTCOME.failed,
+    ).length,
+    holds: steps.filter(
+      (step) => step.kind === "hold" && step.outcome !== ORGANISE_STEP_OUTCOME.failed,
+    ).length,
     skipped: steps.filter((step) => step.kind === "skip").length,
     refused: refusals.length,
   };

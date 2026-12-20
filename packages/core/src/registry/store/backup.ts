@@ -37,6 +37,13 @@ export interface BackupImportContext {
   readonly decrypt: (row: ProviderRow) => Record<string, string>;
 }
 
+export type ProviderBackupAction = "add" | "update" | "unchanged";
+export const PROVIDER_BACKUP_ACTION = {
+  add: "add",
+  update: "update",
+  unchanged: "unchanged",
+} as const satisfies Readonly<Record<ProviderBackupAction, ProviderBackupAction>>;
+
 /**
  * Merge provider records by id. Everything is validated before any row is
  * written, so one bad record refuses the whole batch. Archived tombstones
@@ -59,7 +66,7 @@ export function importProviderBackupRecords(
   }
 
   type Planned = {
-    action: "add" | "update" | "unchanged";
+    action: ProviderBackupAction;
     record: ProviderBackupRecord;
     existing: ProviderRow | null;
     changedFields: string[];
@@ -191,7 +198,7 @@ export function importProviderBackupRecords(
       secrets: cleanedSecrets ?? {},
     };
     if (existing === null) {
-      planned.push({ action: "add", record, existing, changedFields: [] });
+      planned.push({ action: PROVIDER_BACKUP_ACTION.add, record, existing, changedFields: [] });
       continue;
     }
 
@@ -209,7 +216,10 @@ export function importProviderBackupRecords(
     }
     if (stableJson(existingSecrets) !== stableJson(record.secrets)) changedFields.push("secrets");
     planned.push({
-      action: changedFields.length === 0 ? "unchanged" : "update",
+      action:
+        changedFields.length === 0
+          ? PROVIDER_BACKUP_ACTION.unchanged
+          : PROVIDER_BACKUP_ACTION.update,
       record,
       existing,
       changedFields,
@@ -218,16 +228,20 @@ export function importProviderBackupRecords(
 
   if (errors.length > 0) return { ok: false, errors };
 
-  const added = planned.filter((entry) => entry.action === "add").map((entry) => entry.record.id);
-  const changed = planned.filter((entry) => entry.action === "update").map((entry) => entry.record.id);
+  const added = planned
+    .filter((entry) => entry.action === PROVIDER_BACKUP_ACTION.add)
+    .map((entry) => entry.record.id);
+  const changed = planned
+    .filter((entry) => entry.action === PROVIDER_BACKUP_ACTION.update)
+    .map((entry) => entry.record.id);
   const unchanged = planned
-    .filter((entry) => entry.action === "unchanged")
+    .filter((entry) => entry.action === PROVIDER_BACKUP_ACTION.unchanged)
     .map((entry) => entry.record.id);
   if (options.dryRun === true) {
     return { ok: true, changes: { added, changed, unchanged, applied: [] } };
   }
 
-  const writes = planned.filter((entry) => entry.action !== "unchanged");
+  const writes = planned.filter((entry) => entry.action !== PROVIDER_BACKUP_ACTION.unchanged);
   if (writes.length === 0) {
     return { ok: true, changes: { added, changed, unchanged, applied: [] } };
   }
@@ -238,7 +252,7 @@ export function importProviderBackupRecords(
     for (const entry of writes) {
       const record = entry.record;
       const sealed = sealSecrets(context.box, record.id, record.secrets);
-      if (entry.action === "add") {
+      if (entry.action === PROVIDER_BACKUP_ACTION.add) {
         writer.insert({
           id: record.id,
           kind: record.kind,
