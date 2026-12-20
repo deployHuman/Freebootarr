@@ -457,6 +457,32 @@ test("a title page shows its files, tracking, and the scoped match-review action
   assert.equal(new URLSearchParams(window.location.search).get("match"), MATRIX.catalogKey);
 });
 
+test("a file row expands its details inline and closes on the same row", async () => {
+  stub = installFetch(route((call) => {
+    if (call.url === "/api/library/catalog/movie%3Amovie%3Atmdb%3A603") {
+      return json({ title: MATRIX, files: [FILE_ROW], candidates: [] });
+    }
+    if (call.url === "/api/library/9") return json({ entry: FILE_ROW });
+    if (call.url.startsWith("/api/library/catalog?")) return json(catalogBody([MATRIX]));
+    return null;
+  }));
+
+  render(<LibraryPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
+  const file = await screen.findByRole("button", { name: "The Matrix.mkv" });
+  assert.equal(file.getAttribute("aria-expanded"), "false");
+  assert.equal(screen.queryByRole("button", { name: "Back to title" }), null);
+
+  fireEvent.click(file);
+  assert.ok(await screen.findByText("Where it is and why it was placed"));
+  assert.equal(file.getAttribute("aria-expanded"), "true");
+  assert.equal(screen.queryByRole("button", { name: "Back to title" }), null);
+
+  fireEvent.click(file);
+  await waitFor(() => assert.equal(screen.queryByText("Where it is and why it was placed"), null));
+  assert.equal(file.getAttribute("aria-expanded"), "false");
+});
+
 test("a title page renders cached rich metadata, cast photos and extra artwork", async () => {
   const RICH_MATRIX: CatalogTitleRow = {
     ...MATRIX,
@@ -1879,11 +1905,11 @@ test("a show's files are grouped by season with episode coordinates", async () =
   );
 
   // The episodes inside a season are ordered and labelled with coordinates.
-  const labels = [...seasonOne.querySelectorAll("li > span:first-child")].map(
+  const labels = [...seasonOne.querySelectorAll("li > button > span:first-child")].map(
     (cell) => cell.textContent,
   );
   assert.deepEqual(labels, ["S01E01", "S01E02"]);
-  const threeLabels = [...seasonThree.querySelectorAll("li > span:first-child")].map(
+  const threeLabels = [...seasonThree.querySelectorAll("li > button > span:first-child")].map(
     (cell) => cell.textContent,
   );
   assert.deepEqual(threeLabels, ["S03E01", "S03E02"]);
@@ -1996,7 +2022,7 @@ test("episode coordinates fall back to the file name when the row carries none",
   assert.ok(await screen.findByRole("heading", { name: "The Simpsons" }));
   const seasonOne = (await screen.findByText("Season 1")).closest("details");
   assert.ok(seasonOne !== null);
-  const labels = [...seasonOne.querySelectorAll("li > span:first-child")].map(
+  const labels = [...seasonOne.querySelectorAll("li > button > span:first-child")].map(
     (cell) => cell.textContent,
   );
   assert.deepEqual(labels, ["S01E01", "S01E02"]);

@@ -45,16 +45,24 @@
   border-radius: var(--radius);
   list-style: none;
 }
+.titleFileItem { border-bottom: 1px solid #17202c; }
+.titleFileItem:last-child { border-bottom: 0; }
 .titleFileRow {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 32px;
   padding: 4px 10px;
-  border-bottom: 1px solid #17202c;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.titleFileRow:last-child { border-bottom: 0; }
-.titleFileRow:hover { background: #141c27; }
+.titleFileRow:hover, .titleFileItem[data-open="true"] > .titleFileRow { background: #141c27; }
+.titleFileRow:hover .titleFileName, .titleFileRow:focus-visible .titleFileName { text-decoration: underline; }
 .titleFileEpisode {
   flex: none;
   padding: 1px 5px;
@@ -65,21 +73,9 @@
   font-family: var(--mono);
   font-size: 11px;
 }
-.titleFileMain {
-  display: block;
+.titleFileName {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0;
-  color: inherit;
-  background: none;
-  border: 0;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.titleFileMain:hover .titleFileName, .titleFileMain:focus-visible .titleFileName { text-decoration: underline; }
-.titleFileName {
-  display: block;
   overflow: hidden;
   font-size: 12.5px;
   text-overflow: ellipsis;
@@ -97,6 +93,8 @@
   white-space: nowrap;
 }
 .titleFileOrigin { flex: none; color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+.titleFileChevron { flex: none; width: 12px; color: var(--faint); font-size: 11px; text-align: center; }
+.titleFileDetails { padding: 10px 14px 12px; background: #101721; border-top: 1px solid #17202c; }
 .titleSeasonList { display: grid; gap: 6px; }
 .titleSeasonGroup {
   overflow: hidden;
