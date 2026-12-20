@@ -107,7 +107,7 @@ flowchart LR
    the release is already held, a refused sign-in, a stall that lasted too
    long), and the recorded code stays in the details. **In client** lists every
    torrent the client holds — including finished and seeding items — with search
-   and state filtering, so a completed or manually added torrent is not hidden
+   and status, category and tag filtering, so a completed or manually added torrent is not hidden
    by an empty active queue. An existing torrent is moved to a category with
    `freebootarr qbit set-category <client> <hash> --category movies` (the route
    is `POST /api/qbit/:id/torrents/:hash/category`); a missing category is
