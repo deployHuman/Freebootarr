@@ -303,7 +303,7 @@ test("the queue summary groups the adapter's canonical states", async () => {
       num_seeds: 3,
       num_leechs: 2,
       category: "movies",
-      tags: "freebootarr, 4k",
+      tags: "freebootarr, 4k, freebootarr-13a180aa-874d-44b9-a301-d944a48a8c27",
     },
     { hash: hash(3), name: "Uploading", state: "uploading", progress: 0.7 },
     { hash: hash(4), name: "Paused", state: "pausedDL", progress: 0.2 },
@@ -332,6 +332,11 @@ test("the queue summary groups the adapter's canonical states", async () => {
     category: "movies",
     tags: ["freebootarr", "4k"],
   });
+  assert.equal(
+    JSON.stringify(summary).includes("freebootarr-13a180aa"),
+    false,
+    "the internal correlation marker is not part of the queue",
+  );
   assert.equal(summary.items[0]?.category, null, "the unnamed default category stays absent");
   assert.equal(fake.infoHits, 1);
   assert.equal(JSON.stringify(summary).includes(SECRET), false);

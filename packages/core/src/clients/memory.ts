@@ -112,6 +112,7 @@ export class MemoryClient implements DownloadClient {
       progress: 0,
       savePath: request.savePath ?? null,
       detail: request.category === undefined ? null : `category: ${request.category}`,
+      tags: request.tags ?? [],
     });
 
     this.items.set(id, item);
@@ -125,6 +126,17 @@ export class MemoryClient implements DownloadClient {
     for (const [link, mapped] of this.links) {
       if (mapped === id) this.links.delete(link);
     }
+  }
+
+  async removeTags(id: string, tags: readonly string[]): Promise<void> {
+    this.check();
+    const current = this.items.get(id);
+    if (current === undefined) return;
+    const remove = new Set(tags);
+    this.items.set(id, clientItem({
+      ...current,
+      tags: current.tags.filter((tag) => !remove.has(tag)),
+    }));
   }
 
   private check(): void {

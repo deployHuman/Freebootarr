@@ -36,6 +36,11 @@ export class GrabJournal {
     return grabs.filter((grab) => !isTerminalDownloadState(grab.state));
   }
 
+  /** One intent by id, for a caller that holds a grab's `intentId`. */
+  async getIntent(id: string): Promise<SendIntent | null> {
+    return id.length === 0 ? null : this.store.getIntent(id);
+  }
+
   async listPendingIntents(): Promise<readonly SendIntent[]> {
     return this.store.listPendingIntents === undefined
       ? (await this.store.listIntents()).filter(

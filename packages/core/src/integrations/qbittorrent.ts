@@ -22,6 +22,7 @@ import { IntegrationError } from "./errors.js";
 import type { IntegrationInstanceView } from "./instance.js";
 import { isRecord, tryParseJson } from "../json.js";
 import { folderNameForCategory, joinDownloadPath } from "../downloads/folders.js";
+import { isMarkerTag } from "../downloads/grab/intent.js";
 import { messageOf } from "../errors.js";
 
 /** The fields of a stored instance this file needs; a full view is assignable. */
@@ -347,7 +348,8 @@ export class QbittorrentIntegration {
         seeds: item.seeds,
         peers: item.peers,
         category: item.category,
-        tags: item.tags,
+        // The correlation tag is an implementation detail of the send path.
+        tags: item.tags.filter((tag) => !isMarkerTag(tag)),
       };
     });
 

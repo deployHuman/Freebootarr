@@ -107,22 +107,27 @@ export async function listTorrentFiles(
   return files;
 }
 
+/**
+ * A hybrid torrent may be named by its v2 hash, which is not the id the
+ * endpoint accepts, so an alias is resolved to the listed id first.
+ */
+async function resolveTorrentTarget(
+  transport: QbittorrentTransport,
+  hash: string,
+): Promise<string> {
+  if (hash.length !== 64) return hash;
+  for (const row of await listTorrentRows(transport)) {
+    if (row.hashes.has(hash)) return row.id;
+  }
+  return hash;
+}
+
 export async function setTorrentCategory(
   transport: QbittorrentTransport,
   hash: string,
   category: string,
 ): Promise<void> {
-  // A hybrid torrent may be named by its v2 hash, which is not the id the
-  // endpoint accepts, so an alias is resolved to the listed id first.
-  let target = hash;
-  if (hash.length === 64) {
-    for (const row of await listTorrentRows(transport)) {
-      if (row.hashes.has(hash)) {
-        target = row.id;
-        break;
-      }
-    }
-  }
+  const target = await resolveTorrentTarget(transport, hash);
 
   const form = new URLSearchParams({ hashes: target, category });
   const what = `moving ${target} to category ${category}`;
@@ -152,17 +157,7 @@ export async function removeTorrent(
   const hash = normaliseTorrentHash(id);
   if (hash === null) return;
 
-  // A hybrid torrent may be named by its v2 hash, which is not the id the
-  // delete endpoint accepts, so an alias is resolved to the listed id first.
-  let target = hash;
-  if (hash.length === 64) {
-    for (const row of await listTorrentRows(transport)) {
-      if (row.hashes.has(hash)) {
-        target = row.id;
-        break;
-      }
-    }
-  }
+  const target = await resolveTorrentTarget(transport, hash);
 
   const form = new URLSearchParams({
     hashes: target,
@@ -185,6 +180,34 @@ export async function removeTorrent(
       retryAfterMs(response.headers.get("retry-after")),
       `removing ${target}`,
     );
+  }
+}
+
+export async function removeTorrentTags(
+  transport: QbittorrentTransport,
+  id: string,
+  tags: readonly string[],
+): Promise<void> {
+  const hash = normaliseTorrentHash(id);
+  const removed = tags.map((tag) => tag.trim()).filter((tag) => tag.length > 0);
+  if (hash === null || removed.length === 0) return;
+
+  const target = await resolveTorrentTarget(transport, hash);
+  const form = new URLSearchParams({ hashes: target, tags: removed.join(",") });
+  const what = `removing tags from ${target}`;
+  const response = await transport.send(
+    "/api/v2/torrents/removeTags",
+    {
+      method: "POST",
+      body: form.toString(),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      mutating: true,
+    },
+    what,
+  );
+  responseBody(response, "the remove-tags response");
+  if (response.status !== 200) {
+    throw refusal(response.status, retryAfterMs(response.headers.get("retry-after")), what);
   }
 }
 

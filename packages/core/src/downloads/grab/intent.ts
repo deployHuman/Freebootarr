@@ -4,11 +4,17 @@
 
 import { randomUUID } from "node:crypto";
 
-import type { ClientItem } from "../../clients/types.js";
+import type { ClientItem, DownloadClient } from "../../clients/types.js";
+import { messageOf } from "../../errors.js";
+import type { Logger } from "../../logs/logger.js";
 import { base32ToHex } from "../../torrent/hash.js";
 import type { SendIntent } from "../types.js";
 
 const MARKER_PREFIX = "freebootarr-";
+const MARKER_PATTERN = new RegExp(
+  `^${MARKER_PREFIX}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
+  "i",
+);
 
 function hashFromLink(link: string): string | null {
   const match = /urn:btih:([a-z0-9]+)/i.exec(link);
@@ -42,4 +48,33 @@ export function matchesIntent(item: ClientItem, intent: SendIntent): boolean {
 
 export function createMarker(): string {
   return `${MARKER_PREFIX}${randomUUID()}`;
+}
+
+/** True for the correlation tag the manager plants; never a user's own label. */
+export function isMarkerTag(value: string): boolean {
+  return MARKER_PATTERN.test(value);
+}
+
+/**
+ * Removes the planted marker once the send has an identity.
+ *
+ * Best-effort: the send already succeeded, so a client that cannot remove tags
+ * or refuses the call is not a failed grab.
+ */
+export async function removeMarkerTag(
+  client: DownloadClient,
+  itemId: string,
+  marker: string,
+  logger: Logger,
+): Promise<void> {
+  if (client.removeTags === undefined) return;
+  try {
+    await client.removeTags(itemId, [marker]);
+  } catch (error) {
+    logger.debug("the planted marker tag could not be removed", {
+      clientId: client.id,
+      itemId,
+      message: messageOf(error),
+    });
+  }
 }

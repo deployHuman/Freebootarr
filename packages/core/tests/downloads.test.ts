@@ -110,6 +110,11 @@ test("grab sends once, resolves the intent and returns a sent record", async () 
   assert.equal(client.adds.length, 1);
   assert.equal(client.adds[0]?.category, "movies");
   assert.deepEqual(client.adds[0]?.tags, [intent.marker]);
+  assert.deepEqual(
+    (await client.get(grab.clientItemId ?? ""))?.tags,
+    [],
+    "the correlation marker is removed once the client names the job",
+  );
 });
 
 test("a request's implied category wins over the manager's own lookup", async () => {
@@ -449,6 +454,27 @@ test("an adapter that marks the add as possibly landed prevents failover", async
   assert.equal(grab.clientId, "landed");
   assert.equal(grab.state, "sent");
   assert.equal(other.adds.length, 0, "an unknown outcome must not be sent to a second client");
+});
+
+test("reconcile removes the marker it matched, and an observer clears one left on a live grab", async () => {
+  const landing = new LandingTimeoutClient({ id: "qbit", protocol: "torrent" });
+  const { clock, manager } = harness([landing]);
+
+  await manager.grab({ releaseId: "r1", link: "https://tracker.invalid/a.torrent" });
+  assert.ok((await landing.list())[0]?.tags.some((tag) => tag.startsWith("freebootarr-")));
+
+  await manager.reconcile(clock.now() + 11 * MINUTE);
+  assert.deepEqual((await landing.list())[0]?.tags, []);
+
+  const live = new CountingClient({ id: "live", protocol: "torrent" });
+  const second = harness([live]);
+  const grab = await second.manager.grab({ releaseId: "r2", link: LINK_ONE });
+  const intent = await second.store.getIntent(grab.intentId);
+  assert.ok(intent !== null);
+  live.advance(grab.clientItemId ?? "", "downloading", { progress: 0.2, tags: [intent.marker] });
+
+  await second.manager.observe(second.clock.now());
+  assert.deepEqual((await live.get(grab.clientItemId ?? ""))?.tags, []);
 });
 
 test("a URL add is found again through the tag the manager planted", async () => {

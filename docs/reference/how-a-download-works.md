@@ -92,7 +92,9 @@ flowchart LR
    accepts the finished download. Ledger refusals (`already_imported`,
    `blocklisted`) cannot be overridden.
    A `send_intent` row is written *before* the client is contacted, so a timeout
-   is reconciled by looking the job up, never by firing a second copy.
+   is reconciled by looking the job up, never by firing a second copy. The
+   correlation tag planted on the add is removed once the client names the job;
+   a pending send keeps it until reconciled, and the queue hides it either way.
 5. **The site hands over a pointer, not bytes.** `Indexer.resolve()` turns a
    result link into a magnet, `.torrent` or `.nzb`. The **download client** moves
    the data; Freebootarr never joins a swarm, holds a session cookie for the

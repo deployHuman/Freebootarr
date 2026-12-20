@@ -246,6 +246,12 @@ export interface DownloadClient {
   /** Idempotent: removing an absent job resolves. */
   remove(id: string, options?: RemoveOptions): Promise<void>;
   /**
+   * Removes tags an add planted, where the client can. Optional because
+   * several clients ignore tags entirely; an absent method is "cannot", not
+   * an error.
+   */
+  removeTags?(id: string, tags: readonly string[]): Promise<void>;
+  /**
    * The download root this client writes into when an add names none: the
    * configured path when one exists, otherwise the client's own default where
    * it can be read. Absent for a client with no folder concept.
