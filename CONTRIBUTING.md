@@ -11,10 +11,25 @@ contributions come in under the same licence they go out under.
   record file → upstream URL → licence, do not send it.
 - Run the smallest meaningful checks and say what you ran.
 
+## Branches and releases
+
+- `main` is the release line and stays deployable. Never push to `main`
+  directly; changes arrive by pull request.
+- `dev` is the integration and testing line. Do day-to-day work there, or on
+  short-lived `feat/...` / `fix/...` branches that merge back into `dev`.
+  External contributions may target `main` from a branch cut from `main`.
+- When `dev` is ready to ship: bump the version, open a pull request from `dev`
+  into `main`, and merge it. Rebase-and-merge keeps the DCO sign-offs and linear
+  history; a squash merge must carry the `Signed-off-by` trailer. Then tag the
+  merged commit on `main` (`vX.Y.Z`), push the tag, and merge `main` back into
+  `dev` before the next cycle. Do not tag commits that only exist on `dev`, move
+  published tags, or rewrite `main`.
+
 ## Opening a pull request
 
-Keep one pull request focused on one change. Branch from `main`, commit with
-`git commit -s` (see [Sign your work](#sign-your-work-dco)), and fill in the
+Keep one pull request focused on one change. Branch from `dev` for integration
+work or from `main` for an external contribution, commit with `git commit -s`
+(see [Sign your work](#sign-your-work-dco)), and fill in the
 [PR template](.github/pull_request_template.md).
 
 CI is deliberately a small smoke gate: after `npm ci` it runs only

@@ -1,6 +1,8 @@
 ## Summary
 
-<!-- What changed and why. Link the issue if there is one. -->
+<!-- What changed and why. Link the issue if there is one.
+     Release PRs from dev to main should name the version bump and the tag
+     that will be created after merge. -->
 
 ## Validation
 
@@ -18,6 +20,8 @@
 ## Checklist
 
 - [ ] Commits carry a DCO sign-off (`git commit -s`).
+- [ ] Release PR from `dev` to `main`: version bumped and the `vX.Y.Z` tag is
+      planned for after merge.
 - [ ] Added myself to [CONTRIBUTORS.md](../CONTRIBUTORS.md) exactly as I want
       to be credited, or I prefer not to be listed.
 - [ ] Public capabilities are wired through core, HTTP, CLI, dashboard and
