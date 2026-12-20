@@ -183,8 +183,7 @@ behaviour, validation, query builders, defaults, labels and UI components.
 A reviewer should be able to ask: *where is the one home for this rule, which
 module owns it, could a new media type or provider be added without touching
 unrelated code, and can it be tested with a fake port?* The
-[conventions skill](docs/agents/skills/freebootarr-conventions/SKILL.md#dry-and-solid)
-maps the package seams these rules protect.
+[package map](packages/README.md) describes the seams these rules protect.
 
 ## Licence and provenance
 
