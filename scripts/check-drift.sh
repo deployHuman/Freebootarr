@@ -1939,6 +1939,121 @@ if (!has("eslint.config.mjs")) {
 }
 
 // ---------------------------------------------------------------------------
+// N. Release version consistency.
+// ---------------------------------------------------------------------------
+//
+// The version is one fact with several published copies: the root manifest,
+// every workspace manifest, the internal dependency pins, package-lock.json and
+// CITATION.cff (plus a release tag when HEAD carries one). A release is not a
+// release if one copy says 0.2.0 and another says 0.3.0.
+const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const versionProblems = [];
+let releaseVersion = null;
+let rootPackage = null;
+try {
+  rootPackage = JSON.parse(rootManifest);
+  releaseVersion = rootPackage.version;
+  if (typeof releaseVersion !== "string" || !VERSION_PATTERN.test(releaseVersion)) {
+    versionProblems.push(`package.json version ${JSON.stringify(releaseVersion)} is not SemVer`);
+  }
+} catch {
+  versionProblems.push("package.json is unreadable");
+}
+const workspaceManifests = allFiles
+  .filter((file) => /^packages\/[^/]+\/package\.json$/.test(file))
+  .sort()
+  .flatMap((file) => {
+    try {
+      return [{ path: file, manifest: JSON.parse(read(file)) }];
+    } catch {
+      versionProblems.push(`${file} is unreadable`);
+      return [];
+    }
+  });
+if (workspaceManifests.length === 0) {
+  versionProblems.push("no workspace manifests found under packages/*/package.json");
+}
+for (const { path: manifestPath, manifest } of workspaceManifests) {
+  if (manifest.version !== releaseVersion) {
+    versionProblems.push(`${manifestPath} version ${JSON.stringify(manifest.version)} != ${JSON.stringify(releaseVersion)}`);
+  }
+  for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+    for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
+      if (!dependency.startsWith("@freebootarr/")) continue;
+      const target = workspaceManifests.find((entry) => entry.manifest.name === dependency);
+      if (target === undefined) {
+        versionProblems.push(`${manifestPath} depends on unknown workspace ${dependency}`);
+      } else if (range !== target.manifest.version) {
+        versionProblems.push(`${manifestPath} pins ${dependency} at ${JSON.stringify(range)} but ${dependency} is ${JSON.stringify(target.manifest.version)}`);
+      }
+    }
+  }
+}
+try {
+  const lock = JSON.parse(read("package-lock.json"));
+  if (lock.version !== releaseVersion) {
+    versionProblems.push(`package-lock.json version ${JSON.stringify(lock.version)} != ${JSON.stringify(releaseVersion)}`);
+  }
+  if (lock.packages?.[""]?.version !== releaseVersion) {
+    versionProblems.push(`package-lock.json root package version ${JSON.stringify(lock.packages?.[""]?.version)} != ${JSON.stringify(releaseVersion)}`);
+  }
+  for (const { path: manifestPath, manifest } of workspaceManifests) {
+    const lockKey = manifestPath.replace(/\/package\.json$/, "");
+    const entry = lock.packages?.[lockKey];
+    if (entry === undefined) {
+      versionProblems.push(`package-lock.json has no workspace entry for ${lockKey}`);
+      continue;
+    }
+    if (entry.version !== manifest.version) {
+      versionProblems.push(`package-lock.json ${lockKey} version ${JSON.stringify(entry.version)} != ${JSON.stringify(manifest.version)}`);
+    }
+    for (const [dependency, range] of Object.entries(entry.dependencies ?? {})) {
+      if (!dependency.startsWith("@freebootarr/")) continue;
+      const target = workspaceManifests.find((candidate) => candidate.manifest.name === dependency);
+      if (target !== undefined && range !== target.manifest.version) {
+        versionProblems.push(`package-lock.json ${lockKey} pins ${dependency} at ${JSON.stringify(range)} != ${JSON.stringify(target.manifest.version)}`);
+      }
+    }
+  }
+} catch {
+  versionProblems.push("package-lock.json is unreadable");
+}
+if (!has("CITATION.cff")) {
+  versionProblems.push("CITATION.cff is missing");
+} else {
+  const citation = read("CITATION.cff");
+  const citationVersion = /^version:\s*"?([^"\n]+)"?\s*$/m.exec(citation)?.[1]?.trim();
+  if (citationVersion === undefined) {
+    versionProblems.push("CITATION.cff has no version");
+  } else if (citationVersion !== releaseVersion) {
+    versionProblems.push(`CITATION.cff version ${citationVersion} != ${releaseVersion}`);
+  }
+  if (!/^date-released:\s*"?\d{4}-\d{2}-\d{2}"?\s*$/m.test(citation)) {
+    versionProblems.push("CITATION.cff has no date-released in YYYY-MM-DD form");
+  }
+}
+const headTags = git("tag", "--points-at", "HEAD")
+  .split("\n")
+  .map((tag) => tag.trim())
+  .filter(Boolean);
+const releaseTags = headTags.filter((tag) => /^v\d/.test(tag));
+if (releaseTags.length > 0 && !releaseTags.includes(`v${releaseVersion}`)) {
+  versionProblems.push(`HEAD is tagged ${releaseTags.join(", ")} but the manifests say ${releaseVersion}`);
+}
+if (versionProblems.length === 0) {
+  const tagNote = releaseTags.length > 0 ? `tag ${releaseTags.join(", ")}` : "no release tag at HEAD";
+  pass(
+    "release",
+    `version ${releaseVersion} agrees across ${workspaceManifests.length} workspace manifests, package-lock.json, CITATION.cff and ${tagNote}`,
+  );
+} else {
+  fail(
+    "release",
+    `release version drift: ${versionProblems.join("; ")} — bump the root/workspace manifests, internal pins, package-lock.json and CITATION.cff together`,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Summary and exit status.
 // ---------------------------------------------------------------------------
 
