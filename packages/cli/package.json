@@ -1,6 +1,6 @@
 {
   "name": "@freebootarr/cli",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Thin command-line client over the Freebootarr HTTP API.",
   "license": "AGPL-3.0-only",
