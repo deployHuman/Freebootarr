@@ -34,6 +34,7 @@ import {
   mediaAcquireEnabled,
   mediaEnabled,
   mediaQualityGate,
+  WANTED_SCOPE,
   type MediaQualityGate,
   type MediaType,
   type SettingScope,
@@ -83,7 +84,7 @@ export interface MediaRow {
   readonly domains: readonly string[];
   /** Library rows of this type. Reported even when the type is disabled. */
   readonly library: number;
-  /** Wanted rows of this type. Reported even when the type is disabled. */
+  /** Active wanted rows (wanted, found, grabbed) of this type. Reported even when the type is disabled. */
   readonly wanted: number;
   /** How many declared settings leaves carry this type's scope. */
   readonly settings: number;
@@ -117,7 +118,8 @@ export function defaultMediaDeps(): MediaDeps {
       domains: () => registry().list(),
       // One query over every type; `libraryStats` already groups by media type.
       libraryCount: (type) => libraryStats().byMediaType[type],
-      wantedCount: (type) => defaultWantedStore().list({ mediaType: type }).length,
+      wantedCount: (type) =>
+        defaultWantedStore().list({ mediaType: type, scope: WANTED_SCOPE.active }).length,
       settingScopes: () => describeSettings().map((entry) => entry.scope),
     },
   };

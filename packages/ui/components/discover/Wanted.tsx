@@ -97,7 +97,13 @@ export function Wanted({
 
           {(activeAll || active !== null) && (
             <WantedItemsCard
-              title={`${term === "" ? count : rows.length} wanted item${(term === "" ? count : rows.length) === 1 ? "" : "s"}`}
+              title={
+                stateFilter === "active"
+                  ? `${term === "" ? count : rows.length} in progress`
+                  : stateFilter === "history"
+                    ? `${term === "" ? count : rows.length} finished or paused`
+                    : `${term === "" ? count : rows.length} wanted item${(term === "" ? count : rows.length) === 1 ? "" : "s"}`
+              }
               subtitle={term !== "" ? "Matches in loaded items" : activeAll ? "Across every wanted list" : `${active?.label ?? "Wanted"} · ${count} in this view`}
               tableLabel={activeAll ? "All wanted items" : `Wanted items: ${active?.label ?? ""}`}
               items={items.data}
@@ -115,8 +121,12 @@ export function Wanted({
               onMore={() => setItemLimit((current) => current + 100)}
               empty={focus !== null ? "This title has no Wanted entries matching the view."
                 : term !== "" ? "No loaded items match this search."
-                : active !== null ? emptyExplanation(active)
-                  : "Add titles from Browse or run music discovery."}
+                : stateFilter === "active"
+                  ? "Nothing in progress. Imported and paused items are under State → History."
+                  : stateFilter === "history"
+                    ? "No finished or paused items yet."
+                    : active !== null ? emptyExplanation(active)
+                      : "Add titles from Browse or run music discovery."}
               showContext={activeAll}
               selection={selection}
               bulkBar={bulkBar}

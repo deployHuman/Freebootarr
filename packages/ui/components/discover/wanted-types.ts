@@ -2,6 +2,21 @@ import type { MediaQualityGate, MediaType, WantedAcquireStatus } from "../../lib
 
 export type WantedState = "wanted" | "found" | "grabbed" | "imported" | "ignored";
 
+/** The UI's mirror of the core wanted state names and the active (in progress) set. */
+export const WANTED_STATE = {
+  wanted: "wanted",
+  found: "found",
+  grabbed: "grabbed",
+  imported: "imported",
+  ignored: "ignored",
+} as const satisfies Readonly<Record<WantedState, WantedState>>;
+
+export const ACTIVE_WANTED_STATES: readonly WantedState[] = [
+  WANTED_STATE.wanted,
+  WANTED_STATE.found,
+  WANTED_STATE.grabbed,
+];
+
 export interface DomainSource {
   id: string;
   label: string;

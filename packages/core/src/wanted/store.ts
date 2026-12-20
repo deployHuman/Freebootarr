@@ -38,6 +38,7 @@ import {
 import {
   WANTED_EVENT,
   WANTED_ORIGINS,
+  WANTED_SCOPE,
   WANTED_QUALITIES,
   canTransition,
   isWantedOrigin,
@@ -333,6 +334,11 @@ export class WantedStore {
         (filter.domainId === undefined || item.domainId === filter.domainId) &&
         (filter.mediaType === undefined || item.mediaType === filter.mediaType) &&
         (filter.state === undefined || item.state === filter.state) &&
+        (filter.scope === undefined ||
+          filter.scope === WANTED_SCOPE.all ||
+          (filter.scope === WANTED_SCOPE.active
+            ? isActiveWantedState(item.state)
+            : !isActiveWantedState(item.state))) &&
         (filter.catalogKey === undefined || catalogKeyOfWanted(item) === filter.catalogKey),
     );
   }

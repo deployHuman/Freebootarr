@@ -649,7 +649,7 @@ test("the quality gate, acquisition warning and All wanted view are available", 
     if (call.url.startsWith("/api/wanted?domainId=music.release")) {
       return json({ items: [ITEM] });
     }
-    if (call.url === "/api/wanted?presentation=discover") return json({ items: allItems });
+    if (call.url.includes("presentation=discover")) return json({ items: allItems });
     return null;
   }));
 
@@ -744,7 +744,7 @@ test("Wanted shows one TV cover, but keeps selection and details at the season l
 
 test("a domain tab hides the redundant media badge and All wanted keeps it", async () => {
   stub = installFetch(baseHandler((call) =>
-    call.url === "/api/wanted?presentation=discover" ? json({ items: [ITEM] }) : null,
+    call.url.includes("presentation=discover") ? json({ items: [ITEM] }) : null,
   ));
 
   renderWanted();
@@ -868,7 +868,7 @@ test("select all matching previews the filter and applies only confirmed ids", a
 
     assert.ok(await screen.findByText("Deleted 1 wanted item."));
     assert.deepEqual(bodies, [
-      { action: "delete", filter: { domainId: "music.release" }, dryRun: true },
+      { action: "delete", filter: { domainId: "music.release", scope: "active" }, dryRun: true },
       { action: "delete", ids: ["w1"], dryRun: false },
     ]);
     assertNoForbiddenText();
@@ -971,4 +971,58 @@ test("a card with an existing finished download says so instead of only showing 
   assert.equal(drawer.queryByText(/Waiting for a matching release/), null);
   assert.ok(drawer.getByText(/Added from Discover/));
   assertNoForbiddenText();
+});
+
+
+test("Wanted defaults to in-progress items and offers history and individual states", async () => {
+  const calls: FetchCall[] = [];
+  stub = installFetch(baseHandler((call) => {
+    calls.push(call);
+    const url = new URL(call.url, "http://localhost");
+    if (url.pathname === "/api/wanted") {
+      const scope = url.searchParams.get("scope");
+      const state = url.searchParams.get("state");
+      if (scope === "history") {
+        return json({
+          items: [{ ...ITEM, id: "old", subjectId: "old", subjectName: "Old Import", state: "imported" }],
+          page: { limit: 100, offset: 0, returned: 1, total: 1 },
+        });
+      }
+      if (state === "imported") {
+        return json({
+          items: [{ ...ITEM, id: "old", subjectId: "old", subjectName: "Old Import", state: "imported" }],
+          page: { limit: 100, offset: 0, returned: 1, total: 1 },
+        });
+      }
+      return json({
+        items: [ITEM],
+        page: { limit: 100, offset: 0, returned: 1, total: 1 },
+      });
+    }
+    return null;
+  }));
+
+  renderWanted();
+  await screen.findByText("An Album");
+  const firstList = calls.find((call) => call.url.startsWith("/api/wanted?domainId=music.release"));
+  assert.match(firstList?.url ?? "", /scope=active/);
+  assert.ok(screen.getByText("1 in progress"));
+  const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "State" });
+  assert.equal(select.value, "active");
+  assert.ok(within(select).getByRole("option", { name: "In progress" }));
+  assert.ok(within(select).getByRole("option", { name: "History" }));
+  assert.ok(within(select).getByRole("option", { name: "All states" }));
+
+  fireEvent.change(select, { target: { value: "history" } });
+  assert.ok(await screen.findByText("Old Import"));
+  const historyList = calls.filter((call) =>
+    call.url.startsWith("/api/wanted?domainId=music.release"),
+  ).at(-1);
+  assert.match(historyList?.url ?? "", /scope=history/);
+  assert.ok(screen.getByText("1 finished or paused"));
+
+  fireEvent.change(select, { target: { value: "imported" } });
+  await waitFor(() => {
+    assert.ok(calls.some((call) => call.url.includes("state=imported")));
+  });
 });

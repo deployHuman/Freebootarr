@@ -8,6 +8,7 @@ import { refreshDiscovery } from "../../lib/media-quality";
 import type { MediaType } from "../../lib/types";
 import { bulkRefusalSummary } from "./wanted-model";
 import {
+  ACTIVE_WANTED_STATES,
   WANTED_QUALITY_BEST,
   type DomainsResponse,
   type WantedBulkResponse,
@@ -27,7 +28,7 @@ export function useWantedState({
   focus: string | null;
 }) {
   const domains = useApi<DomainsResponse>("/api/wanted/domains");
-  const [stateFilter, setStateFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState("active");
   // The server pages a collection now; "show more" raises this window rather
   // than making the first request unbounded again. Named apart from the run's
   // per-source `limit` field below.
@@ -62,7 +63,12 @@ export function useWantedState({
   const activeEnabled = active?.enabled !== false;
   const sourceKey = active === null ? "" : active.sources.map((source) => source.id).join("\u0000");
   const allCount = (domains.data?.domains ?? []).reduce(
-    (total, domain) => total + domain.counts.total,
+    (total, domain) =>
+      total +
+      ACTIVE_WANTED_STATES.reduce(
+        (sum, stateName) => sum + (domain.counts.byState[stateName] ?? 0),
+        0,
+      ),
     0,
   );
   const acquireOffDomains = (domains.data?.domains ?? []).filter(
@@ -76,7 +82,7 @@ export function useWantedState({
   useEffect(() => {
     setRunResult(null);
     setActionError(null);
-    setStateFilter("");
+    setStateFilter("active");
     setItemLimit(100);
   }, [media]);
 
@@ -90,7 +96,8 @@ export function useWantedState({
 
   const params = new URLSearchParams();
   if (active !== null) params.set("domainId", active.id);
-  if (stateFilter !== "") params.set("state", stateFilter);
+  if (stateFilter === "active" || stateFilter === "history") params.set("scope", stateFilter);
+  else if (stateFilter !== "") params.set("state", stateFilter);
   if (focus !== null) params.set("catalogKey", focus);
   // The first request is unchanged; only "show more" names a larger window.
   if (itemLimit !== 100) params.set("limit", String(itemLimit));
@@ -236,7 +243,11 @@ export function useWantedState({
       ? {
           filter: {
             ...(active !== null ? { domainId: active.id } : {}),
-            ...(stateFilter !== "" ? { state: stateFilter } : {}),
+            ...(stateFilter === "active" || stateFilter === "history"
+              ? { scope: stateFilter }
+              : stateFilter === ""
+                ? {}
+                : { state: stateFilter }),
           },
         }
       : { ids: [...selectedIds] };

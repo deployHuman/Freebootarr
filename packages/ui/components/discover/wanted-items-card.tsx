@@ -115,10 +115,12 @@ export function WantedItemsCard({
             value={stateFilter}
             onChange={(event) => onStateFilter(event.target.value)}
           >
-            <option value="">any</option>
+            <option value="active">In progress</option>
+            <option value="history">History</option>
             {states.map((state) => (
-              <option key={state} value={state}>{state}</option>
+              <option key={state} value={state}>{WANTED_STATE_LABEL[state]}</option>
             ))}
+            <option value="">All states</option>
           </select>
         </Field>
       }

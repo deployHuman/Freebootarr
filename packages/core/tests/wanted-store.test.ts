@@ -612,3 +612,26 @@ test("bulk delete previews, filters by domain and removes only the matching item
   assert.equal(missing.refused, 1);
   assert.equal(missing.refusals[0]?.code, "not-found");
 });
+
+test("scope separates active (wanted, found, grabbed) from history (imported, ignored)", () => {
+  const store = new WantedStore({ directory: directory("scope") });
+  for (const [index, state] of (["wanted", "found", "grabbed", "imported", "ignored"] as const).entries()) {
+    store.add(itemInput(`rel-scope-${index}`, { state }), "test");
+  }
+  assert.deepEqual(
+    store.list({ scope: "active" }).map((item) => item.state).sort(),
+    ["found", "grabbed", "wanted"],
+  );
+  assert.deepEqual(
+    store.list({ scope: "history" }).map((item) => item.state).sort(),
+    ["ignored", "imported"],
+  );
+  assert.equal(store.list({ scope: "all" }).length, 5);
+  assert.equal(store.list().length, 5, "no scope keeps the historical unfiltered read");
+  assert.deepEqual(
+    store.list({ scope: "active", state: "found" }).map((item) => item.subjectId),
+    ["rel-scope-1"],
+  );
+  assert.equal(store.list({ scope: "history", state: "wanted" }).length, 0);
+  assert.equal(store.page({ scope: "active" }, 10, 0).total, 3);
+});
