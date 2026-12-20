@@ -26,7 +26,6 @@ export interface ScreenFactInput {
 export interface ScreenFactOptions {
   readonly afterStatus?: readonly TitleFact[];
   readonly afterOriginalTitle?: readonly TitleFact[];
-  readonly tail?: readonly TitleFact[];
   readonly imdbLabel?: string;
 }
 
@@ -108,7 +107,6 @@ export function screenFacts(source: ScreenFactInput, options: ScreenFactOptions 
       ),
     },
     { label: "Keywords", value: listText(source.keywords) },
-    ...(options.tail ?? []),
   ];
   return facts.filter((fact) => fact.value !== null && fact.value !== undefined && fact.value !== "");
 }

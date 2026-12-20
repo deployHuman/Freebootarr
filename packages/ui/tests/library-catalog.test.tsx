@@ -443,7 +443,7 @@ test("a title page shows its files, tracking, and the scoped match-review action
   assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
   assert.ok(await screen.findByText("A hacker learns the world is a simulation."));
   assert.ok(screen.getByRole("button", { name: "The Matrix.mkv" }));
-  assert.match(document.body.textContent ?? "", /bluray-1080p \(rank 8\)/);
+  assert.match(document.body.textContent ?? "", /bluray-1080p/);
   assert.match(document.body.textContent ?? "", /tmdb/);
 
   assert.ok(screen.getByRole("combobox", { name: "Tracking" }));
@@ -629,10 +629,10 @@ test("a movie's tracking options describe films, not seasons", async () => {
     labels.every((label) => !/season|episode|forward/i.test(label)),
     `movie options must not mention seasons, episodes or forward: ${labels.join(" | ")}`,
   );
-  assert.ok(labels.some((label) => /^Wanted — add a missing copy to Wanted$/.test(label)));
+  assert.ok(labels.some((label) => /^Wanted — search for a missing copy$/.test(label)));
   assert.match(
     document.body.textContent ?? "",
-    /Wanted lets the library backfill add a missing movie to Wanted/,
+    /Wanted searches for a missing copy/,
   );
   assert.doesNotMatch(document.body.textContent ?? "", /aired seasons/);
 });
@@ -668,7 +668,7 @@ test("saving a policy PATCHes the title and reports the server's answer", async 
   fireEvent.change(screen.getByRole("combobox", { name: "Tracking" }), {
     target: { value: "all" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Save policy" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
   await waitFor(() => {
     const patch = (stub?.calls ?? []).find(
@@ -677,7 +677,7 @@ test("saving a policy PATCHes the title and reports the server's answer", async 
     assert.ok(patch, "the policy route was not called");
     assert.deepEqual(patch.body, { tracking: "all", favourite: false });
   });
-  assert.ok(await screen.findByText("Saved: tracking all."));
+  assert.ok(await screen.findByText("Policy saved: tracking all."));
 });
 
 test("bulk policy applies to every checked title without restoring a selection cleared by a media switch", async () => {
@@ -826,7 +826,7 @@ test("Library cards expose the title's next step and quick policy actions", asyn
   fireEvent.click(screen.getByRole("button", { name: "More actions for Abbey Road" }));
   assert.ok(await screen.findByRole("menuitem", { name: "Fix match" }));
   assert.ok(
-    screen.getByRole("menuitem", { name: "Wanted — add a missing release to Wanted (current)" }),
+    screen.getByRole("menuitem", { name: "Wanted — search for a missing release (current)" }),
   );
   assertNoForbiddenText();
 });
@@ -880,10 +880,10 @@ test("a refused policy route is reported, not presented as saved", async () => {
   render(<LibraryPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
   assert.ok(await screen.findByRole("heading", { name: "The Matrix" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Save policy" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Save changes" }));
 
-  assert.ok(await screen.findByText(/does not serve the catalog policy route yet/));
-  assert.equal((document.body.textContent ?? "").includes("Saved:"), false);
+  assert.ok(await screen.findByText(/isn't available on this server yet/));
+  assert.equal((document.body.textContent ?? "").includes("Policy saved"), false);
 });
 
 test("Scan folders opens a separate panel without doing scan work on Collection", async () => {
@@ -1877,11 +1877,11 @@ test("a show's files are grouped by season with episode coordinates", async () =
   );
 
   // The episodes inside a season are ordered and labelled with coordinates.
-  const labels = [...seasonOne.querySelectorAll("tbody tr td:first-child")].map(
+  const labels = [...seasonOne.querySelectorAll("li > span:first-child")].map(
     (cell) => cell.textContent,
   );
   assert.deepEqual(labels, ["S01E01", "S01E02"]);
-  const threeLabels = [...seasonThree.querySelectorAll("tbody tr td:first-child")].map(
+  const threeLabels = [...seasonThree.querySelectorAll("li > span:first-child")].map(
     (cell) => cell.textContent,
   );
   assert.deepEqual(threeLabels, ["S03E01", "S03E02"]);
@@ -1910,8 +1910,8 @@ test("a show's tracking options keep the season wording", async () => {
     .getAllByRole("option")
     .map((option) => option.textContent ?? "");
   assert.equal(labels.length, 4);
-  assert.ok(labels.some((label) => /from my latest season onward/.test(label)));
-  assert.ok(labels.some((label) => /backfill missing episodes and seasons/.test(label)));
+  assert.ok(labels.some((label) => /track new seasons after my latest/.test(label)));
+  assert.ok(labels.some((label) => /fill missing episodes and seasons/.test(label)));
 });
 
 test("bulk tracking offers Forward only when every selected title is a show", async () => {
@@ -1930,7 +1930,7 @@ test("bulk tracking offers Forward only when every selected title is a show", as
     .getAllByRole("option")
     .map((option) => option.textContent ?? "");
   assert.equal(options.length, 4);
-  assert.ok(options.some((label) => /from my latest season onward/.test(label)));
+  assert.ok(options.some((label) => /track new seasons after my latest/.test(label)));
 });
 
 test("the Library media choice survives a reload through the URL", async () => {
@@ -1994,7 +1994,7 @@ test("episode coordinates fall back to the file name when the row carries none",
   assert.ok(await screen.findByRole("heading", { name: "The Simpsons" }));
   const seasonOne = (await screen.findByText("Season 1")).closest("details");
   assert.ok(seasonOne !== null);
-  const labels = [...seasonOne.querySelectorAll("tbody tr td:first-child")].map(
+  const labels = [...seasonOne.querySelectorAll("li > span:first-child")].map(
     (cell) => cell.textContent,
   );
   assert.deepEqual(labels, ["S01E01", "S01E02"]);
