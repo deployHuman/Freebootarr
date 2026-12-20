@@ -1,5 +1,5 @@
 import type { MediaType } from "../../domain.js";
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
 import { isActiveWantedState } from "../../library/catalog.js";
 import { requireText } from "../../validators.js";
 import { wantedCapRefusal, type WantedLimits } from "../limits.js";

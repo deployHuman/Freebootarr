@@ -5,6 +5,7 @@
  * valid, the run simply did not choose it.
  */
 
+import { GATE, OUTCOME } from "../../domain.js";
 import { messageOf } from "../../errors.js";
 import type {
   CandidateSource,
@@ -126,7 +127,7 @@ export function applyDedupe(evaluated: Evaluated[]): void {
   // for it exists in this run.
   const byKey = new Map<string, Evaluated[]>();
   for (const entry of evaluated) {
-    if (entry.outcome !== "published") continue;
+    if (entry.outcome !== OUTCOME.published) continue;
     const group = byKey.get(entry.key);
     if (group === undefined) byKey.set(entry.key, [entry]);
     else group.push(entry);
@@ -138,9 +139,9 @@ export function applyDedupe(evaluated: Evaluated[]): void {
     for (const loser of ranked.slice(1)) {
       const winnerName = winner.subjectName.length > 0 ? winner.subjectName : winner.subjectId;
       const winnerScore = winner.score === null ? "" : ` (score ${formatScore(winner.score)})`;
-      loser.outcome = "deferred";
-      loser.gate = "superseded";
-      loser.reasons = [deferReason("superseded", `superseded by ${winnerName}${winnerScore}`)];
+      loser.outcome = OUTCOME.deferred;
+      loser.gate = GATE.superseded;
+      loser.reasons = [deferReason(GATE.superseded, `superseded by ${winnerName}${winnerScore}`)];
       loser.reason = null;
     }
   }
@@ -155,15 +156,15 @@ export function applySourceCap(
   // by score then key makes the cut deterministic with or without ties.
   for (let sourceIndex = 0; sourceIndex < sourceCount; sourceIndex += 1) {
     const survivors = evaluated
-      .filter((entry) => entry.sourceIndex === sourceIndex && entry.outcome === "published")
+      .filter((entry) => entry.sourceIndex === sourceIndex && entry.outcome === OUTCOME.published)
       .sort(compareCandidates);
     const dropped = survivors.slice(limitPerSource);
     for (const entry of dropped) {
-      entry.outcome = "deferred";
-      entry.gate = "source_cap";
+      entry.outcome = OUTCOME.deferred;
+      entry.gate = GATE.sourceCap;
       entry.reasons = [
         deferReason(
-          "source_cap",
+          GATE.sourceCap,
           `source cap of ${limitPerSource} reached; ${entry.score === null ? "unscored" : formatScore(entry.score)} ranked below the ${Math.min(limitPerSource, survivors.length)} kept candidate(s)`,
         ),
       ];

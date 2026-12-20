@@ -13,6 +13,7 @@
 
 import type { MediaType } from "../domain.js";
 import type { ScreenMetadataDetails } from "../metadata/screen.js";
+import { WANTED_STATE } from "../wanted/types.js";
 import { tvSeriesKeyOf } from "./episodes.js";
 
 export const CATALOG_STATUSES = ["owned", "partial", "wanted", "missing", "never"] as const;
@@ -339,7 +340,11 @@ export function isCatalogSort(value: unknown): value is CatalogSort {
 
 /** Wanted states that still mean "we are pursuing this"; imported/ignored do not. */
 export function isActiveWantedState(state: string): boolean {
-  return state === "wanted" || state === "found" || state === "grabbed";
+  return (
+    state === WANTED_STATE.wanted ||
+    state === WANTED_STATE.found ||
+    state === WANTED_STATE.grabbed
+  );
 }
 
 export function defaultPolicyFor(

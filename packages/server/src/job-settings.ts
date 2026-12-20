@@ -17,6 +17,7 @@ import {
   effectiveSettings,
   jobSettingValues,
   loggerFor,
+  messageOf,
   type JobConfiguration,
   type JobScheduler,
   type Settings,
@@ -51,7 +52,7 @@ export function applyJobSettings(
     // because a timer could not be re-armed would be the worse trade. The
     // next settings save or process start applies it again.
     loggerFor("jobs").warn("the scheduler did not accept the new job settings", {
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
   }
 }

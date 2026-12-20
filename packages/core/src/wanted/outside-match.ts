@@ -15,10 +15,10 @@ import {
   tvReleaseMatches,
 } from "./acquire-match.js";
 import { wantedAcquireQueryOf } from "./acquire-evaluate.js";
-import type { WantedItem } from "./types.js";
+import { WANTED_STATE, type WantedItem } from "./types.js";
 
 /** Wanted states an outside download may still satisfy. */
-export const OUTSIDE_MATCH_WANTED_STATES = ["wanted", "found", "grabbed"] as const;
+export const OUTSIDE_MATCH_WANTED_STATES = [WANTED_STATE.wanted, WANTED_STATE.found, WANTED_STATE.grabbed] as const;
 
 export function isOutsideMatchWanted(item: Pick<WantedItem, "state">): boolean {
   return (OUTSIDE_MATCH_WANTED_STATES as readonly string[]).includes(item.state);

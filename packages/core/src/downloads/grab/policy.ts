@@ -3,11 +3,12 @@
  * absence streaks and turned-down releases, all over `GrabManagerRuntime`.
  */
 
+import { CLIENT_STATE } from "../../clients/types.js";
 import { CONFIG } from "../../config/index.js";
 import { MS_PER_DAY } from "../../time.js";
 import { GRAB_END_REASON } from "../end-reason.js";
 import { retryDelayDays, type ClientObservation } from "../machine.js";
-import type { DownloadState } from "../types.js";
+import { DOWNLOAD_STATE, type DownloadState } from "../types.js";
 import type { GrabManagerRuntime } from "./runtime.js";
 
 export class GrabPolicy {
@@ -92,7 +93,7 @@ export class GrabPolicy {
     // `noteStallFailure` writes it after this block. Every other ending
     // clears it, because the next attempt of the release starts a new
     // streak rather than continuing an old one.
-    if (!(next === "failed" && reason === GRAB_END_REASON.stalledTooLong)) {
+    if (!(next === DOWNLOAD_STATE.failed && reason === GRAB_END_REASON.stalledTooLong)) {
       this.runtime.stallRetries.delete(releaseId);
     }
     // A release turned down for one bad link stays turned down for as long
@@ -107,11 +108,11 @@ export class GrabPolicy {
     reason: string | null,
     at: number,
   ): void {
-    if (next === "finished") {
+    if (next === DOWNLOAD_STATE.finished) {
       // A finish clears the stall streak, so the next send is immediate.
       this.runtime.stallRetries.delete(releaseId);
     }
-    if (next === "failed" && reason === GRAB_END_REASON.stalledTooLong) {
+    if (next === DOWNLOAD_STATE.failed && reason === GRAB_END_REASON.stalledTooLong) {
       this.noteStallFailure(releaseId, at);
     }
   }
@@ -131,7 +132,8 @@ export class GrabPolicy {
 
     // Time spent not downloading is not evidence of a stall: a paused or
     // queued job resumes with its clock where it left off.
-    const idle = observation.state === "paused" || observation.state === "queued";
+    const idle =
+      observation.state === CLIENT_STATE.paused || observation.state === CLIENT_STATE.queued;
     if (!reachable || idle) {
       if (mark !== undefined) this.runtime.progressMarks.set(grabId, { ...mark, at });
       return mark?.elapsedMs ?? 0;

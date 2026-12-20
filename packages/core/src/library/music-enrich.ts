@@ -16,7 +16,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { mapBounded } from "../concurrency.js";
-import { appendEvent } from "../events.js";
+import { OPERATION_ACTION, OPERATION_OUTCOME } from "../domain.js";
+import { appendEvent } from "../events/stream.js";
+import { EVENT_TYPE } from "../events/types.js";
 import {
   isRetryableProviderError,
   type ProviderCandidate,
@@ -74,6 +76,7 @@ import { providerOutageOf, type MusicEnrichProvider } from "./music-enrich-provi
 import { readEmbeddedTags, tagReaderSupports } from "./tags.js";
 import { writeCanonicalMusicTags } from "./tag-repair.js";
 import { sniffImage } from "./artwork-cache.js";
+import { messageOf } from "../errors.js";
 
 export {
   MUSIC_ENRICH_SKIP_CODE,
@@ -96,9 +99,9 @@ export {
 const MUSIC_FILE_LIMIT = 500;
 
 export const LIBRARY_MUSIC_EVENT = Object.freeze({
-  enriched: "library.music.enriched",
-  enrichFailed: "library.music.enrich_failed",
-  enrichQueued: "library.music.enrich_queued",
+  enriched: EVENT_TYPE.libraryMusicEnriched,
+  enrichFailed: EVENT_TYPE.libraryMusicEnrichFailed,
+  enrichQueued: EVENT_TYPE.libraryMusicEnrichQueued,
 } as const);
 
 export interface MusicEnrichAlbumInput {
@@ -199,7 +202,7 @@ async function resolveReleaseMetadata(
     } catch (error) {
       return {
         kind: "failed",
-        reason: `MusicBrainz lookup failed: ${error instanceof Error ? error.message : String(error)}`,
+        reason: `MusicBrainz lookup failed: ${messageOf(error)}`,
         retryable: isRetryableProviderError(error),
         outage: providerOutageOf(error),
       };
@@ -218,7 +221,7 @@ async function resolveReleaseMetadata(
   } catch (error) {
     return {
       kind: "failed",
-      reason: `MusicBrainz search failed: ${error instanceof Error ? error.message : String(error)}`,
+      reason: `MusicBrainz search failed: ${messageOf(error)}`,
       retryable: isRetryableProviderError(error),
       outage: providerOutageOf(error),
     };
@@ -240,7 +243,7 @@ async function resolveReleaseMetadata(
     } catch (error) {
       return {
         kind: "failed",
-        reason: `MusicBrainz lookup failed: ${error instanceof Error ? error.message : String(error)}`,
+        reason: `MusicBrainz lookup failed: ${messageOf(error)}`,
         retryable: isRetryableProviderError(error),
         outage: providerOutageOf(error),
       };
@@ -496,8 +499,8 @@ export async function enrichMusicAlbum(input: MusicEnrichAlbumInput): Promise<Mu
         })
       : {
           path: fact.path,
-          action: "refuse" as const,
-          outcome: "refused" as const,
+          action: OPERATION_ACTION.refuse,
+          outcome: OPERATION_OUTCOME.refused,
           changes: [],
           backupPath: null,
           code: "unsupported-format",

@@ -21,7 +21,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import {
   createHttpClient,
   type HttpClient,
@@ -30,6 +30,7 @@ import {
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
 import {
+  CLIENT_STATE,
   ClientError,
   clientItem,
   type AddRequest,
@@ -140,14 +141,14 @@ interface Decoded {
 }
 
 function mapState(raw: string): ClientState {
-  if (SEEDING_STATES.has(raw)) return "finished";
-  if (FAILED_STATES.has(raw)) return "failed";
-  if (PAUSED_STATES.has(raw)) return "paused";
-  if (QUEUED_STATES.has(raw)) return "queued";
-  if (DOWNLOADING_STATES.has(raw) || MOVING_STATES.has(raw)) return "downloading";
+  if (SEEDING_STATES.has(raw)) return CLIENT_STATE.finished;
+  if (FAILED_STATES.has(raw)) return CLIENT_STATE.failed;
+  if (PAUSED_STATES.has(raw)) return CLIENT_STATE.paused;
+  if (QUEUED_STATES.has(raw)) return CLIENT_STATE.queued;
+  if (DOWNLOADING_STATES.has(raw) || MOVING_STATES.has(raw)) return CLIENT_STATE.downloading;
   // A word this adapter has never seen is a job that needs a decision, not a
   // guess at progress.
-  return "failed";
+  return CLIENT_STATE.failed;
 }
 
 
@@ -225,7 +226,7 @@ function readTorrent(hash: unknown, value: unknown): DelugeTorrent | null {
 
 export class DelugeClient implements DownloadClient {
   readonly id: string;
-  readonly protocol: DownloadProtocol = "torrent";
+  readonly protocol: DownloadProtocol = DOWNLOAD_PROTOCOL.torrent;
 
   private readonly baseUrl: string;
   private readonly password: string;

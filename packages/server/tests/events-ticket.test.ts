@@ -25,8 +25,8 @@ import {
   handleEventsTicket,
   ticketAdmitsStream,
   type EventsTicketStore,
-} from "../src/events-ticket.js";
-import { EVENTS_STREAM_PATH } from "../src/events-stream.js";
+} from "../src/events/ticket.js";
+import { EVENTS_STREAM_PATH } from "../src/events/stream.js";
 
 const TTL_MS = 60_000;
 

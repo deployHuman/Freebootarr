@@ -21,6 +21,8 @@
  * connection and never a second one. A worker gets an HTTP port, not this file.
  */
 
+import { ACTION } from "../domain.js";
+import { DOWNLOAD_STATE } from "../downloads/types.js";
 import { db, tx } from "../db.js";
 
 export interface DecisionRow {
@@ -166,7 +168,7 @@ export function selectWantedDecisionOutcomes(
     .prepare(
       `SELECT media_type, subject_kind, subject_id, run_id, outcome, gate, reasons_json
          FROM decisions
-        WHERE action = 'grab' AND (${clauses.join(" OR ")})
+        WHERE action = '${ACTION.grab}' AND (${clauses.join(" OR ")})
         ORDER BY id`,
     )
     .all(...params) as unknown as DecisionOutcomeRow[];
@@ -252,7 +254,7 @@ export function selectLiveGrabForRelease(releaseId: string): { state: string } |
   const row = db()
     .prepare(
       "SELECT state FROM grabs WHERE release_id = ?" +
-        " AND state NOT IN ('failed','vanished')" +
+        ` AND state NOT IN ('${DOWNLOAD_STATE.failed}','${DOWNLOAD_STATE.vanished}')` +
         " ORDER BY created_at_ms DESC, rowid DESC LIMIT 1",
     )
     .get(releaseId) as unknown as { state: string } | undefined;

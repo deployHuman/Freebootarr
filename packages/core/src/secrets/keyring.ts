@@ -39,6 +39,7 @@ import {
   SECRET_KEY_BYTES,
 } from "./envelope.js";
 import { randomBytes } from "node:crypto";
+import { messageOf } from "../errors.js";
 
 const ENV_NAMES = ["FREEBOOTARR_PROVIDER_KEY", "OVERTURE_PROVIDER_KEY"] as const;
 const ARCHIVE_DIR = "keys";
@@ -144,7 +145,7 @@ export class SecretKeyring {
         keyFile: null,
         createdAt: null,
         archivedKeys: this.#archived().length,
-        problem: error instanceof Error ? error.message : String(error),
+        problem: messageOf(error),
       };
     }
     const keyFile = current?.keyFile ?? null;
@@ -250,7 +251,7 @@ export class SecretKeyring {
         // A set-but-invalid override is a configuration error; falling back to
         // the file would hide a typo behind a key that still works today.
         throw new SecretEnvelopeError(
-          `${name} is set but invalid: ${error instanceof Error ? error.message : String(error)}`,
+          `${name} is set but invalid: ${messageOf(error)}`,
           "secret-key-invalid",
         );
       }
@@ -270,7 +271,7 @@ export class SecretKeyring {
       return decodeKeyMaterial(text);
     } catch (error) {
       throw new SecretEnvelopeError(
-        `the secret key file ${file} is invalid: ${error instanceof Error ? error.message : String(error)}`,
+        `the secret key file ${file} is invalid: ${messageOf(error)}`,
         code,
       );
     }

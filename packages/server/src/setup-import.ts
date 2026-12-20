@@ -17,6 +17,7 @@ import {
   ARR_KEY_MAX_LENGTH,
   ARR_KINDS,
   ArrImportError,
+  EVENT_TYPE,
   MEDIA_ENABLED_LEAF,
   MEDIA_ROOT_LEAF,
   MEDIA_TYPES,
@@ -304,7 +305,7 @@ export async function handleSetupImport(
       sourceKey: key.key,
     });
     appendEvent({
-      type: "setup.arr_import",
+      type: EVENT_TYPE.setupArrImport,
       actor: "setup:arr-import",
       payload: {
         kind: snapshot.kind,

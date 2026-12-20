@@ -37,10 +37,12 @@ import path from "node:path";
 
 import { CONFIG, BYTES_PER_MB } from "../config/index.js";
 import { createHttpClient } from "../http/index.js";
+import { isRecord, tryParseJson } from "../json.js";
 import { loggerFor } from "../logs/root.js";
 import { artworkDir } from "../paths.js";
 import { selectSubjectArtworkRefs } from "../persist/metadata.js";
 import type { ArtworkRef } from "./catalog.js";
+import { messageOf } from "../errors.js";
 
 const CACHE_VERSION = 1;
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/";
@@ -364,37 +366,35 @@ function isBlobKey(value: string): boolean {
 }
 
 function parseMeta(raw: string): MetaRecord | null {
-  try {
-    const value = JSON.parse(raw) as Partial<MetaRecord>;
-    if (
-      value.version !== CACHE_VERSION ||
-      typeof value.source !== "object" ||
-      value.source === null ||
-      typeof value.source.provider !== "string" ||
-      typeof value.sha256 !== "string" ||
-      typeof value.relative !== "string" ||
-      typeof value.mime !== "string" ||
-      typeof value.bytes !== "number" ||
-      typeof value.fetchedAt !== "string"
-    ) {
-      return null;
-    }
-    if (!isHexOf(value.sha256, 64)) return null;
-    if (!isBlobKey(value.relative)) return null;
-    return {
-      version: CACHE_VERSION,
-      source: value.source,
-      sha256: value.sha256,
-      relative: value.relative,
-      mime: value.mime,
-      bytes: value.bytes,
-      width: typeof value.width === "number" ? value.width : null,
-      height: typeof value.height === "number" ? value.height : null,
-      fetchedAt: value.fetchedAt,
-    };
-  } catch {
+  const parsed = tryParseJson(raw);
+  if (!parsed.ok || !isRecord(parsed.value)) return null;
+  const value = parsed.value as Partial<MetaRecord>;
+  if (
+    value.version !== CACHE_VERSION ||
+    typeof value.source !== "object" ||
+    value.source === null ||
+    typeof value.source.provider !== "string" ||
+    typeof value.sha256 !== "string" ||
+    typeof value.relative !== "string" ||
+    typeof value.mime !== "string" ||
+    typeof value.bytes !== "number" ||
+    typeof value.fetchedAt !== "string"
+  ) {
     return null;
   }
+  if (!isHexOf(value.sha256, 64)) return null;
+  if (!isBlobKey(value.relative)) return null;
+  return {
+    version: CACHE_VERSION,
+    source: value.source,
+    sha256: value.sha256,
+    relative: value.relative,
+    mime: value.mime,
+    bytes: value.bytes,
+    width: typeof value.width === "number" ? value.width : null,
+    height: typeof value.height === "number" ? value.height : null,
+    fetchedAt: value.fetchedAt,
+  };
 }
 
 async function writeAtomic(target: string, data: string | Uint8Array): Promise<void> {
@@ -496,7 +496,7 @@ export async function storeArtworkBytes(
     return cachedFrom(record, dir);
   } catch (error) {
     loggerFor("artwork.cache").warn("could not write the artwork cache", {
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
     return null;
   }
@@ -548,7 +548,7 @@ export async function fetchArtwork(
     // redirect, and a provider that is down must not break a catalog page.
     loggerFor("artwork.cache").info("artwork fetch failed", {
       provider: source.provider,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
     return null;
   }
@@ -724,8 +724,10 @@ export function referencedArtworkKeys(): Set<string> {
   for (const row of selectSubjectArtworkRefs()) {
     for (const raw of [row.posterRefJson, row.backdropRefJson]) {
       if (raw === null) continue;
+      const parsed = tryParseJson(raw);
+      if (!parsed.ok) continue;
       try {
-        const source = artworkSourceOf(JSON.parse(raw) as ArtworkRef);
+        const source = artworkSourceOf(parsed.value as ArtworkRef);
         if (source !== null) keys.add(artworkSourceKey(source));
       } catch {
         // A malformed historical row cannot protect a file it cannot name.
@@ -761,12 +763,9 @@ export async function listArtworkCacheCandidates(options: {
       ["backdrop", row.backdropRefJson],
     ] as const) {
       if (raw === null) continue;
-      let ref: ArtworkRef;
-      try {
-        ref = JSON.parse(raw) as ArtworkRef;
-      } catch {
-        continue;
-      }
+      const parsed = tryParseJson(raw);
+      if (!parsed.ok) continue;
+      const ref = parsed.value as ArtworkRef;
       const source = artworkSourceOf(ref);
       if (source === null) continue;
       if (existing !== null && existing.has(artworkSourceKey(source))) continue;

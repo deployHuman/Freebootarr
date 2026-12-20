@@ -5,7 +5,7 @@
 
 import { PROVIDER_ID_MAX_LENGTH } from "../../registry/types.js";
 import { ARR_PROVIDER_FIELDS } from "../sources.js";
-import { trimmedText } from "../../text/values.js";
+import { stripTrailingSlash, trimmedText } from "../../text/index.js";
 
 export function firstText(fields: Readonly<Record<string, unknown>>, names: readonly string[]): string {
   for (const name of names) {
@@ -28,7 +28,7 @@ export function secretPresent(fields: Readonly<Record<string, unknown>>, names: 
 
 export function baseUrlOf(settings: Readonly<Record<string, unknown>>): string {
   const value = trimmedText(settings[ARR_PROVIDER_FIELDS.baseUrl]);
-  return value.replace(/\/+$/, "");
+  return stripTrailingSlash(value);
 }
 
 export function urlEquivalent(left: string, right: string): boolean {
@@ -39,7 +39,7 @@ export function urlEquivalent(left: string, right: string): boolean {
       url.search = "";
       return url.toString().replace(/\/+$/, "");
     } catch {
-      return value.trim().replace(/\/+$/, "");
+      return stripTrailingSlash(value);
     }
   };
   return normalise(left) === normalise(right);

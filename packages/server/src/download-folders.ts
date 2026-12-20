@@ -10,6 +10,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   ClientError,
+  EVENT_TYPE,
   ProviderRegistryError,
   appendEvent,
   applyDownloadFolders,
@@ -131,7 +132,7 @@ export async function handleDownloadFolders(
 
   if (!result.dryRun && result.changed) {
     appendEvent({
-      type: "provider.folders_provisioned",
+      type: EVENT_TYPE.providerFoldersProvisioned,
       actor,
       subjectKind: "provider",
       subjectId: provider.id,

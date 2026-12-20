@@ -54,7 +54,7 @@ import { defaultArtworkCacheDeps, type ArtworkCacheDeps } from "../artwork-cache
 import { defaultCompatDeps, type CompatDeps } from "../compat.js";
 import { defaultDownloadsDeps, type DownloadsDeps } from "../downloads.js";
 import { discoverDepsFor, type DiscoverDeps } from "../discover.js";
-import { createEventsTicketStore, type EventsTicketStore } from "../events-ticket.js";
+import { createEventsTicketStore, type EventsTicketStore } from "../events/ticket.js";
 import { defaultJobsDeps, type JobsDeps } from "../jobs.js";
 import { autoImportScan } from "../library-auto-import.js";
 import { defaultLibraryAdoptDeps, type LibraryAdoptDeps } from "../library-adopt.js";

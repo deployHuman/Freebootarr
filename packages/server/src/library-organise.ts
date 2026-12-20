@@ -16,6 +16,7 @@ import {
   type OrganiseRequest,
   type UndoPlan,
 } from "@freebootarr/core";
+import { toError } from "./failure-http.js";
 import {
   HttpError,
   dryRunOf,
@@ -78,7 +79,7 @@ function organiseRequest(raw: unknown): OrganiseRequest {
 
 function organiseFailure(error: unknown): Error {
   if (error instanceof OrganiseRequestError) return new HttpError(400, error.message);
-  return error instanceof Error ? error : new Error(String(error));
+  return toError(error);
 }
 
 function runIdParam(raw: string | undefined): string {

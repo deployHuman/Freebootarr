@@ -12,6 +12,7 @@
  * episodes of one series are two wanted items and a season pack is one.
  */
 
+import { OUTCOME } from "../../domain.js";
 import { MediaPolicy } from "../../engine/registry.js";
 import { episodeIdentityValidator } from "../../engine/media/tv.js";
 import type { Validator, Validation } from "../../engine/types.js";
@@ -89,7 +90,7 @@ export function tvIdentify(candidate: TvEpisodeCandidate): { subjectId: string; 
 }
 
 export function tvPromoteWhen(_candidate: TvEpisodeCandidate, validation: Validation): boolean {
-  return validation.outcome === "approved";
+  return validation.outcome === OUTCOME.approved;
 }
 
 /** The wanted domain id for TV episodes. */

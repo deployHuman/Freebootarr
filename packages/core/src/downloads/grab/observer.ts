@@ -13,11 +13,13 @@ import {
   type StallPolicy,
 } from "../machine.js";
 import {
+  DOWNLOAD_STATE,
   isTerminalDownloadState,
   type GrabRecord,
 } from "../types.js";
 import type { GrabJournal } from "./journal.js";
 import type { GrabPolicy } from "./policy.js";
+import { messageOf } from "../../errors.js";
 
 export interface ObserveResult {
   readonly grab: GrabRecord;
@@ -74,7 +76,8 @@ export class GrabObserver {
         }
         const item = await client.get(grab.clientItemId);
         if (item === null) {
-          const requiredGrace = grab.state === "sent" ? this.sentGraceMs : this.vanishGraceMs;
+          const requiredGrace =
+            grab.state === DOWNLOAD_STATE.sent ? this.sentGraceMs : this.vanishGraceMs;
           const confirmed = this.policy.noteAbsent(
             grab.id,
             at,
@@ -96,7 +99,7 @@ export class GrabObserver {
         this.logger.debug("download client read failed", {
           grabId: grab.id,
           clientId: grab.clientId,
-          message: error instanceof Error ? error.message : String(error),
+          message: messageOf(error),
         });
         reachable = false;
         observation = UNREACHABLE_OBSERVATION;
@@ -118,12 +121,12 @@ export class GrabObserver {
       this.policy.settleAfterTransition(grab.releaseId, next, reason, at);
 
       await this.journal.persist(updated);
-      if (next === "finished") {
+      if (next === DOWNLOAD_STATE.finished) {
         this.logger.info("download finished", { grabId: updated.id, releaseId: updated.releaseId });
       }
       // Only the crossing into `stalled` is news; every later poll repeats
       // the same observation and would bury the transition.
-      if (next === "stalled" && grab.state !== "stalled") {
+      if (next === DOWNLOAD_STATE.stalled && grab.state !== DOWNLOAD_STATE.stalled) {
         this.logger.warn("download stalled", {
           grabId: updated.id,
           releaseId: updated.releaseId,

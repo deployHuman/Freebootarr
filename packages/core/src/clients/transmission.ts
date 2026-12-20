@@ -24,7 +24,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import {
   createHttpClient,
   HttpError,
@@ -34,6 +34,7 @@ import {
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
 import {
+  CLIENT_STATE,
   ClientError,
   clientItem,
   type AddRequest,
@@ -156,11 +157,11 @@ interface RpcOptions {
 }
 
 function mapState(status: number, progress: number): ClientState {
-  if (status === 0) return progress >= 1 ? "finished" : "paused";
-  if (status === 1 || status === 2 || status === 3) return "queued";
-  if (status === 4) return "downloading";
-  if (status === 5 || status === 6) return "finished";
-  return "failed";
+  if (status === 0) return progress >= 1 ? CLIENT_STATE.finished : CLIENT_STATE.paused;
+  if (status === 1 || status === 2 || status === 3) return CLIENT_STATE.queued;
+  if (status === 4) return CLIENT_STATE.downloading;
+  if (status === 5 || status === 6) return CLIENT_STATE.finished;
+  return CLIENT_STATE.failed;
 }
 
 function detailFor(status: number, error: string): string | null {
@@ -267,7 +268,7 @@ function labelsOf(request: AddRequest): readonly string[] {
 
 export class TransmissionClient implements DownloadClient {
   readonly id: string;
-  readonly protocol: DownloadProtocol = "torrent";
+  readonly protocol: DownloadProtocol = DOWNLOAD_PROTOCOL.torrent;
 
   private readonly baseUrl: string;
   private readonly authorization: string | null;

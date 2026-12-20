@@ -36,13 +36,13 @@ const SUBJECTS = {
 } as const;
 
 let app: E2eApp;
-let streamModule: typeof import("../src/events-stream.js");
+let streamModule: typeof import("../src/events/stream.js");
 const openControllers = new Set<AbortController>();
 const ids: Record<keyof typeof SUBJECTS, number> = { a: 0, b: 0, c: 0, d: 0 };
 
 before(async () => {
   app = await startE2eApp();
-  streamModule = await import("../src/events-stream.js");
+  streamModule = await import("../src/events/stream.js");
   assert.equal(streamModule.eventStreamClientCount(), 0);
 
   for (const key of ["a", "b", "c"] as const) {

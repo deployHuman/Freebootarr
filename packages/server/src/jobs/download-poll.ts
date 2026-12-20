@@ -4,7 +4,10 @@
  */
 
 import {
+  ACTION,
+  DOWNLOAD_STATE,
   WANTED_REASON,
+  WANTED_STATE,
   getDecision,
   messageOf,
   type DownloadState,
@@ -66,23 +69,23 @@ function requeueEndedGrabs(
   for (const grab of grabs) {
     if (grab.decisionId === null) continue;
     const decision = getDecision(grab.decisionId);
-    if (decision === null || decision.action !== "grab") continue;
+    if (decision === null || decision.action !== ACTION.grab) continue;
     const items = wantedStore.listWhere(
       (entry) =>
         entry.mediaType === decision.mediaType &&
         entry.subjectKind === decision.subjectKind &&
         entry.subjectId === decision.subjectId &&
-        entry.state === "grabbed",
+        entry.state === WANTED_STATE.grabbed,
     );
     if (items.length === 0) continue;
-    const reason = grab.state === "vanished"
+    const reason = grab.state === DOWNLOAD_STATE.vanished
       ? "grab vanished from the client; back in the queue"
       : `grab failed (${grab.endReason ?? "failed"}); back in the queue`;
     const reasonCode =
-      grab.state === "vanished" ? WANTED_REASON["grab-vanished"] : WANTED_REASON["grab-failed"];
+      grab.state === DOWNLOAD_STATE.vanished ? WANTED_REASON["grab-vanished"] : WANTED_REASON["grab-failed"];
     for (const item of items) {
       try {
-        wantedStore.setState(item.id, "wanted", reason, "job:download-poll", reasonCode);
+        wantedStore.setState(item.id, WANTED_STATE.wanted, reason, "job:download-poll", reasonCode);
         requeued += 1;
         context.log.info("wanted item returned to wanted after its grab ended", {
           wantedId: item.id,
@@ -139,10 +142,10 @@ export function createDownloadPollHandler(
     for (const outcome of reconciled) {
       if (outcome.outcome !== "abandoned" || outcome.grabId === null) continue;
       const grab = await deps.store.getGrab(outcome.grabId);
-      if (grab !== null && (grab.state === "failed" || grab.state === "vanished")) ended.push(grab);
+      if (grab !== null && (grab.state === DOWNLOAD_STATE.failed || grab.state === DOWNLOAD_STATE.vanished)) ended.push(grab);
     }
     for (const result of observed) {
-      if (result.grab.state === "failed" || result.grab.state === "vanished") ended.push(result.grab);
+      if (result.grab.state === DOWNLOAD_STATE.failed || result.grab.state === DOWNLOAD_STATE.vanished) ended.push(result.grab);
     }
     let requeued = 0;
     if (ended.length > 0) {

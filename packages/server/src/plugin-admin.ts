@@ -12,6 +12,7 @@ import path from "node:path";
 import {
   analysePlugin,
   materialiseBundle,
+  messageOf,
   PluginActivationError,
   PluginBundleError,
   PluginManifestError,
@@ -128,7 +129,7 @@ function sourceOf(
         id: "source-unreadable",
         severity: "blocking",
         title: "Entry source could not be read",
-        detail: error instanceof Error ? error.message : String(error),
+        detail: messageOf(error),
       },
     };
   }

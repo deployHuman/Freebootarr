@@ -8,6 +8,7 @@
 
 import type { Stats } from "node:fs";
 
+import { EVENT_TYPE } from "../../events/types.js";
 import {
   OPERATION_ACTION,
   OPERATION_OUTCOME,
@@ -24,7 +25,7 @@ import type {
 } from "../catalog.js";
 import type { MetadataWriteAlias } from "../metadata-nfo.js";
 
-export const METADATA_WRITTEN_EVENT = "library.metadata.written";
+export const METADATA_WRITTEN_EVENT = EVENT_TYPE.libraryMetadataWritten;
 
 export const METADATA_WRITE_REFUSALS = [
   "no-root",

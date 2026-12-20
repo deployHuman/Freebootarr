@@ -11,6 +11,7 @@ import {
   COMPAT_COMMANDS,
   compatCommandSpec,
   mediaEnabled,
+  messageOf,
   MOVIE_FEATURE_DOMAIN_ID,
   runDiscovery,
   selectCompatTitleById,
@@ -345,7 +346,7 @@ export async function handleCommand(
   } catch (error) {
     outcome = {
       status: "failed",
-      message: error instanceof Error ? error.message : String(error),
+      message: messageOf(error),
     };
   }
   const endedAt = new Date(deps.now()).toISOString();

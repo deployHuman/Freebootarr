@@ -13,6 +13,8 @@
  */
 
 import type { Logger } from "../logs/logger.js";
+import { messageOf } from "../errors.js";
+import { EVENT_TYPE } from "../events/types.js";
 
 export const JOB_RUN_STATUSES = ["running", "ok", "failed", "skipped", "timed-out"] as const;
 export type JobRunStatus = (typeof JOB_RUN_STATUSES)[number];
@@ -34,8 +36,8 @@ export type JobSummary = Record<string, unknown>;
  * emitted.
  */
 /** The event types a job attempt emits; ordinary successes write none. */
-export const JOB_FINISHED_EVENT = "job.finished";
-export const JOB_FAILED_EVENT = "job.failed";
+export const JOB_FINISHED_EVENT = EVENT_TYPE.jobFinished;
+export const JOB_FAILED_EVENT = EVENT_TYPE.jobFailed;
 export const JOB_EVENT_TYPES = [JOB_FINISHED_EVENT, JOB_FAILED_EVENT] as const;
 export type JobEventType = (typeof JOB_EVENT_TYPES)[number];
 
@@ -164,10 +166,5 @@ export function summaryOf(value: unknown): JobSummary | null {
 }
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  try {
-    return String(error);
-  } catch {
-    return "unprintable failure";
-  }
+  return messageOf(error, "unprintable failure");
 }

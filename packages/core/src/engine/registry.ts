@@ -12,7 +12,7 @@
  * - an out-of-range score is an error, never coerced to zero.
  */
 
-import { MEDIA_TYPES, isGate, type MediaType } from "../domain.js";
+import { MEDIA_TYPES, OUTCOME, isGate, type MediaType } from "../domain.js";
 import { requireIdentifier, requirePositiveInteger } from "../validators.js";
 import type {
   MediaPolicyContract,
@@ -173,11 +173,11 @@ export class MediaPolicy<TCandidate> implements MediaPolicyContract<TCandidate> 
     }
 
     if (reasons.length === 0) {
-      return { outcome: "approved", gate: null, reasons: [] };
+      return { outcome: OUTCOME.approved, gate: null, reasons: [] };
     }
 
     const rejected = reasons.find((reason) => reason.severity === "reject");
-    if (rejected !== undefined) return { outcome: "rejected", gate: rejected.code, reasons };
+    if (rejected !== undefined) return { outcome: OUTCOME.rejected, gate: rejected.code, reasons };
     // A deferred outcome still names the first reason as its gate, so a validator
     // that returned no reason at all is a programming error rather than a decision.
     const first = reasons[0];
@@ -186,7 +186,7 @@ export class MediaPolicy<TCandidate> implements MediaPolicyContract<TCandidate> 
       // says so, and a decision without a reason must never travel as `undefined`.
       throw new Error("a deferred decision must name a reason");
     }
-    return { outcome: "deferred", gate: first.code, reasons };
+    return { outcome: OUTCOME.deferred, gate: first.code, reasons };
   }
 }
 

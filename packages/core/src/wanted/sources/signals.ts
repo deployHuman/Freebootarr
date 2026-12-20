@@ -18,7 +18,7 @@ import { DISCOVERY_DEFAULTS } from "../../config/discovery.js";
 import { createHttpClient, HttpError } from "../../http/index.js";
 import { providerQueueFor } from "../../provider-pacing.js";
 import type { SerialThrottle } from "../../http/throttle.js";
-import { foldKey } from "../../text/index.js";
+import { foldKey, stripTrailingSlash } from "../../text/index.js";
 import { isRecord } from "../../json.js";
 
 /**
@@ -232,9 +232,6 @@ function isFresh(stamp: string, cutoff: number): boolean {
   return Number.isFinite(parsed) && parsed >= cutoff;
 }
 
-function stripTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, "");
-}
 
 function toCount(value: unknown): number {
   const parsed =

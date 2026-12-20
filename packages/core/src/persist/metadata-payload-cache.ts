@@ -11,6 +11,7 @@
  */
 
 import { db, tx } from "../db.js";
+import { tryParseJson } from "../json.js";
 import type {
   CachedPayload,
   PayloadCachePruneOptions,
@@ -67,14 +68,10 @@ export function readMetadataPayload(provider: string, cacheKey: string): CachedP
     )
     .get(provider, cacheKey) as PayloadRow | undefined;
   if (row === undefined) return null;
-  let payload: unknown;
-  try {
-    payload = JSON.parse(row.payload_json);
-  } catch {
-    return null;
-  }
+  const parsed = tryParseJson(row.payload_json);
+  if (!parsed.ok) return null;
   return {
-    payload,
+    payload: parsed.value,
     fetchedAtMs: row.fetched_at_ms,
     expiresAtMs: row.expires_at_ms,
     bytes: row.bytes,

@@ -31,6 +31,7 @@ import {
 } from "../persist/library-fingerprints.js";
 import type { FingerprintAlbumResult } from "./identify.js";
 import type { AcoustIdMatch, FingerprintResult } from "./scan-types.js";
+import { messageOf } from "../errors.js";
 
 /** The settings key that carries the AcoustID application key. */
 export const ACOUSTID_KEY_SETTING = "lookups.acoustid_api_key";
@@ -88,7 +89,7 @@ export async function probeAcoustIdKey(
       }
       return { status: error.status, reason: "AcoustID is unavailable" };
     }
-    return { status: null, reason: error instanceof Error ? error.message : String(error) };
+    return { status: null, reason: messageOf(error) };
   }
 }
 

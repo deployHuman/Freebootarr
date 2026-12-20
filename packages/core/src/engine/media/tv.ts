@@ -6,7 +6,7 @@
  * a film has editions, an episode does not.
  */
 
-import { RELEASE_RESOLUTIONS } from "../../domain.js";
+import { GATE, RELEASE_RESOLUTIONS } from "../../domain.js";
 import { MediaPolicy } from "../registry.js";
 import { createQualityRater, qualityKnownValidator } from "../quality.js";
 import type { LadderStep, ReasonInput, Validator } from "../types.js";
@@ -82,7 +82,7 @@ export function episodeIdentityValidator(
       if (typeof season !== "number" || !Number.isInteger(season) || season < 0) {
         return [
           {
-            code: "identity",
+            code: GATE.identity,
             severity: "reject",
             message: "no season and no absolute episode number",
           },
@@ -99,7 +99,7 @@ export function episodeIdentityValidator(
         if (!valid) {
           return [
             {
-              code: "identity",
+              code: GATE.identity,
               severity: "reject",
               message: "episode list is not a list of positive integers",
             },

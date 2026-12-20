@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 import { normalisePortablePath } from "../text/index.js";
 import { messageOf } from "../errors.js";
+import { EVENT_TYPE } from "../events/types.js";
 import { IntegrationError } from "../integrations/errors.js";
 import type {
   MediaAlbumMatch,
@@ -33,14 +34,21 @@ import type { Settings } from "../settings.js";
 import { planPlaylistDiff } from "./diff.js";
 import { buildPlaylistSources, type PlaylistAlbumBlueprint } from "./desired.js";
 import { playlistPeriodAt, renderPlaylistName, shiftPeriodKey, validatePlaylistName } from "./period.js";
+import {
+  PLAYLIST_ACTION,
+  PLAYLIST_STATUS,
+  type MediaPlaylistAction,
+  type MediaPlaylistSyncStatus,
+} from "./vocabulary.js";
 
-export type MediaPlaylistAction =
-  | "create"
-  | "update"
-  | "delete"
-  | "unchanged"
-  | "skipped"
-  | "error";
+export {
+  PLAYLIST_ACTION,
+  PLAYLIST_ACTIONS,
+  PLAYLIST_STATUS,
+  PLAYLIST_STATUSES,
+  type MediaPlaylistAction,
+  type MediaPlaylistSyncStatus,
+} from "./vocabulary.js";
 
 export interface MediaPlaylistIntegration {
   readonly id: string;
@@ -73,7 +81,7 @@ export interface MediaPlaylistIntegrationReportView {
   ownerUserId: string | null;
   ownerName: string | null;
   ownerSource: "setting" | "administrator" | "single-user" | "none";
-  status: "synced" | "preview" | "skipped" | "error";
+  status: MediaPlaylistSyncStatus;
   message: string | null;
   playlists: MediaPlaylistSyncItemView[];
 }
@@ -285,13 +293,13 @@ function totalsOf(
     errors: 0,
   };
   for (const report of reports) {
-    if (report.status === "error") totals.errors += 1;
+    if (report.status === PLAYLIST_STATUS.error) totals.errors += 1;
     for (const item of report.playlists) {
-      if (item.action === "create") totals.created += 1;
-      else if (item.action === "update") totals.updated += 1;
-      else if (item.action === "delete") totals.deleted += 1;
-      else if (item.action === "unchanged") totals.unchanged += 1;
-      else if (item.action === "error") totals.errors += 1;
+      if (item.action === PLAYLIST_ACTION.create) totals.created += 1;
+      else if (item.action === PLAYLIST_ACTION.update) totals.updated += 1;
+      else if (item.action === PLAYLIST_ACTION.delete) totals.deleted += 1;
+      else if (item.action === PLAYLIST_ACTION.unchanged) totals.unchanged += 1;
+      else if (item.action === PLAYLIST_ACTION.error) totals.errors += 1;
       totals.pendingAlbums += item.pendingAlbums;
       totals.pendingFiles += item.pendingFiles;
     }
@@ -324,7 +332,7 @@ export async function syncMediaPlaylists(
         ownerUserId: null,
         ownerName: null,
         ownerSource: "none",
-        status: "skipped",
+        status: PLAYLIST_STATUS.skipped,
         message: "media playlists are disabled (playlists.enabled is off)",
         playlists: [],
       })),
@@ -344,7 +352,7 @@ export async function syncMediaPlaylists(
       ownerUserId: null,
       ownerName: null,
       ownerSource: "none" as const,
-      status: "error" as const,
+      status: PLAYLIST_STATUS.error,
       message,
       playlists: [],
     }));
@@ -370,14 +378,14 @@ export async function syncMediaPlaylists(
       ownerUserId: null,
       ownerName: null,
       ownerSource: "none",
-      status: dryRun ? "preview" : "synced",
+      status: dryRun ? PLAYLIST_STATUS.preview : PLAYLIST_STATUS.synced,
       message: null,
       playlists: [],
     };
     reports.push(report);
     const playlists = integration.port.playlists;
     if (playlists === undefined) {
-      report.status = "skipped";
+      report.status = PLAYLIST_STATUS.skipped;
       report.message = `${integration.implementation} does not support playlist management`;
       continue;
     }
@@ -407,7 +415,7 @@ export async function syncMediaPlaylists(
 
         try {
           if (spec.blueprints.length === 0 && !spec.createWhenEmpty && tracked === null) {
-            return emptyItem(spec, "skipped", { message: "no discovery imports for this month yet" });
+            return emptyItem(spec, PLAYLIST_ACTION.skipped, { message: "no discovery imports for this month yet" });
           }
 
           const desiredItemIds: string[] = [];
@@ -445,7 +453,7 @@ export async function syncMediaPlaylists(
           desiredCount = desiredItemIds.length;
 
           if (desiredCount === 0 && !spec.createWhenEmpty && tracked === null) {
-            return emptyItem(spec, "skipped", {
+            return emptyItem(spec, PLAYLIST_ACTION.skipped, {
               pendingAlbums,
               pendingFiles,
               message: "imported discovery albums are not in the media server yet",
@@ -481,7 +489,8 @@ export async function syncMediaPlaylists(
 
           if (mustCreate) {
             const oldRemoteId = tracked?.remotePlaylistId ?? null;
-            const action: MediaPlaylistAction = tracked === null ? "create" : "update";
+            const action: MediaPlaylistAction =
+              tracked === null ? PLAYLIST_ACTION.create : PLAYLIST_ACTION.update;
             const message = nameChanged
               ? "playlist name changed; recreating it"
               : ownerChanged
@@ -564,7 +573,7 @@ export async function syncMediaPlaylists(
                 at: nowIso,
               });
             }
-            return emptyItem(spec, "unchanged", {
+            return emptyItem(spec, PLAYLIST_ACTION.unchanged, {
               remotePlaylistId: remoteId,
               desiredCount,
               currentCount: currentEntries.length,
@@ -592,7 +601,7 @@ export async function syncMediaPlaylists(
               at: nowIso,
             });
           }
-          return emptyItem(spec, "update", {
+          return emptyItem(spec, PLAYLIST_ACTION.update, {
             remotePlaylistId: remoteId,
             desiredCount,
             currentCount: currentEntries.length,
@@ -622,7 +631,7 @@ export async function syncMediaPlaylists(
               // The report still carries the original failure.
             }
           }
-          return emptyItem(spec, "error", {
+          return emptyItem(spec, PLAYLIST_ACTION.error, {
             remotePlaylistId: tracked?.remotePlaylistId ?? null,
             desiredCount,
             pendingAlbums,
@@ -660,7 +669,7 @@ export async function syncMediaPlaylists(
             const note = `older than ${settings.playlists.retention_months} months`;
             if (dryRun) {
               synced.push(
-                emptyItem(base, "delete", {
+                emptyItem(base, PLAYLIST_ACTION.delete, {
                   remotePlaylistId: row.remotePlaylistId,
                   currentCount: row.itemCount,
                   removeCount: row.itemCount,
@@ -674,7 +683,7 @@ export async function syncMediaPlaylists(
             }
             deleteMediaPlaylistRow(row.id);
             synced.push(
-              emptyItem(base, "delete", {
+              emptyItem(base, PLAYLIST_ACTION.delete, {
                 remotePlaylistId: row.remotePlaylistId,
                 currentCount: row.itemCount,
                 removeCount: row.itemCount,
@@ -701,19 +710,21 @@ export async function syncMediaPlaylists(
                 // The report still carries the original failure.
               }
             }
-            synced.push(emptyItem(base, "error", { message }));
+            synced.push(emptyItem(base, PLAYLIST_ACTION.error, { message }));
           }
         }
       }
 
       report.playlists = synced;
-      if (synced.some((item) => item.action === "error")) report.status = "error";
-      else report.status = dryRun ? "preview" : "synced";
-      if (report.status === "error") {
-        report.message = synced.find((item) => item.action === "error")?.message ?? null;
+      if (synced.some((item) => item.action === PLAYLIST_ACTION.error)) {
+        report.status = PLAYLIST_STATUS.error;
+      } else report.status = dryRun ? PLAYLIST_STATUS.preview : PLAYLIST_STATUS.synced;
+      if (report.status === PLAYLIST_STATUS.error) {
+        report.message =
+          synced.find((item) => item.action === PLAYLIST_ACTION.error)?.message ?? null;
       }
     } catch (error) {
-      report.status = "error";
+      report.status = PLAYLIST_STATUS.error;
       report.message = messageOf(error);
       if (!dryRun) {
         options.logger?.warn("media playlist sync failed for an integration", {
@@ -725,13 +736,14 @@ export async function syncMediaPlaylists(
 
     if (!dryRun) {
       const counts = {
-        created: report.playlists.filter((item) => item.action === "create").length,
-        updated: report.playlists.filter((item) => item.action === "update").length,
-        deleted: report.playlists.filter((item) => item.action === "delete").length,
-        unchanged: report.playlists.filter((item) => item.action === "unchanged").length,
-        errors: report.playlists.filter((item) => item.action === "error").length,
+        created: report.playlists.filter((item) => item.action === PLAYLIST_ACTION.create).length,
+        updated: report.playlists.filter((item) => item.action === PLAYLIST_ACTION.update).length,
+        deleted: report.playlists.filter((item) => item.action === PLAYLIST_ACTION.delete).length,
+        unchanged:
+          report.playlists.filter((item) => item.action === PLAYLIST_ACTION.unchanged).length,
+        errors: report.playlists.filter((item) => item.action === PLAYLIST_ACTION.error).length,
       };
-      options.emit?.("media.playlists.synced", {
+      options.emit?.(EVENT_TYPE.mediaPlaylistsSynced, {
         integrationId: integration.id,
         integrationName: integration.name,
         ownerUserId: report.ownerUserId,

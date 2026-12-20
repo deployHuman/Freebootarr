@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   CONFIG,
+  EVENT_TYPE,
   PersistConflictError,
   appendEvent,
   artworkRefOf,
@@ -116,7 +117,7 @@ export async function handleLibraryCatalogReview(
       if (!dryRun) {
         const identity = catalogIdentityOf(candidate.catalogKey);
         appendEvent({
-          type: "library.metadata.researched",
+          type: EVENT_TYPE.libraryMetadataResearched,
           actor,
           at: deps.now(),
           mediaType: candidate.mediaType,
@@ -228,7 +229,7 @@ export async function handleLibraryCatalogReview(
     }
     if (decided === null) throw new HttpError(404, "metadata candidate not found");
     appendEvent({
-      type: "library.metadata.decided",
+      type: EVENT_TYPE.libraryMetadataDecided,
       actor,
       at,
       mediaType: decided.mediaType,

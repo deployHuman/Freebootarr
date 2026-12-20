@@ -18,10 +18,12 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   CONFIG,
+  EVENT_TYPE,
   LIBRARY_POLICY_CHANGED_EVENT,
   PolicyRequestError,
   appendEvent,
   applyPolicyUpdate,
+  messageOf,
   queryCatalog,
   selectCatalogPage,
   selectMusicEnrichment,
@@ -199,7 +201,7 @@ export async function handleLibraryCatalog(
           scope,
           counts: {},
           report: {},
-          reason: error instanceof Error ? error.message : String(error),
+          reason: messageOf(error),
         });
       }
       throw error;
@@ -227,7 +229,7 @@ export async function handleLibraryCatalog(
         reason: null,
       });
       appendEvent({
-        type: "library.backfill.completed",
+        type: EVENT_TYPE.libraryBackfillCompleted,
         actor,
         at: deps.now(),
         payload: { runId, ...counts, complete: report.complete, nextOffset: report.nextOffset },

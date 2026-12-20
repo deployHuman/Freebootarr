@@ -10,6 +10,7 @@
  */
 
 import { useId, type ReactNode } from "react";
+import { asciiSlug } from "../../lib/text";
 import {
   SERVICE_ADDRESS_URL,
   ServiceAddressValueKind,
@@ -84,11 +85,7 @@ export function settingLabel(spec: Labelled & { readonly kind?: ProviderFieldKin
 
 /** A slug the manager's form and a discovered candidate's id both use. */
 export function slugOf(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
+  return asciiSlug(name).slice(0, 48);
 }
 
 /** The values a field starts at: the descriptor's defaults, nothing guessed. */

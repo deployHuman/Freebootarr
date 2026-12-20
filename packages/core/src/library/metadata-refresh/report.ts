@@ -4,6 +4,7 @@
  */
 
 import type { CatalogMetadataState } from "../catalog.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import type { MetadataRefreshSubject } from "../metadata-refresh-facts.js";
 import type {
   MetadataRefreshItem,
@@ -13,7 +14,7 @@ import type {
 } from "./types.js";
 
 /** The event appended when a metadata refresh run completes. */
-export const LIBRARY_METADATA_REFRESHED_EVENT = "library.metadata.refreshed";
+export const LIBRARY_METADATA_REFRESHED_EVENT = EVENT_TYPE.libraryMetadataRefreshed;
 
 export interface RefreshCounts {
   written: number;

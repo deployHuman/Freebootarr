@@ -14,7 +14,7 @@ delete process.env.FREEBOOTARR_DB;
 
 type SettingsModule = typeof import("../src/settings.js");
 type MigrationsModule = typeof import("../src/migrations.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 type DbModule = typeof import("../src/db.js");
 type ConfigModule = typeof import("../src/config/index.js");
 
@@ -28,7 +28,7 @@ before(async () => {
   dbmod = await import("../src/db.js");
   migrations = await import("../src/migrations.js");
   settings = await import("../src/settings.js");
-  events = await import("../src/events.js");
+  events = await import("../src/events/index.js");
   config = await import("../src/config/index.js");
   migrations.migrate();
 });

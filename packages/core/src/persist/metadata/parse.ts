@@ -1,5 +1,5 @@
 import { isMediaType, type MediaType } from "../../domain.js";
-import { isRecord } from "../../json.js";
+import { isRecord, tryParseJson } from "../../json.js";
 import {
   CATALOG_METADATA_STATES,
   CATALOG_STATUSES,
@@ -103,45 +103,29 @@ function artworkRefOf(value: unknown): ArtworkRef | null {
 
 export function parseArtworkJson(text: string | null): ArtworkRef | null {
   if (text === null) return null;
-  try {
-    return artworkRefOf(JSON.parse(text) as unknown);
-  } catch {
-    return null;
-  }
+  const parsed = tryParseJson(text);
+  return parsed.ok ? artworkRefOf(parsed.value) : null;
 }
 
 export function parseArtworkArray(text: string): ArtworkRef[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(parsed)) return [];
-  return parsed.map(artworkRefOf).filter((entry): entry is ArtworkRef => entry !== null);
+  const parsed = tryParseJson(text);
+  if (!parsed.ok || !Array.isArray(parsed.value)) return [];
+  return parsed.value.map(artworkRefOf).filter((entry): entry is ArtworkRef => entry !== null);
 }
 
 export function parseDetailsJson(text: string): import("../../metadata/screen.js").ScreenMetadataDetails | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch {
+  const parsed = tryParseJson(text);
+  if (!parsed.ok || !isRecord(parsed.value) || Object.keys(parsed.value).length === 0) {
     return null;
   }
-  if (!isRecord(parsed) || Object.keys(parsed).length === 0) return null;
-  return parsed as unknown as import("../../metadata/screen.js").ScreenMetadataDetails;
+  return parsed.value as unknown as import("../../metadata/screen.js").ScreenMetadataDetails;
 }
 
 export function parseArtworkEntries(text: string): MetadataArtworkEntry[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(parsed)) return [];
+  const parsed = tryParseJson(text);
+  if (!parsed.ok || !Array.isArray(parsed.value)) return [];
   const entries: MetadataArtworkEntry[] = [];
-  for (const entry of parsed) {
+  for (const entry of parsed.value) {
     if (!isRecord(entry)) continue;
     const kind = METADATA_ARTWORK_KINDS.find((candidate) => candidate === entry.kind);
     if (kind === undefined) continue;
@@ -153,25 +137,16 @@ export function parseArtworkEntries(text: string): MetadataArtworkEntry[] {
 }
 
 export function parseProvenance(text: string): Record<string, string> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch {
-    return {};
-  }
-  if (!isRecord(parsed)) return {};
+  const parsed = tryParseJson(text);
+  if (!parsed.ok || !isRecord(parsed.value)) return {};
   const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(parsed)) {
+  for (const [key, value] of Object.entries(parsed.value)) {
     if (typeof value === "string") result[key] = value;
   }
   return result;
 }
 
 export function parseEvidence(text: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
+  const parsed = tryParseJson(text);
+  return parsed.ok && isRecord(parsed.value) ? parsed.value : {};
 }

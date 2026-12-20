@@ -3,7 +3,7 @@
  * "this filesystem will not link" and which refusal a write failure becomes.
  */
 
-import { errnoOf } from "../../errors.js";
+import { errnoOf, messageOf } from "../../errors.js";
 import type { ImportRefusal } from "../types.js";
 
 /** A link failure that means "this filesystem will not link", never "try something else first". */
@@ -21,7 +21,7 @@ export function isLinkFallback(error: unknown): boolean {
 
 export function describe(error: unknown): string {
   const code = errnoOf(error);
-  const message = error instanceof Error ? error.message : String(error);
+  const message = messageOf(error);
   return code === null ? message : `${code}: ${message}`;
 }
 

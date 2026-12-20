@@ -10,12 +10,29 @@ import type { LibraryRecordInput, LibraryRecording } from "../../library/types.j
 export const IMPORT_STATES = ["placing", "placed", "committed", "failed", "refused"] as const;
 export type ImportState = (typeof IMPORT_STATES)[number];
 
+/** The import state names as values, so code never spells a strict state inline. */
+export const IMPORT_STATE = {
+  placing: "placing",
+  placed: "placed",
+  committed: "committed",
+  failed: "failed",
+  refused: "refused",
+} as const satisfies Readonly<Record<ImportState, ImportState>>;
+
 export function isImportState(value: unknown): value is ImportState {
   return typeof value === "string" && (IMPORT_STATES as readonly string[]).includes(value);
 }
 
 export const IMPORT_FILE_STATES = ["planned", "placed", "refused", "failed"] as const;
 export type ImportFileState = (typeof IMPORT_FILE_STATES)[number];
+
+/** The per-file import state names as values. */
+export const IMPORT_FILE_STATE = {
+  planned: "planned",
+  placed: "placed",
+  refused: "refused",
+  failed: "failed",
+} as const satisfies Readonly<Record<ImportFileState, ImportFileState>>;
 
 export function isImportFileState(value: unknown): value is ImportFileState {
   return typeof value === "string" && (IMPORT_FILE_STATES as readonly string[]).includes(value);
@@ -28,6 +45,12 @@ export function isImportFileState(value: unknown): value is ImportFileState {
  */
 export const IMPORT_SOURCES = ["grab", "manual"] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
+
+/** The import source names as values. */
+export const IMPORT_SOURCE = {
+  grab: "grab",
+  manual: "manual",
+} as const satisfies Readonly<Record<ImportSource, ImportSource>>;
 
 export function isImportSource(value: unknown): value is ImportSource {
   return typeof value === "string" && (IMPORT_SOURCES as readonly string[]).includes(value);

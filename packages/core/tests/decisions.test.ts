@@ -17,7 +17,7 @@ delete process.env.OVERTURE_SKIP_MIGRATIONS;
 delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 
 type DecisionsModule = typeof import("../src/decisions.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 type DbModule = typeof import("../src/db.js");
 type DecisionInput = Parameters<DecisionsModule["recordDecision"]>[0];
 type Decision = ReturnType<DecisionsModule["recordDecision"]>;
@@ -80,7 +80,7 @@ before(async () => {
     releaseLedgerVerdict,
     normaliseRelease,
   } = await import("../src/decisions.js"));
-  ({ listEvents } = await import("../src/events.js"));
+  ({ listEvents } = await import("../src/events/index.js"));
   ({ closeDb, db: openDb } = dbModule);
   ({ DEFAULT_WEIGHTS: weights } = await import("../src/domain.js"));
   ({ SqlGrabStore } = await import("../src/persist/grabs.js"));

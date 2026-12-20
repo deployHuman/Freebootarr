@@ -5,7 +5,12 @@
 import type { ClientItem, DownloadClient } from "../../clients/types.js";
 import type { Logger } from "../../logs/logger.js";
 import { GRAB_END_REASON } from "../end-reason.js";
-import type { GrabRecord, SendIntent } from "../types.js";
+import {
+  DOWNLOAD_STATE,
+  SEND_INTENT_STATE,
+  type GrabRecord,
+  type SendIntent,
+} from "../types.js";
 import { matchesIntent } from "./intent.js";
 import type { GrabJournal } from "./journal.js";
 import { isOutboundGrab } from "./outbound.js";
@@ -89,7 +94,7 @@ export class GrabReconciler {
     at: number,
   ): Promise<ReconcileOutcome | null> {
     const existing = await this.journal.findGrabByIntent(intent);
-    const state = item === null ? "failed" : "sent";
+    const state = item === null ? DOWNLOAD_STATE.failed : DOWNLOAD_STATE.sent;
     const endReason = item === null ? GRAB_END_REASON.neverArrived : null;
     const clientItemId = item?.id ?? null;
     const original = existing ?? this.journal.newGrab({
@@ -107,7 +112,7 @@ export class GrabReconciler {
     const settled = await this.journal.settleSend(grab, {
       ...intent,
       grabId: grab.id,
-      state: item === null ? "abandoned" : "resolved",
+      state: item === null ? SEND_INTENT_STATE.abandoned : SEND_INTENT_STATE.resolved,
       expectedId: item?.id ?? intent.expectedId,
       resolvedAt: at,
     });

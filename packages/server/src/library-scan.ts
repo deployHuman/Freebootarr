@@ -40,6 +40,7 @@ import {
   type ScanConfidence,
   type ScanRootInput,
 } from "@freebootarr/core";
+import { toError } from "./failure-http.js";
 import {
   HttpError,
   integerParam,
@@ -234,7 +235,7 @@ function scanFailure(error: unknown): Error {
   if (error instanceof LibraryScanRequestError) {
     return new HttpError(400, error.message);
   }
-  return error instanceof Error ? error : new Error(String(error));
+  return toError(error);
 }
 
 function scanQuery(url: URL): LibraryScanQuery {

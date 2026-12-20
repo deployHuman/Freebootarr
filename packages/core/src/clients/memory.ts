@@ -6,8 +6,9 @@
  * a new adapter author can read the whole port implemented in one small file.
  */
 
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import {
+  CLIENT_STATE,
   ClientError,
   clientItem,
   type AddRequest,
@@ -39,7 +40,7 @@ export class MemoryClient implements DownloadClient {
   constructor(options: MemoryClientOptions = {}) {
     const id = options.id?.trim() ?? "";
     this.id = id.length > 0 ? id : "memory";
-    this.protocol = options.protocol ?? "torrent";
+    this.protocol = options.protocol ?? DOWNLOAD_PROTOCOL.torrent;
   }
 
   /** Test hook: the next call rejects once with this error. */
@@ -107,7 +108,7 @@ export class MemoryClient implements DownloadClient {
     const item = clientItem({
       id,
       name: request.name?.trim() || link,
-      state: request.paused === true ? "paused" : "queued",
+      state: request.paused === true ? CLIENT_STATE.paused : CLIENT_STATE.queued,
       progress: 0,
       savePath: request.savePath ?? null,
       detail: request.category === undefined ? null : `category: ${request.category}`,

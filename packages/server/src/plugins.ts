@@ -10,12 +10,12 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   CORE_API,
+  messageOf,
   parseManifestJson,
-  PluginManifestError,
   readBoundedPluginFile,
+  stateDir,
   type PluginManifest,
 } from "@freebootarr/core";
-import { stateDir } from "@freebootarr/core";
 
 export interface DiscoveredPlugin {
   folder: string;
@@ -63,12 +63,7 @@ export function scanPlugins(directory: string = pluginsDir()): DiscoveredPlugin[
         manifestPath,
         status: "invalid",
         manifest: null,
-        error:
-          error instanceof PluginManifestError
-            ? error.message
-            : error instanceof Error
-              ? error.message
-              : String(error),
+        error: messageOf(error),
       });
     }
   }

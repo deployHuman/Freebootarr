@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import {
   DEFAULT_IMPORT_MODE,
+  IMPORT_SOURCE,
   SqlImportStore,
   loggerFor,
+  messageOf,
   placeImport,
   recordImport,
   requireApprovedImportDecision,
@@ -26,7 +28,7 @@ import {
 export async function runImport(input: ImportRunInput): Promise<ImportRunResult> {
   const apply = (input.request.mode ?? DEFAULT_IMPORT_MODE) === "apply";
   const decisionId = input.decisionId;
-  const placeOnly = input.placeOnly === true && input.source !== "grab" &&
+  const placeOnly = input.placeOnly === true && input.source !== IMPORT_SOURCE.grab &&
     (input.grabId === undefined || input.grabId === null);
   if (apply && decisionId !== undefined) requireApprovedImportDecision(decisionId);
   const planning: PlannedRequest =
@@ -111,7 +113,7 @@ export async function runImport(input: ImportRunInput): Promise<ImportRunResult>
         // so a failure here is worth a line even though the import is done.
         loggerFor("import.unpack").warn("unpack scratch folder could not be removed", {
           root: planning.unpackedRoot,
-          reason: error instanceof Error ? error.message : String(error),
+          reason: messageOf(error),
         });
       }
     }

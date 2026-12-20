@@ -25,7 +25,7 @@
  * adapter's behaviour stays in one place to read.
  */
 
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import { createHttpClient, type HttpClient } from "../http/index.js";
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
@@ -76,7 +76,7 @@ export interface SabnzbdOptions {
 
 export class SabnzbdClient implements DownloadClient {
   readonly id: string;
-  readonly protocol: DownloadProtocol = "usenet";
+  readonly protocol: DownloadProtocol = DOWNLOAD_PROTOCOL.usenet;
 
   private readonly category: string | null;
   private readonly transport: SabTransport;

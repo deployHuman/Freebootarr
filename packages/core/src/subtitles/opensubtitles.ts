@@ -20,6 +20,7 @@ import {
   invalidResponse,
   type ProviderProbeResult,
 } from "../metadata/types.js";
+import { stripTrailingSlash } from "../text/index.js";
 import { fromOpenSubtitlesLanguage, toOpenSubtitlesLanguage } from "./languages.js";
 import type {
   SubtitleCandidate,
@@ -28,6 +29,7 @@ import type {
   SubtitleProvider,
   SubtitleSearchRequest,
 } from "./types.js";
+import { messageOf } from "../errors.js";
 
 export const OPENSUBTITLES_PROVIDER_ID = "opensubtitles";
 export const DEFAULT_OPENSUBTITLES_BASE_URL = "https://api.opensubtitles.com/api/v1";
@@ -155,7 +157,7 @@ export class OpenSubtitlesProvider implements SubtitleProvider {
     this.apiKey = options.apiKey.trim();
     this.username = options.username?.trim() ?? "";
     this.password = options.password ?? "";
-    this.baseUrl = (options.baseUrl ?? DEFAULT_OPENSUBTITLES_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlash(options.baseUrl ?? DEFAULT_OPENSUBTITLES_BASE_URL);
     this.now = options.now ?? Date.now;
     this.maxBytes = options.maxBytes ?? CONFIG.subtitles.maxBytes.default;
     this.throttle = new SerialThrottle({
@@ -426,7 +428,7 @@ export class OpenSubtitlesProvider implements SubtitleProvider {
       if (ProviderError.is(error)) {
         return { status: error.status, reason: error.message };
       }
-      return { status: null, reason: error instanceof Error ? error.message : String(error) };
+      return { status: null, reason: messageOf(error) };
     }
   }
 }
@@ -440,7 +442,7 @@ export function probeOpenSubtitlesKey(
   } catch (error) {
     return Promise.resolve({
       status: null,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
   }
 }

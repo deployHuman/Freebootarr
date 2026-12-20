@@ -12,6 +12,7 @@ import {
   CONFIG,
   closeDb,
   closeLogs,
+  describeError,
   effectiveSettings,
   enableFileSink,
   fileLogPath,
@@ -38,15 +39,6 @@ function readPort(): number {
   return port;
 }
 
-function describe(failure: unknown): string {
-  if (failure instanceof Error) return `${failure.name}: ${failure.message}`;
-  try {
-    return String(failure);
-  } catch {
-    return "unknown error";
-  }
-}
-
 const host = process.env.FREEBOOTARR_HOST ?? "127.0.0.1";
 const port = readPort();
 
@@ -60,7 +52,7 @@ try {
   // Refusing to start is the safe answer: starting on a half-applied state
   // would hide the problem and could overwrite the backup.
   // eslint-disable-next-line no-console -- startup failure before the logger exists
-  console.error(`could not apply the staged state restore: ${describe(failure)}`);
+  console.error(`could not apply the staged state restore: ${describeError(failure)}`);
   process.exit(1);
 }
 
@@ -83,7 +75,7 @@ try {
   const interrupted = recoverInterruptedScans();
   if (interrupted > 0) log.warn("scans marked interrupted at start", { scans: interrupted });
 } catch (failure) {
-  log.warn("could not close interrupted scans", { reason: describe(failure) });
+  log.warn("could not close interrupted scans", { reason: describeError(failure) });
 }
 
 // A subtitle lookup run has the same problem as a scan: a restart leaves a row
@@ -95,7 +87,7 @@ try {
     log.warn("subtitle runs marked interrupted at start", { runs: interrupted });
   }
 } catch (failure) {
-  log.warn("could not close interrupted subtitle runs", { reason: describe(failure) });
+  log.warn("could not close interrupted subtitle runs", { reason: describeError(failure) });
 }
 
 // The operator's level is a setting, and the root is built before settings can
@@ -105,7 +97,7 @@ try {
 try {
   setRootLogLevel(effectiveSettings().logs.level);
 } catch (failure) {
-  log.warn("log level left at its default", { reason: describe(failure) });
+  log.warn("log level left at its default", { reason: describeError(failure) });
 }
 
 // Write-only settings written before encryption at rest are sealed here, once.
@@ -121,7 +113,7 @@ try {
     });
   }
 } catch (failure) {
-  log.warn("sealing pending secrets failed", { reason: describe(failure) });
+  log.warn("sealing pending secrets failed", { reason: describeError(failure) });
 }
 
 // The SQLite integrations table replaces the old JSON document. Loading the
@@ -130,7 +122,7 @@ try {
 try {
   integrationStore();
 } catch (failure) {
-  log.error("stored integrations could not be loaded", { reason: describe(failure) });
+  log.error("stored integrations could not be loaded", { reason: describeError(failure) });
   process.exit(1);
 }
 
@@ -172,7 +164,7 @@ try {
     });
   }
 } catch (failure) {
-  log.warn("log file sink off", { path: fileLogPath(), reason: describe(failure) });
+  log.warn("log file sink off", { path: fileLogPath(), reason: describeError(failure) });
 }
 
 // An unhandled rejection or synchronous throw outside a handler is a process
@@ -218,7 +210,7 @@ const server = createServer((request, response) => {
     () => { requests.delete(handled); },
     (failure: unknown) => {
       requests.delete(handled);
-      log.error("a request failed outside the HTTP handler", { reason: describe(failure) });
+      log.error("a request failed outside the HTTP handler", { reason: describeError(failure) });
       response.destroy();
     },
   );
@@ -274,7 +266,7 @@ async function shutdown(signal: string): Promise<void> {
     process.exit(0);
   } catch (failure) {
     // eslint-disable-next-line no-console -- the logger may not drain before a forced exit
-    console.error(`shutdown failed: ${describe(failure)}`);
+    console.error(`shutdown failed: ${describeError(failure)}`);
     process.exit(1);
   }
 }

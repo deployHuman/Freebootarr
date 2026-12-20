@@ -7,7 +7,7 @@
  * source field feeds which target field.
  */
 
-import type { DownloadProtocol, MediaType } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol, type MediaType } from "../domain.js";
 import type { IndexerDefinition } from "../indexers/definition/types.js";
 import { shippedDefinitions } from "../indexers/definitions/shipped.js";
 import type { IndexerPrivacy } from "../indexers/types.js";
@@ -146,8 +146,8 @@ export const ARR_INDEXER_IMPLEMENTATIONS: Readonly<
     { readonly implementation: "torznab" | "newznab"; readonly protocol: DownloadProtocol }
   >
 > = Object.freeze({
-  torznab: { implementation: "torznab", protocol: "torrent" },
-  newznab: { implementation: "newznab", protocol: "usenet" },
+  torznab: { implementation: "torznab", protocol: DOWNLOAD_PROTOCOL.torrent },
+  newznab: { implementation: "newznab", protocol: DOWNLOAD_PROTOCOL.usenet },
 });
 
 /**
@@ -160,8 +160,8 @@ export const ARR_PROXY_IMPLEMENTATIONS: Readonly<
     { readonly implementation: "torznab" | "newznab"; readonly protocol: DownloadProtocol }
   >
 > = Object.freeze({
-  torrent: { implementation: "torznab", protocol: "torrent" },
-  usenet: { implementation: "newznab", protocol: "usenet" },
+  torrent: { implementation: "torznab", protocol: DOWNLOAD_PROTOCOL.torrent },
+  usenet: { implementation: "newznab", protocol: DOWNLOAD_PROTOCOL.usenet },
 });
 
 /** Two names compare only when their letters and digits are identical. */
@@ -206,7 +206,7 @@ const ARR_NAMED_SITES: readonly ArrNamedSite[] = Object.freeze([
   {
     implementation: "knaben",
     name: "Knaben",
-    protocol: "torrent",
+    protocol: DOWNLOAD_PROTOCOL.torrent,
     privacy: "public",
   },
 ]);

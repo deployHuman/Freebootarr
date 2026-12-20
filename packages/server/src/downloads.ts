@@ -33,6 +33,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   CONFIG,
+  DOWNLOAD_STATE,
   DOWNLOAD_STATES,
   SqlGrabStore,
   describeGrabEndReason,
@@ -116,7 +117,10 @@ function attemptView(intent: GrabSendAttempt, grab: GrabRecord): AttemptView {
 }
 
 /** Finished and cleaned grabs are history; the reported queue keeps failures. */
-const REPORTED_QUEUE_EXCLUDED: ReadonlySet<DownloadState> = new Set(["finished", "cleaned"]);
+const REPORTED_QUEUE_EXCLUDED: ReadonlySet<DownloadState> = new Set([
+  DOWNLOAD_STATE.finished,
+  DOWNLOAD_STATE.cleaned,
+]);
 
 /** Older injected stores don't have the indexed read port. */
 function fallbackChain(

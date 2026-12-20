@@ -65,50 +65,88 @@ export const OUTCOME = Object.freeze({
 export type Outcome = (typeof OUTCOME)[keyof typeof OUTCOME];
 export const OUTCOMES: readonly Outcome[] = Object.values(OUTCOME);
 
+/** Gate codes are the durable reason vocabulary in decisions and wanted rows. */
+export const GATE = {
+  alreadyOwned: "already_owned",
+  releaseType: "release_type",
+  datePrecision: "date_precision",
+  namePlausibility: "name_plausibility",
+  identity: "identity",
+  genreRelevance: "genre_relevance",
+  blockedSubject: "blocked_subject",
+  noTags: "no_tags",
+  sourceCap: "source_cap",
+  superseded: "superseded",
+  notWanted: "not_wanted",
+  notAvailable: "not_available",
+  qualityNotAllowed: "quality_not_allowed",
+  qualityUnknown: "quality_unknown",
+  releaseRejected: "release_rejected",
+  protocolNotAllowed: "protocol_not_allowed",
+  indexerBlocked: "indexer_blocked",
+  indexerTagNotAllowed: "indexer_tag_not_allowed",
+  sizeBelowMin: "size_below_min",
+  sizeAboveMax: "size_above_max",
+  seedersBelowMin: "seeders_below_min",
+  languageNotAllowed: "language_not_allowed",
+  hardcodedSubs: "hardcoded_subs",
+  delayNotElapsed: "delay_not_elapsed",
+  blocklisted: "blocklisted",
+  alreadyImported: "already_imported",
+  betterReleaseQueued: "better_release_queued",
+  upgradeDenied: "upgrade_denied",
+  revisionNotBetter: "revision_not_better",
+  formatScoreBelowMin: "format_score_below_min",
+  formatScoreImprovementTooSmall: "format_score_improvement_too_small",
+  formatCutoffMet: "format_cutoff_met",
+  cutoffMet: "cutoff_met",
+  noFreeSpace: "no_free_space",
+} as const;
+export type Gate = (typeof GATE)[keyof typeof GATE];
+
 /** Discovery gates answer "why was this not published?". */
 export const DISCOVERY_GATES = [
-  "already_owned",
-  "release_type",
-  "date_precision",
-  "name_plausibility",
-  "identity",
-  "genre_relevance",
-  "blocked_subject",
-  "no_tags",
-  "source_cap",
-  "superseded",
+  GATE.alreadyOwned,
+  GATE.releaseType,
+  GATE.datePrecision,
+  GATE.namePlausibility,
+  GATE.identity,
+  GATE.genreRelevance,
+  GATE.blockedSubject,
+  GATE.noTags,
+  GATE.sourceCap,
+  GATE.superseded,
 ] as const;
 
 /** Acquisition gates answer "why was this not grabbed, or why wait?". */
 export const ACQUISITION_GATES = [
-  "not_wanted",
-  "not_available",
-  "quality_not_allowed",
-  "quality_unknown",
-  "release_rejected",
-  "protocol_not_allowed",
-  "indexer_blocked",
-  "indexer_tag_not_allowed",
-  "size_below_min",
-  "size_above_max",
-  "seeders_below_min",
-  "language_not_allowed",
-  "hardcoded_subs",
-  "delay_not_elapsed",
-  "blocklisted",
-  "already_imported",
-  "better_release_queued",
-  "upgrade_denied",
-  "revision_not_better",
-  "format_score_below_min",
-  "format_score_improvement_too_small",
-  "format_cutoff_met",
-  "cutoff_met",
-  "no_free_space",
+  GATE.notWanted,
+  GATE.notAvailable,
+  GATE.qualityNotAllowed,
+  GATE.qualityUnknown,
+  GATE.releaseRejected,
+  GATE.protocolNotAllowed,
+  GATE.indexerBlocked,
+  GATE.indexerTagNotAllowed,
+  GATE.sizeBelowMin,
+  GATE.sizeAboveMax,
+  GATE.seedersBelowMin,
+  GATE.languageNotAllowed,
+  GATE.hardcodedSubs,
+  GATE.delayNotElapsed,
+  GATE.blocklisted,
+  GATE.alreadyImported,
+  GATE.betterReleaseQueued,
+  GATE.upgradeDenied,
+  GATE.revisionNotBetter,
+  GATE.formatScoreBelowMin,
+  GATE.formatScoreImprovementTooSmall,
+  GATE.formatCutoffMet,
+  GATE.cutoffMet,
+  GATE.noFreeSpace,
 ] as const;
 
 export const GATES = [...DISCOVERY_GATES, ...ACQUISITION_GATES] as const;
-export type Gate = (typeof GATES)[number];
 
 /** Resolution rungs shared by movie, TV and release-name parsing. */
 export const RELEASE_RESOLUTIONS = ["480p", "576p", "720p", "1080p", "2160p"] as const;
@@ -144,6 +182,11 @@ export type UndoOutcome = (typeof UNDO_OUTCOME)[keyof typeof UNDO_OUTCOME];
 /** How bytes are fetched. The download-client and indexer ports share it. */
 export const DOWNLOAD_PROTOCOLS = ["torrent", "usenet"] as const;
 export type DownloadProtocol = (typeof DOWNLOAD_PROTOCOLS)[number];
+
+export const DOWNLOAD_PROTOCOL = {
+  torrent: "torrent",
+  usenet: "usenet",
+} as const satisfies Readonly<Record<DownloadProtocol, DownloadProtocol>>;
 
 export function isDownloadProtocol(value: unknown): value is DownloadProtocol {
   return (

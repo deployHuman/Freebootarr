@@ -29,6 +29,8 @@
 import { db, tx, type DatabaseSync } from "../db.js";
 import {
   CLOSED_SEND_STATES,
+  DOWNLOAD_STATE,
+  SEND_INTENT_STATE,
   enforceGrabQuota,
   isDownloadState,
   isSendIntentState,
@@ -41,13 +43,15 @@ import {
   type SendAdmission,
   type SendIntent,
 } from "../downloads/types.js";
-import { appendEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent } from "../events/stream.js";
 import { loggerFor } from "../logs/root.js";
 import { defaultSecretStore } from "../secrets/store.js";
 import { PersistTransitionError } from "./errors.js";
 import { requireStringValue } from "../validators.js";
 import { nonEmptyText, timestampField } from "./fields.js";
 import { sqlPlaceholders } from "./chunks.js";
+import { messageOf } from "../errors.js";
 
 const GRAB_COLUMNS =
   "id, release_id, title, intent_id, client_id, client_item_id, state, attempts, " +
@@ -65,7 +69,9 @@ const CLOSED_STATE_PARAMS = sqlPlaceholders(CLOSED_SEND_STATES.length);
  * set is pinned against `isTerminalDownloadState` by `persist-grabs.test.ts`,
  * so a state added to one side without the other fails there.
  */
-const ACTIVE_STATE_FILTER = "state NOT IN ('failed', 'vanished', 'cleaned')";
+const ACTIVE_STATE_FILTER =
+  `state NOT IN ('${DOWNLOAD_STATE.failed}', '${DOWNLOAD_STATE.vanished}', ` +
+  `'${DOWNLOAD_STATE.cleaned}')`;
 
 const UPSERT_GRAB = `
   INSERT INTO grabs
@@ -223,7 +229,7 @@ function assertIntent(intent: SendIntent): SendIntent {
   }
   timestampField(intent.createdAt, "intent.createdAt");
   if (intent.resolvedAt !== null) timestampField(intent.resolvedAt, "intent.resolvedAt");
-  if ((intent.state === "pending") !== (intent.resolvedAt === null)) {
+  if ((intent.state === SEND_INTENT_STATE.pending) !== (intent.resolvedAt === null)) {
     throw new TypeError("a pending intent has no resolvedAt and a settled one has a time");
   }
   return intent;
@@ -368,14 +374,16 @@ function appendAttempt(
  * other. A project failure is logged and never rolls back a send that happened.
  */
 function appendGrabEvent(record: GrabRecord, from: string | null, at: number): void {
-  const sent = record.state === "sent" && from !== "sent";
-  const failed = (record.state === "failed" || record.state === "vanished") && from !== record.state;
+  const sent = record.state === DOWNLOAD_STATE.sent && from !== DOWNLOAD_STATE.sent;
+  const failed =
+    (record.state === DOWNLOAD_STATE.failed || record.state === DOWNLOAD_STATE.vanished) &&
+    from !== record.state;
   if (!sent && !failed) return;
 
   const { code, reason } = splitReason(record.endReason);
   try {
     appendEvent({
-      type: sent ? "grab.sent" : "grab.failed",
+      type: sent ? EVENT_TYPE.grabSent : EVENT_TYPE.grabFailed,
       actor: "core:downloads",
       at: new Date(at).toISOString(),
       subjectKind: "grab",
@@ -396,7 +404,7 @@ function appendGrabEvent(record: GrabRecord, from: string | null, at: number): v
     loggerFor("downloads").warn("grab event was not recorded", {
       grabId: record.id,
       state: record.state,
-      reason: error instanceof Error ? error.message : String(error),
+      reason: messageOf(error),
     });
   }
 }
@@ -499,7 +507,7 @@ function ownersOf(database: DatabaseSync, intent: IntentRow): GrabRow[] {
 function checkAdmission(database: DatabaseSync, grab: GrabRecord, exceptIntentId?: string): SendAdmission {
   const pending = database.prepare(
     `SELECT ${INTENT_COLUMNS} FROM send_intents
-       WHERE release_id = ? AND state = 'pending' AND id <> ?
+       WHERE release_id = ? AND state = '${SEND_INTENT_STATE.pending}' AND id <> ?
        ORDER BY created_at_ms, rowid LIMIT 1`,
   ).get(grab.releaseId, exceptIntentId ?? "") as IntentRow | undefined;
   if (pending !== undefined) {
@@ -551,7 +559,7 @@ export class SqlGrabStore implements GrabStore {
     const record = assertGrab(grab);
     const pending = assertIntent(intent);
     assertSendPair(record, pending);
-    if (pending.state !== "pending") {
+    if (pending.state !== SEND_INTENT_STATE.pending) {
       throw new PersistTransitionError("intent", pending.id, "a new send must be pending");
     }
     const at = timestampField(this.clock(), "now");
@@ -562,16 +570,18 @@ export class SqlGrabStore implements GrabStore {
       if (refused !== undefined) {
         const previous = readIntentRow(database, refused.id);
         const owner = readGrabRow(database, record.id);
-        if (previous?.state !== "pending" || previous.grab_id !== record.id ||
+        if (previous?.state !== SEND_INTENT_STATE.pending || previous.grab_id !== record.id ||
           owner === null || owner.intent_id !== refused.id || owner.decision_id !== record.decisionId) {
           return { accepted: false, existing: owner === null ? null : grabFromRow(owner) };
         }
         const abandoned = assertIntent(refused);
-        if (abandoned.state !== "abandoned" || abandoned.id === pending.id) {
+        if (abandoned.state !== SEND_INTENT_STATE.abandoned || abandoned.id === pending.id) {
           throw new PersistTransitionError("intent", abandoned.id, "failover requires a distinct, refused send");
         }
         writeIntent(database, {
-          ...intentFromRow(previous), state: "abandoned", resolvedAt: abandoned.resolvedAt,
+          ...intentFromRow(previous),
+          state: SEND_INTENT_STATE.abandoned,
+          resolvedAt: abandoned.resolvedAt,
         });
       } else {
         enforceGrabQuota(quota, record.createdAt, (since) => selectGrabCountSince(since, database));
@@ -589,14 +599,14 @@ export class SqlGrabStore implements GrabStore {
     const record = assertGrab(grab);
     const settled = assertIntent(intent);
     assertSendPair(record, settled);
-    if (settled.state === "pending") {
+    if (settled.state === SEND_INTENT_STATE.pending) {
       throw new PersistTransitionError("intent", settled.id, "settlement must resolve or abandon the intent");
     }
     const at = timestampField(this.clock(), "now");
 
     return tx((database) => {
       const previous = readIntentRow(database, settled.id);
-      if (previous?.state !== "pending" || previous.release_id !== record.releaseId ||
+      if (previous?.state !== SEND_INTENT_STATE.pending || previous.release_id !== record.releaseId ||
         previous.client_id !== record.clientId ||
         (previous.grab_id !== null && previous.grab_id !== record.id)) return false;
       const owners = ownersOf(database, previous);
@@ -645,7 +655,10 @@ export class SqlGrabStore implements GrabStore {
 
   async listPendingIntents(): Promise<readonly SendIntent[]> {
     const rows = db()
-      .prepare(`SELECT ${INTENT_COLUMNS} FROM send_intents WHERE state = 'pending' ORDER BY rowid`)
+      .prepare(
+        `SELECT ${INTENT_COLUMNS} FROM send_intents
+          WHERE state = '${SEND_INTENT_STATE.pending}' ORDER BY rowid`,
+      )
       .all() as unknown as IntentRow[];
     return rows.map(intentFromRow);
   }
@@ -704,7 +717,7 @@ export class SqlGrabStore implements GrabStore {
   async listReported(): Promise<readonly GrabRecord[]> {
     const rows = db().prepare(
       `SELECT ${GRAB_COLUMNS} FROM grabs
-        WHERE state NOT IN ('finished', 'cleaned')
+        WHERE state NOT IN ('${DOWNLOAD_STATE.finished}', '${DOWNLOAD_STATE.cleaned}')
         ORDER BY created_at_ms, id`,
     ).all() as unknown as GrabRow[];
     return rows.map(grabFromRow);

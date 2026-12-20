@@ -45,7 +45,7 @@ export function isClientState(value: unknown): value is ClientState {
 
 /** Finished waits for import; failed waits for a decision. */
 export function isTerminalState(state: ClientState): boolean {
-  return state === "finished" || state === "failed";
+  return state === CLIENT_STATE.finished || state === CLIENT_STATE.failed;
 }
 
 /**

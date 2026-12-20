@@ -2,6 +2,7 @@
 
 import { CONFIG } from "../config/index.js";
 import { createHttpClient, type HttpClient } from "../http/index.js";
+import { stripTrailingSlash } from "../text/index.js";
 
 export interface RadioHttpOptions {
   readonly fetch?: typeof fetch;
@@ -19,5 +20,5 @@ export function radioHttpClient(baseUrl: string, options: RadioHttpOptions): Htt
 }
 
 export function normalizeRadioBaseUrl(value: string): string {
-  return value.replace(/\/+$/, "");
+  return stripTrailingSlash(value);
 }

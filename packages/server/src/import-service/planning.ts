@@ -1,5 +1,6 @@
 import {
   DEFAULT_IMPORT_MODE,
+  IMPORT_SOURCE,
   planImport,
   resolveArchiveTool,
   type ArchiveTool,
@@ -78,7 +79,7 @@ export async function planRequest(input: ImportRunInput): Promise<PlannedRequest
   const withMediaRoot = configuredRoot.length === 0
     ? withSubject
     : { ...withSubject, libraryRoot: configuredRoot };
-  const mapped = withClientPaths(withMediaRoot, input.providers, input.source === "grab");
+  const mapped = withClientPaths(withMediaRoot, input.providers, input.source === IMPORT_SOURCE.grab);
   // Unpacking comes after the client paths, because those turn the reported
   // names into files this process can open, and before the upgrade intent,
   // because that reads the target of each candidate and an archive is not one.

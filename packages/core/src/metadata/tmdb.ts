@@ -64,6 +64,7 @@ import {
   type SearchQuery,
   type SubjectKind,
 } from "./types.js";
+import { messageOf } from "../errors.js";
 
 export {
   DEFAULT_TMDB_BASE_URL,
@@ -169,7 +170,7 @@ export class TmdbProvider implements MetadataProvider {
       if (ProviderError.is(error)) return { status: error.status, reason: error.message };
       return {
         status: null,
-        reason: error instanceof Error ? error.message : String(error),
+        reason: messageOf(error),
       };
     }
   }

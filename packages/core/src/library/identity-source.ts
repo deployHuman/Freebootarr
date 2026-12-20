@@ -25,6 +25,7 @@ import { mapBounded } from "../concurrency.js";
 import { createHttpClient, type HttpClient } from "../http/index.js";
 import type { MediaType } from "../domain.js";
 import type { ScanSubject } from "./scan-types.js";
+import { messageOf } from "../errors.js";
 
 export interface ExternalIdentity {
   /** Relative to the source app's root folder, with `/` separators. */
@@ -210,7 +211,7 @@ export function createLidarrIdentitySource(
         return {
           entries: [],
           warnings: [
-            `lidarr-unavailable: ${error instanceof Error ? error.message : String(error)}`,
+            `lidarr-unavailable: ${messageOf(error)}`,
           ],
           stats: { artists: 0, trackFiles: 0, unmapped: 0 },
         };
@@ -232,7 +233,7 @@ export function createLidarrIdentitySource(
         ]).catch((error: unknown) => {
           warnings.push(
             `lidarr-read-failed: artist ${artist.id} (${artist.artistName}): ` +
-              `${error instanceof Error ? error.message : String(error)}`,
+              `${messageOf(error)}`,
           );
           return [null, null] as const;
         });

@@ -1,5 +1,6 @@
 import type { ServerResponse } from "node:http";
 import {
+  WANTED_STATE,
   acquisitionEnabled,
   effectiveSettings,
   wantedId,
@@ -110,7 +111,7 @@ export async function handleFetch(
       subjectKind: input.subjectKind,
       subjectId: input.subjectId,
       subjectName: input.subjectName,
-      state: "wanted",
+      state: WANTED_STATE.wanted,
       reason: input.reason ?? null,
       createdAt: input.at ?? at,
       updatedAt: input.at ?? at,

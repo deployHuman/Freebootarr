@@ -15,8 +15,8 @@ delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 delete process.env.FREEBOOTARR_LOG_FILE;
 
 type Core = typeof import("@freebootarr/core");
-type StreamModule = typeof import("../src/events-stream.js");
-type Deps = import("../src/events-stream.js").EventsStreamDeps;
+type StreamModule = typeof import("../src/events/stream.js");
+type Deps = import("../src/events/stream.js").EventsStreamDeps;
 
 let core: Core;
 let stream: StreamModule;
@@ -41,7 +41,7 @@ function baseDeps(overrides: Partial<Deps> = {}): Deps {
 before(async () => {
   core = await import("@freebootarr/core");
   core.migrate();
-  stream = await import("../src/events-stream.js");
+  stream = await import("../src/events/stream.js");
   const httpModule = await import("../src/http.js");
 
   // The parent mounts this router; the test mounts it the same way, with the

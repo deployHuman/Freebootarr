@@ -39,6 +39,7 @@ import { promises as fs, type Stats } from "node:fs";
 import path from "node:path";
 
 import { decideUpgrade, type UpgradeDecision } from "../decide/upgrade.js";
+import { OUTCOME } from "../domain.js";
 import { isMissing, messageOf } from "../errors.js";
 import { readOnlySentence } from "../fs/identity.js";
 import { describeFsPath, listMountTargets, mountOf } from "../fs/roots.js";
@@ -538,7 +539,7 @@ async function planCandidate(
           "a replacement needs the candidate's assessment and the profile's upgrade rules",
       );
     }
-    if (intent.candidate.validation.outcome !== "approved") {
+    if (intent.candidate.validation.outcome !== OUTCOME.approved) {
       return refusal(
         candidate,
         "target-exists",

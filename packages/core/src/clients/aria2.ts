@@ -22,7 +22,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import type { DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol } from "../domain.js";
 import {
   createHttpClient,
   type HttpClient,
@@ -31,6 +31,7 @@ import {
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
 import {
+  CLIENT_STATE,
   ClientError,
   clientItem,
   type AddRequest,
@@ -133,15 +134,15 @@ const STOPPABLE = new Set(["active", "waiting", "paused"]);
 function mapState(raw: string): ClientState {
   switch (raw) {
     case "active":
-      return "downloading";
+      return CLIENT_STATE.downloading;
     case "waiting":
-      return "queued";
+      return CLIENT_STATE.queued;
     case "paused":
-      return "paused";
+      return CLIENT_STATE.paused;
     case "complete":
-      return "finished";
+      return CLIENT_STATE.finished;
     default:
-      return "failed";
+      return CLIENT_STATE.failed;
   }
 }
 
@@ -243,7 +244,7 @@ function readStatus(value: unknown): Aria2Row | null {
   // A finished download with no declared length is still whole; anything else
   // reports the fraction it has.
   const progress =
-    state === "finished"
+    state === CLIENT_STATE.finished
       ? 1
       : total !== null && total > 0 && done !== null
         ? clampUnit(done / total)
@@ -314,7 +315,7 @@ function faultError(fault: RpcFault, what: string, mutating: boolean): ClientErr
 
 export class Aria2Client implements DownloadClient {
   readonly id: string;
-  readonly protocol: DownloadProtocol = "torrent";
+  readonly protocol: DownloadProtocol = DOWNLOAD_PROTOCOL.torrent;
 
   private readonly baseUrl: string;
   private readonly secret: string | null;

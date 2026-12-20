@@ -15,6 +15,7 @@ import {
   RecoveryError,
   restoreRecovery,
 } from "@freebootarr/core";
+import { codedFailureHttp } from "./failure-http.js";
 import {
   HttpError,
   dryRunOf,
@@ -30,9 +31,7 @@ const RESTORE_PATH = "/api/recovery/restore";
 const PRUNE_PATH = "/api/recovery/prune";
 
 function recoveryError(error: RecoveryError): HttpError {
-  if (error.code === "unknown-item") return new HttpError(404, error.message, { code: error.code });
-  if (error.code === "not-restorable") return new HttpError(409, error.message, { code: error.code });
-  return new HttpError(500, error.message, { code: error.code });
+  return codedFailureHttp(error, { "unknown-item": 404, "not-restorable": 409 }, 500);
 }
 
 export async function handleRecovery(

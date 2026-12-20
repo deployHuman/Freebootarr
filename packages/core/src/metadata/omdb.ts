@@ -5,6 +5,7 @@ import { DEFAULT_PAYLOAD_CACHE_MAX_ENTRIES, PayloadCache } from "./cache.js";
 import { translateProviderHttpError } from "./http-error.js";
 import { SerialThrottle } from "./throttle.js";
 import { ProviderError, invalidResponse, type ProviderProbeResult } from "./types.js";
+import { messageOf } from "../errors.js";
 
 export interface ScreenRating {
   readonly source: "TMDB" | "IMDb" | "Rotten Tomatoes" | "Metacritic";
@@ -97,7 +98,7 @@ export class OmdbRatings {
       return { status: 200, reason: null };
     } catch (error) {
       if (ProviderError.is(error)) return { status: error.status, reason: error.message };
-      return { status: null, reason: error instanceof Error ? error.message : String(error) };
+      return { status: null, reason: messageOf(error) };
     }
   }
 

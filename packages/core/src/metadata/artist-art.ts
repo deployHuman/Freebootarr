@@ -18,13 +18,14 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import { createHttpClient, HttpError, type HttpClient } from "../http/index.js";
+import { createHttpClient, type HttpClient } from "../http/index.js";
 import { processThrottle } from "../http/throttle.js";
 import { isRecord } from "../json.js";
 import type { Logger } from "../logs/logger.js";
 import { loggerFor } from "../logs/root.js";
 import { foldKey } from "../text/index.js";
 import { PayloadCache } from "./cache.js";
+import { messageOf } from "../errors.js";
 
 export const ARTIST_ART_PROVIDER_ID = "deezer";
 export const DEEZER_BASE_URL = "https://api.deezer.com";
@@ -170,7 +171,7 @@ export class ArtistArtLookup {
       // A 404 is not expected from this API; every failure is decoration
       // missing, not a fact to cache.
       this.logger.debug("artist art lookup failed", {
-        error: error instanceof HttpError ? error.message : error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
       });
       return [];
     }

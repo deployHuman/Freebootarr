@@ -19,6 +19,7 @@
  * Every envelope names its key, so a row is readable between any two steps.
  */
 
+import { tryParseJson } from "../json.js";
 import { inSettingsTransaction, selectSettingKeys } from "../persist/settings.js";
 import { inProviderTransaction, selectSecretEnvelopes } from "../persist/registry.js";
 import {
@@ -76,9 +77,11 @@ function storedSecrets(): StoredSecret[] {
   }
   for (const row of selectSettingKeys()) {
     if (!isWriteOnlySetting(row.key)) continue;
-    const parsed = JSON.parse(row.value_json) as unknown;
-    if (typeof parsed !== "string" || parsed.length === 0) continue;
-    found.push({ scope: "setting", id: row.key, envelope: parsed });
+    // One corrupt setting row is skipped rather than breaking the whole summary.
+    const parsed = tryParseJson(row.value_json);
+    if (!parsed.ok) continue;
+    if (typeof parsed.value !== "string" || parsed.value.length === 0) continue;
+    found.push({ scope: "setting", id: row.key, envelope: parsed.value });
   }
   return found;
 }
@@ -87,9 +90,10 @@ function plaintextSettings(): { id: string; value: string }[] {
   const found: { id: string; value: string }[] = [];
   for (const row of selectSettingKeys()) {
     if (!isWriteOnlySetting(row.key)) continue;
-    const parsed = JSON.parse(row.value_json) as unknown;
-    if (typeof parsed !== "string" || parsed.trim().length === 0) continue;
-    if (!isEnvelope(parsed)) found.push({ id: row.key, value: parsed });
+    const parsed = tryParseJson(row.value_json);
+    if (!parsed.ok) continue;
+    if (typeof parsed.value !== "string" || parsed.value.trim().length === 0) continue;
+    if (!isEnvelope(parsed.value)) found.push({ id: row.key, value: parsed.value });
   }
   return found;
 }

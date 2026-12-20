@@ -15,6 +15,7 @@ import {
   effectiveSettings,
   libraryRootFor,
   loggerFor,
+  messageOf,
   readEpisodeLocalMetadata,
   readMovieLocalMetadata,
   readMusicLocalMetadata,
@@ -237,7 +238,7 @@ export async function writeScreenSubjects(
       // One title with a bad root must not stop the rest of the new imports.
       loggerFor("library").warn("screen metadata write failed", {
         catalogKey,
-        reason: error instanceof Error ? error.message : String(error),
+        reason: messageOf(error),
       });
     }
   }

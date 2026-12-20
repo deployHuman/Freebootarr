@@ -10,7 +10,7 @@
 
 import type { ScreenEpisode, ScreenSeason } from "../metadata/screen.js";
 import { TV_EPISODE_DOMAIN_ID, tvIdentify } from "../wanted/domains/tv.js";
-import { WANTED_REASON, type WantedItemInput } from "../wanted/types.js";
+import { WANTED_REASON, WANTED_STATE, type WantedItemInput } from "../wanted/types.js";
 
 export type TvTrackingMode = "future" | "all";
 
@@ -203,7 +203,7 @@ export function planTvTracking(input: TvTrackingInput): TvTrackingPlan {
       subjectKind: "episode",
       subjectId: identity.subjectId,
       subjectName: identity.subjectName,
-      state: "wanted",
+      state: WANTED_STATE.wanted,
       reason: TV_TRACKING_REASON[reasonKey],
       reasonCode:
         input.series.tracking === "future"
@@ -254,7 +254,7 @@ export function planTvTracking(input: TvTrackingInput): TvTrackingPlan {
           subjectKind: "episode",
           subjectId: identity.subjectId,
           subjectName: identity.subjectName,
-          state: "wanted",
+          state: WANTED_STATE.wanted,
           reason: TV_TRACKING_REASON.missingEpisode,
           reasonCode: WANTED_REASON["missing-episode"],
           runId: null,

@@ -9,10 +9,10 @@
  * is not an observation.
  */
 
-import type { ClientState } from "../clients/types.js";
+import { CLIENT_STATE, type ClientState } from "../clients/types.js";
 import { CONFIG } from "../config/index.js";
 import { GRAB_END_REASON } from "./end-reason.js";
-import { isTerminalDownloadState, type DownloadState } from "./types.js";
+import { DOWNLOAD_STATE, isTerminalDownloadState, type DownloadState } from "./types.js";
 
 /**
  * What one poll saw.
@@ -93,49 +93,56 @@ export function transition(
   }
 
   if (!observation.present) {
-    return { next: "vanished", reason: state === "sent" ? GRAB_END_REASON.neverSeen : GRAB_END_REASON.removed };
+    return {
+      next: DOWNLOAD_STATE.vanished,
+      reason:
+        state === DOWNLOAD_STATE.sent ? GRAB_END_REASON.neverSeen : GRAB_END_REASON.removed,
+    };
   }
 
   const observed = observation.state;
   if (observed === null) {
     return { next: state, reason: GRAB_END_REASON.clientUnreachable };
   }
-  if (observed === "failed") {
-    return { next: "failed", reason: GRAB_END_REASON.clientFailed };
+  if (observed === CLIENT_STATE.failed) {
+    return { next: DOWNLOAD_STATE.failed, reason: GRAB_END_REASON.clientFailed };
   }
-  if (observed === "finished") {
-    return { next: "finished", reason: GRAB_END_REASON.finished };
+  if (observed === CLIENT_STATE.finished) {
+    return { next: DOWNLOAD_STATE.finished, reason: GRAB_END_REASON.finished };
   }
-  if (observed === "paused") {
+  if (observed === CLIENT_STATE.paused) {
     // A pause is deliberate; time spent paused is not evidence of a stall, so
     // the caller freezes the progress clock on this observation.
-    return { next: "paused", reason: GRAB_END_REASON.paused };
+    return { next: DOWNLOAD_STATE.paused, reason: GRAB_END_REASON.paused };
   }
 
   const limits = resolveStallPolicy(policy);
   const measurable = observation.progress !== null;
   const noProgress = measurable && elapsedMs >= limits.stallAfterMs;
 
-  if (state === "stalled") {
+  if (state === DOWNLOAD_STATE.stalled) {
     if (!measurable) {
-      return { next: "stalled", reason: GRAB_END_REASON.noProgress };
+      return { next: DOWNLOAD_STATE.stalled, reason: GRAB_END_REASON.noProgress };
     }
     if (!noProgress) {
-      return { next: "downloading", reason: GRAB_END_REASON.progressResumed };
+      return { next: DOWNLOAD_STATE.downloading, reason: GRAB_END_REASON.progressResumed };
     }
     if (elapsedMs >= limits.failAfterMs) {
-      return { next: "failed", reason: GRAB_END_REASON.stalledTooLong };
+      return { next: DOWNLOAD_STATE.failed, reason: GRAB_END_REASON.stalledTooLong };
     }
-    return { next: "stalled", reason: GRAB_END_REASON.noProgress };
+    return { next: DOWNLOAD_STATE.stalled, reason: GRAB_END_REASON.noProgress };
   }
 
   // One quiet sample becomes a stall; failing needs a second look at a stall
   // that is already past the act window.
   if (noProgress) {
-    return { next: "stalled", reason: GRAB_END_REASON.noProgress };
+    return { next: DOWNLOAD_STATE.stalled, reason: GRAB_END_REASON.noProgress };
   }
 
-  return { next: observed === "queued" ? "queued" : "downloading", reason: null };
+  return {
+    next: observed === CLIENT_STATE.queued ? DOWNLOAD_STATE.queued : DOWNLOAD_STATE.downloading,
+    reason: null,
+  };
 }
 
 export interface RemovalContext {
@@ -160,12 +167,14 @@ export function shouldDeleteFiles(context: RemovalContext): boolean {
   if (context.libraryLinked) return false;
   if (context.failedByClient) return false;
   // A stall is a connection symptom, not bad data; the files may still be good.
-  if (context.state === "stalled") return false;
+  if (context.state === DOWNLOAD_STATE.stalled) return false;
   if (context.endReason === GRAB_END_REASON.stalledTooLong) return false;
   // Nothing is left to ask a client for, and a cleaned job is already gone.
-  if (context.state === "vanished" || context.state === "cleaned") return false;
+  if (context.state === DOWNLOAD_STATE.vanished || context.state === DOWNLOAD_STATE.cleaned) {
+    return false;
+  }
   // Early removal of a finished torrent costs ratio on private trackers.
-  if (context.state === "finished" && !context.seedingGoalMet) return false;
+  if (context.state === DOWNLOAD_STATE.finished && !context.seedingGoalMet) return false;
   return true;
 }
 

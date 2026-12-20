@@ -20,6 +20,8 @@ import { DEFAULT_PAYLOAD_CACHE_MAX_ENTRIES, PayloadCache } from "./cache.js";
 import { translateProviderHttpError } from "./http-error.js";
 import { SerialThrottle } from "./throttle.js";
 import { ProviderError, invalidResponse, type ProviderProbeResult } from "./types.js";
+import { messageOf } from "../errors.js";
+import { stripTrailingSlash } from "../text/index.js";
 
 export const FANARTTV_PROVIDER_ID = "fanarttv";
 export const DEFAULT_FANARTTV_BASE_URL = "https://webservice.fanart.tv/v3.2";
@@ -146,7 +148,7 @@ export class FanartTvClient {
       throw new TypeError("Fanart.tv requires an operator API key");
     }
     this.apiKey = options.apiKey.trim();
-    this.baseUrl = (options.baseUrl ?? DEFAULT_FANARTTV_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = stripTrailingSlash(options.baseUrl ?? DEFAULT_FANARTTV_BASE_URL);
     this.now = options.now ?? Date.now;
     this.logger = options.logger ?? loggerFor("metadata.fanarttv");
     this.throttle = new SerialThrottle({
@@ -190,7 +192,7 @@ export class FanartTvClient {
         if (error.kind === "missing") return { status: error.status ?? 404, reason: null };
         return { status: error.status, reason: error.message };
       }
-      return { status: null, reason: error instanceof Error ? error.message : String(error) };
+      return { status: null, reason: messageOf(error) };
     }
   }
 

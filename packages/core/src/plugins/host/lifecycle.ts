@@ -1,6 +1,7 @@
 /** Supervisor lifecycle: live plugins, start/stop/restart, crash loop policy. */
 
 import { messageOf } from "../../errors.js";
+import { EVENT_TYPE } from "../../events/types.js";
 import { preflightPlugin } from "../preflight.js";
 import type { PolicyOperation } from "../wire.js";
 import { PluginChannel } from "./channel.js";
@@ -149,7 +150,7 @@ export class PluginLifecycle {
       if (this.live.get(id) === plugin) this.live.delete(id);
       plugin.channel.rejectPending("stopped", "the plugin was stopped");
       this.board.setStatus(id, { state: "stopped", code: null, reason: null });
-      this.board.audit("plugin.stopped", id, null, null);
+      this.board.audit(EVENT_TYPE.pluginStopped, id, null, null);
     }
 
     return this.board.status(id);
@@ -214,7 +215,7 @@ export class PluginLifecycle {
           reason: null,
           registrations,
         });
-        this.board.audit("plugin.ready", plugin.id, null, null);
+        this.board.audit(EVENT_TYPE.pluginReady, plugin.id, null, null);
 
         const settle = plugin.settle;
         plugin.settle = null;
@@ -290,7 +291,7 @@ export class PluginLifecycle {
 
     this.lastCrash.set(plugin.id, now);
     this.board.setStatus(plugin.id, { state: "crashed", code: "exit", reason });
-    this.board.audit("plugin.crashed", plugin.id, "exit", reason);
+    this.board.audit(EVENT_TYPE.pluginCrashed, plugin.id, "exit", reason);
     this.scheduleRestart(plugin.id);
   }
 
@@ -337,7 +338,7 @@ export class PluginLifecycle {
     settle?.reject(new PluginHostError(plugin.id, code, reason));
 
     plugin.channel.kill("SIGKILL");
-    this.board.audit("plugin.start_refused", plugin.id, code, reason);
+    this.board.audit(EVENT_TYPE.pluginStartRefused, plugin.id, code, reason);
   }
 
   private breakdown(plugin: LivePlugin, code: PluginFailureCode, reason: string): void {
@@ -365,12 +366,12 @@ export class PluginLifecycle {
       this.board.log("error", id, `could not deactivate the plugin: ${messageOf(error)}`);
     }
 
-    this.board.audit("plugin.disabled", id, code, reason);
+    this.board.audit(EVENT_TYPE.pluginDisabled, id, code, reason);
   }
 
   private refuse(id: string, code: PluginFailureCode, reason: string): never {
     this.board.setStatus(id, { state: "refused", code, reason });
-    this.board.audit("plugin.start_refused", id, code, reason);
+    this.board.audit(EVENT_TYPE.pluginStartRefused, id, code, reason);
     throw new PluginHostError(id, code, reason);
   }
 

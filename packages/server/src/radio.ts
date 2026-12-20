@@ -11,6 +11,7 @@ import {
   CONFIG,
   HttpError as TransportError,
   createDefaultRadioRegistry,
+  messageOf,
   type RadioRegistry,
   type RadioResolveResult,
   type RadioSourceSummary,
@@ -145,6 +146,6 @@ function mapRadioError(error: unknown, label: string): HttpError {
       kind: error.kind,
     });
   }
-  const message = error instanceof Error ? error.message : "unknown failure";
+  const message = messageOf(error, "unknown failure");
   return new HttpError(503, `${label} is unavailable: ${message}`);
 }

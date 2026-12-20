@@ -112,13 +112,28 @@ home**. Assign and compare through it (`grab.state === DOWNLOAD_STATE.finished`,
 - Declare the map with `as const satisfies Record<Union, Union>` so a new union
   member breaks the build until it is added.
 - Core homes include `DOWNLOAD_STATE`, `SEND_INTENT_STATE`, `CLIENT_STATE`,
-  `WANTED_STATE`, `WANTED_STATUS_PHASE`, `GRAB_END_REASON` and `SEND_REFUSED_PREFIX`.
+  `WANTED_STATE`, `WANTED_STATUS_PHASE`, `GRAB_END_REASON`, `OUTCOME`, `ACTION`,
+  `GATE`, `DOWNLOAD_PROTOCOL`, `IMPORT_STATE`, `IMPORT_FILE_STATE`,
+  `TASTE_CANDIDATE_STATUS`, `TASTE_CANDIDATE_RELATION`, `PLAYLIST_ACTION`,
+  `PLAYLIST_STATUS`, `EVENT_TYPE` and `SEND_REFUSED_PREFIX`.
 - The dashboard and CLI may not import core, so they keep their own mirrors
-  (`packages/ui/lib/downloadStates.ts`, `packages/ui/components/downloads/clientQueueModel.ts`).
+  (`packages/ui/lib/downloadStates.ts`,
+  `packages/ui/components/downloads/clientQueueModel.ts`,
+  `packages/ui/lib/text.ts`, `packages/ui/lib/events/constants.ts`).
   When a value changes, change the home and every mirror in the same commit.
+  `scripts/check-drift.sh` compares the event vocabulary mirrors.
 - One literal home per vocabulary. The SQL migrations keep literals because a
   migration is immutable history; tests may spell a literal only to prove the
   wire or database spelling.
+- Error text goes through the one safe formatter per package boundary:
+  `messageOf` in `packages/core/src/errors.ts`, the CLI mirror in
+  `packages/cli/src/errors.ts`, and `errorText` in `packages/ui/lib/api.ts`.
+  Never inline `error instanceof Error ? ... : String(error)`: a failed
+  formatter must not hide the failure.
+- Persisted JSON columns go through `tryParseJson` / `tryParseJsonObject` in
+  `packages/core/src/json.ts`; the reader chooses skip, fallback or a clear
+  row/column refusal. Do not let a raw `JSON.parse` `SyntaxError` escape a
+  persisted row read.
 
 A reviewer should be able to reject an inline strict string in a comparison or
 assignment as the same kind of mistake as a second default or a second timeout.

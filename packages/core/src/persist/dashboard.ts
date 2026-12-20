@@ -15,9 +15,12 @@ import fs from "node:fs";
 import { db } from "../db.js";
 import {
   MEDIA_TYPES,
+  OUTCOME,
   isMediaType,
   type MediaType,
 } from "../domain.js";
+import { tryParseJson } from "../json.js";
+import { IMPORT_FILE_STATE, IMPORT_STATE } from "./imports.js";
 import { LOG_LEVELS } from "../logs/types.js";
 import { libraryRootFor } from "../media/index.js";
 import { effectiveSettings } from "../settings.js";
@@ -206,13 +209,9 @@ function latestScanFor(rows: readonly ScanRow[], root: string): {
   lastScanWarnings: number | null;
 } {
   for (const row of rows) {
-    let roots: unknown;
-    try {
-      roots = JSON.parse(row.roots_json) as unknown;
-    } catch {
-      continue;
-    }
-    if (!Array.isArray(roots)) continue;
+    const parsedRoots = tryParseJson(row.roots_json);
+    if (!parsedRoots.ok || !Array.isArray(parsedRoots.value)) continue;
+    const roots = parsedRoots.value;
     const matched = roots.some((entry) => {
       if (typeof entry !== "object" || entry === null || !("path" in entry)) return false;
       const entryPath = (entry as { path?: unknown }).path;
@@ -222,13 +221,9 @@ function latestScanFor(rows: readonly ScanRow[], root: string): {
       );
     });
     if (!matched) continue;
-    let warnings = 0;
-    try {
-      const parsed = JSON.parse(row.warnings_json) as unknown;
-      warnings = Array.isArray(parsed) ? parsed.length : 0;
-    } catch {
-      warnings = 0;
-    }
+    const parsedWarnings = tryParseJson(row.warnings_json);
+    const warnings =
+      parsedWarnings.ok && Array.isArray(parsedWarnings.value) ? parsedWarnings.value.length : 0;
     return {
       lastScanAt: row.finished_at ?? row.started_at,
       lastScanState: row.state,
@@ -312,7 +307,7 @@ export function dashboardSummary(options: DashboardOptions = {}): DashboardSumma
     if (index === undefined) continue;
     const day = series[index] as MutableDay;
     day.decisions[row.media_type] += 1;
-    const accepted = row.outcome === "approved" || row.outcome === "published";
+    const accepted = row.outcome === OUTCOME.approved || row.outcome === OUTCOME.published;
     if (accepted) day.approved[row.media_type] += 1;
     if (index < windowStartIndex) continue;
     const summary = media[row.media_type];
@@ -338,8 +333,10 @@ export function dashboardSummary(options: DashboardOptions = {}): DashboardSumma
   const importRows = connection
     .prepare(
       `SELECT i.id AS id, i.created_at AS created_at, i.state AS state,
-              COALESCE(SUM(CASE WHEN f.state = 'placed' THEN f.size_bytes ELSE 0 END), 0) AS placed_bytes,
-              COALESCE(SUM(CASE WHEN f.state = 'placed' THEN 1 ELSE 0 END), 0) AS placed_files
+              COALESCE(SUM(CASE WHEN f.state = '${IMPORT_FILE_STATE.placed}'
+                           THEN f.size_bytes ELSE 0 END), 0) AS placed_bytes,
+              COALESCE(SUM(CASE WHEN f.state = '${IMPORT_FILE_STATE.placed}'
+                           THEN 1 ELSE 0 END), 0) AS placed_files
          FROM imports i
          LEFT JOIN import_files f ON f.import_id = i.id
         WHERE i.created_at_ms >= epoch_ms(?)
@@ -360,7 +357,7 @@ export function dashboardSummary(options: DashboardOptions = {}): DashboardSumma
     if (index === undefined) continue;
     const placedBytes = Number(row.placed_bytes);
     const placedFiles = Number(row.placed_files);
-    if (row.state === "committed") {
+    if (row.state === IMPORT_STATE.committed) {
       const day = series[index] as MutableDay;
       day.importsCommitted += 1;
       day.importedBytes += placedBytes;
@@ -368,13 +365,13 @@ export function dashboardSummary(options: DashboardOptions = {}): DashboardSumma
     if (index < windowStartIndex) continue;
     imports.total += 1;
     imports.byState[row.state] = (imports.byState[row.state] ?? 0) + 1;
-    if (row.state === "committed") {
+    if (row.state === IMPORT_STATE.committed) {
       imports.committed += 1;
       imports.files += placedFiles;
       imports.bytes += placedBytes;
-    } else if (row.state === "failed") {
+    } else if (row.state === IMPORT_STATE.failed) {
       imports.failed += 1;
-    } else if (row.state === "refused") {
+    } else if (row.state === IMPORT_STATE.refused) {
       imports.refused += 1;
     }
   }

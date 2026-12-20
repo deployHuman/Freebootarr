@@ -6,6 +6,7 @@
  * are exactly that: a size rule applied to a subject with no runtime.
  */
 
+import { GATE } from "../domain.js";
 import type { ReasonInput, Validator } from "./types.js";
 
 export interface SizedCandidate {
@@ -64,7 +65,7 @@ export function sizeForRuntime<TCandidate extends SizedCandidate>(
       if (min !== undefined && size < min * runtime) {
         return [
           {
-            code: "size_below_min",
+            code: GATE.sizeBelowMin,
             severity: "reject",
             message: `${Math.round(size / runtime)} bytes/minute is below the ${min} minimum`,
           },
@@ -73,7 +74,7 @@ export function sizeForRuntime<TCandidate extends SizedCandidate>(
       if (max !== undefined && size > max * runtime) {
         return [
           {
-            code: "size_above_max",
+            code: GATE.sizeAboveMax,
             severity: "reject",
             message: `${Math.round(size / runtime)} bytes/minute is above the ${max} maximum`,
           },
@@ -112,7 +113,7 @@ export function minSeeders<TCandidate extends { seeders?: number }>(
       if (seeders >= options.minimum) return [];
       return [
         {
-          code: "seeders_below_min",
+          code: GATE.seedersBelowMin,
           severity: "reject",
           message: `${seeders} seeders is below the required ${options.minimum}`,
         },

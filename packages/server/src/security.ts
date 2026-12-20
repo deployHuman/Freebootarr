@@ -16,6 +16,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   inspectSecrets,
   listSecretTrouble,
+  messageOf,
   rotateSecrets,
   sealPendingSettings,
   secretSummary,
@@ -127,7 +128,7 @@ export async function handleSecurity(
       try {
         send(response, 200, deps.rotate?.({ dryRun }) ?? {});
       } catch (error) {
-        throw new HttpError(409, error instanceof Error ? error.message : String(error));
+        throw new HttpError(409, messageOf(error));
       }
       return true;
     }
@@ -136,7 +137,7 @@ export async function handleSecurity(
       try {
         send(response, 200, deps.adopt?.() ?? {});
       } catch (error) {
-        throw new HttpError(409, error instanceof Error ? error.message : String(error));
+        throw new HttpError(409, messageOf(error));
       }
       return true;
     }

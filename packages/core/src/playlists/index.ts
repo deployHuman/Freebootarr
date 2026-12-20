@@ -8,3 +8,4 @@ export * from "./desired.js";
 export * from "./diff.js";
 export * from "./period.js";
 export * from "./sync.js";
+export * from "./vocabulary.js";

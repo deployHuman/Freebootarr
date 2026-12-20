@@ -20,7 +20,7 @@ delete process.env.OVERTURE_SKIP_MIGRATIONS;
 delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 
 type TasteModule = typeof import("../src/taste/index.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 type DbModule = typeof import("../src/db.js");
 type MigrationsModule = typeof import("../src/migrations.js");
 
@@ -42,7 +42,7 @@ before(async () => {
   migrate();
   ({ listTasteArtists, findTasteArtist, saveTasteArtist, removeTasteArtist, rememberTasteArtistFacts } =
     await import("../src/taste/index.js"));
-  events = await import("../src/events.js");
+  events = await import("../src/events/index.js");
   ({ closeDb } = await import("../src/db.js"));
 });
 

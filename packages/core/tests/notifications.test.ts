@@ -27,7 +27,7 @@ delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 
 type DispatchModule = typeof import("../src/notifications/dispatch.js");
 type PersistModule = typeof import("../src/persist/notifications.js");
-type EventsModule = typeof import("../src/events.js");
+type EventsModule = typeof import("../src/events/index.js");
 type DbModule = typeof import("../src/db.js");
 type MigrationsModule = typeof import("../src/migrations.js");
 type NotificationAdvance = import("../src/notifications/index.js").NotificationAdvance;
@@ -35,7 +35,7 @@ type NotificationCursorState = import("../src/notifications/index.js").Notificat
 type NotificationEvent = import("../src/notifications/index.js").NotificationEvent;
 type NotificationStore = import("../src/notifications/index.js").NotificationStore;
 type NotificationDispatchResult = import("../src/notifications/dispatch.js").NotificationDispatchResult;
-type NewEvent = import("../src/events.js").NewEvent;
+type NewEvent = import("../src/events/index.js").NewEvent;
 type SettingsModule = typeof import("../src/settings.js");
 type NotificationsDefaults = typeof import("../src/notifications/defaults.js");
 type JobsDefaults = typeof import("../src/jobs/defaults.js");
@@ -54,7 +54,7 @@ let logs: LogsModule;
 before(async () => {
   dispatch = await import("../src/notifications/dispatch.js");
   persist = await import("../src/persist/notifications.js");
-  events = await import("../src/events.js");
+  events = await import("../src/events/index.js");
   dbmod = await import("../src/db.js");
   migrations = await import("../src/migrations.js");
   settings = await import("../src/settings.js");

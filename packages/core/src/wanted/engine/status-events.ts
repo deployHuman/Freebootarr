@@ -6,7 +6,8 @@
  */
 
 import type { MediaType } from "../../domain.js";
-import { appendEvent } from "../../events.js";
+import { EVENT_TYPE } from "../../events/types.js";
+import { appendEvent } from "../../events/stream.js";
 
 export interface HeldCapEvent {
   readonly actor: string;
@@ -20,7 +21,7 @@ export interface HeldCapEvent {
 
 export function recordHeldCap(event: HeldCapEvent): void {
   appendEvent({
-    type: "wanted.cap.held",
+    type: EVENT_TYPE.wantedCapHeld,
     actor: event.actor,
     at: event.at,
     mediaType: event.mediaType,

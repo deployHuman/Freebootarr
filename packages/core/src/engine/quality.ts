@@ -8,7 +8,7 @@
  * the ladder does not contain is unknown.
  */
 
-import type { Gate } from "../domain.js";
+import { GATE, type Gate } from "../domain.js";
 import type { LadderStep, Rater, ReasonInput, RaterResult, Validator } from "./types.js";
 
 export const UNKNOWN_RANK = -1;
@@ -68,7 +68,7 @@ export interface QualityKnownOptions<TCandidate> {
 export function qualityKnownValidator<TCandidate>(
   options: QualityKnownOptions<TCandidate>,
 ): Validator<TCandidate> {
-  const code = options.code ?? "quality_unknown";
+  const code = options.code ?? GATE.qualityUnknown;
 
   return {
     id: options.id ?? "quality.known",

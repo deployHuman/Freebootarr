@@ -22,6 +22,7 @@
  *    silently hides a release.
  */
 
+import { DOWNLOAD_PROTOCOL } from "../domain.js";
 import { parseReleaseName } from "../parser/index.js";
 import { foldKey } from "../text/index.js";
 import type { Release } from "../indexers/index.js";
@@ -49,7 +50,7 @@ export function normaliseInfoHash(value: string | null | undefined): string | nu
  * magnet, because a proxy may publish only `magneturl` for an old item.
  */
 export function infoHashOf(release: Release): string | null {
-  if (release.protocol !== "torrent") return null;
+  if (release.protocol !== DOWNLOAD_PROTOCOL.torrent) return null;
   const declared = normaliseInfoHash(release.infoHash);
   if (declared !== null) return declared;
   return release.magnetUri === null ? null : normaliseInfoHash(MAGNET_INFO_HASH.exec(release.magnetUri)?.[1]);

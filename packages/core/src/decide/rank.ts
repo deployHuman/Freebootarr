@@ -8,7 +8,7 @@
  * into their documented "unknown" bucket instead of leaking into arithmetic.
  */
 
-import { isDownloadProtocol, type DownloadProtocol } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, isDownloadProtocol, OUTCOME, type DownloadProtocol } from "../domain.js";
 import { MS_PER_DAY, MS_PER_HOUR } from "../time.js";
 import { scoreComponents } from "../score.js";
 import type {
@@ -238,7 +238,7 @@ function seederBand(seeders: number | null | undefined): number {
 function compareSeeders(left: DecidableRelease, right: DecidableRelease): number {
   // Usenet has no swarm, so the step cannot separate a usenet release from
   // anything; declaring a preferred protocol is the way to express that choice.
-  if (left.protocol !== "torrent" || right.protocol !== "torrent") return 0;
+  if (left.protocol !== DOWNLOAD_PROTOCOL.torrent || right.protocol !== DOWNLOAD_PROTOCOL.torrent) return 0;
   const a = seederBand(left.seeders);
   const b = seederBand(right.seeders);
   if (a === b) return 0;
@@ -273,7 +273,7 @@ function compareAge(
   right: CandidateAssessment,
   nowMs: number,
 ): number {
-  if (left.release.protocol !== "usenet" || right.release.protocol !== "usenet") return 0;
+  if (left.release.protocol !== DOWNLOAD_PROTOCOL.usenet || right.release.protocol !== DOWNLOAD_PROTOCOL.usenet) return 0;
 
   const a = ageBand(left.release.publishedAt, nowMs);
   const b = ageBand(right.release.publishedAt, nowMs);
@@ -381,7 +381,7 @@ export function assessAll(
   for (const candidate of candidates) {
     const validation = candidate.validation;
     const outcome = validation.outcome;
-    if (outcome === "approved") {
+    if (outcome === OUTCOME.approved) {
       ranked.push(candidate);
       continue;
     }

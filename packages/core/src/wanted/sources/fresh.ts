@@ -15,7 +15,7 @@
  * engine owns the per-source limit, so the parser returns every survivor.
  */
 
-import { trimmedText } from "../../text/values.js";
+import { stripTrailingSlash, trimmedText } from "../../text/index.js";
 import { CONFIG } from "../../config/index.js";
 import { DISCOVERY_DEFAULTS } from "../../config/discovery.js";
 import { createHttpClient, HttpError } from "../../http/index.js";
@@ -201,7 +201,7 @@ export function createFreshSource(
 ): CandidateSource<MusicReleaseCandidate> {
   const days = requireDays(options.days ?? DEFAULT_DAYS);
   const releaseTypes = normaliseTypes(options.releaseTypes ?? DEFAULT_RELEASE_TYPES);
-  const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = stripTrailingSlash(options.baseUrl ?? DEFAULT_BASE_URL);
   const now = options.now;
   const http = createHttpClient({
     baseUrl,

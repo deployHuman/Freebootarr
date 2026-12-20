@@ -17,7 +17,7 @@ import {
   type EventClassId,
   type EventPruneScope,
 } from "@freebootarr/core";
-import { HttpError, dryRunOf, objectBody, readJson, requireMethod, send } from "./http.js";
+import { HttpError, dryRunOf, objectBody, readJson, requireMethod, send } from "../http.js";
 
 const CLEANUP_PATH = "/api/events/cleanup";
 const PRUNE_PATH = "/api/events/prune";

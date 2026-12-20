@@ -35,6 +35,7 @@ const CLASS_BY_AREA: Readonly<Record<string, EventClassId>> = {
   [EVENT_AREA.wanted]: EVENT_CLASS_ID.wanted,
   [EVENT_AREA.job]: EVENT_CLASS_ID.jobs,
   [EVENT_AREA.library]: EVENT_CLASS_ID.library,
+  [EVENT_AREA.media]: EVENT_CLASS_ID.library,
   [EVENT_AREA.import]: EVENT_CLASS_ID.imports,
   [EVENT_AREA.grab]: EVENT_CLASS_ID.downloads,
   [EVENT_AREA.acquisition]: EVENT_CLASS_ID.downloads,

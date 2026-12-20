@@ -11,14 +11,15 @@ import { PersistNotFoundError } from "../errors.js";
 import { nonEmptyText } from "../fields.js";
 import { appendImportEvent } from "./events.js";
 import { finalPlacements, positiveInteger } from "./plan.js";
-import type {
-  ImportReasonCode,
-  ImportRecord,
-  ImportRecordingOutcome,
-  ImportSettlement,
-  ImportStore,
-  RecordImportInput,
-  RecordImportOutcome,
+import {
+  IMPORT_SOURCE,
+  type ImportReasonCode,
+  type ImportRecord,
+  type ImportRecordingOutcome,
+  type ImportSettlement,
+  type ImportStore,
+  type RecordImportInput,
+  type RecordImportOutcome,
 } from "./types.js";
 
 async function failQuietly(
@@ -141,7 +142,10 @@ async function recordImportOutcome(input: RecordImportInput): Promise<RecordImpo
     plan,
   });
 
-  if (decisionId === null && !(intent.source === "manual" && input.placeOnly === true)) {
+  if (
+    decisionId === null &&
+    !(intent.source === IMPORT_SOURCE.manual && input.placeOnly === true)
+  ) {
     return await decisionMissing(store, importId, [], plan.refusals);
   }
 

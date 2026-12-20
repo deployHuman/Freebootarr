@@ -12,6 +12,7 @@ import {
   OPENSUBTITLES_PROVIDER_ID,
   OpenSubtitlesProvider,
   effectiveSettings,
+  messageOf,
   probeOpenSubtitlesKey,
   type ProviderProbeResult,
   type Settings,
@@ -108,7 +109,7 @@ export function subtitleProviderSource(
       } catch (error) {
         unavailable.push({
           providerId: OPENSUBTITLES_PROVIDER_ID,
-          reason: error instanceof Error ? error.message : String(error),
+          reason: messageOf(error),
         });
       }
     }

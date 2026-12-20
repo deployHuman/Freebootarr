@@ -3,7 +3,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { appendEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent } from "../events/stream.js";
 import { messageOf } from "../errors.js";
 import { lstatOrNull } from "../fs/lstat.js";
 import { isWithinRoot } from "../import/guard.js";
@@ -273,7 +274,7 @@ export async function restoreRecovery(
 
   recordRestore(target, actor, at, "restored", displacedTo === null ? null : `previous target held at ${displacedTo}`);
   appendEvent({
-    type: "recovery.restored",
+    type: EVENT_TYPE.recoveryRestored,
     actor,
     at,
     payload: {

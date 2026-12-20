@@ -9,8 +9,8 @@ process.env.OVERTURE_STATE_DIR = stateDir;
 delete process.env.OVERTURE_SKIP_MIGRATIONS;
 delete process.env.FREEBOOTARR_SKIP_MIGRATIONS;
 
-type EventsModule = typeof import("../src/events.js");
-type EventCleanupModule = typeof import("../src/event-cleanup.js");
+type EventsModule = typeof import("../src/events/index.js");
+type EventCleanupModule = typeof import("../src/events/cleanup.js");
 type SettingsModule = typeof import("../src/settings.js");
 type DecisionsModule = typeof import("../src/decisions.js");
 type DbModule = typeof import("../src/db.js");
@@ -31,8 +31,8 @@ let migrate: MigrationsModule["migrate"];
 before(async () => {
   ({ migrate } = await import("../src/migrations.js"));
   migrate();
-  ({ appendEvent, listEvents } = await import("../src/events.js"));
-  ({ eventRetentionStats, pruneEvents } = await import("../src/event-cleanup.js"));
+  ({ appendEvent, listEvents } = await import("../src/events/index.js"));
+  ({ eventRetentionStats, pruneEvents } = await import("../src/events/cleanup.js"));
   ({ writeSettings, resetSetting } = await import("../src/settings.js"));
   ({ recordDecision } = await import("../src/decisions.js"));
   ({ db, tx, closeDb } = await import("../src/db.js"));

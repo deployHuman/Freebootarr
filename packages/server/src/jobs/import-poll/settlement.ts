@@ -5,7 +5,9 @@
  */
 
 import {
+  ACTION,
   WANTED_REASON,
+  WANTED_STATE,
   catalogKeyOf,
   effectiveSettings,
   enqueueMusicEnrichment,
@@ -34,7 +36,7 @@ export async function settleImported(
   placedPaths: readonly string[] = [],
 ): Promise<void> {
   const decision = getDecision(decisionId);
-  if (decision === null || decision.action !== "grab") return;
+  if (decision === null || decision.action !== ACTION.grab) return;
   const store = defaultWantedStore();
   let wantedId: string | null = null;
   let discoveryWanted: { readonly wantedId: string; readonly runId: string | null } | null = null;
@@ -43,7 +45,7 @@ export async function settleImported(
       entry.mediaType === decision.mediaType &&
       entry.subjectKind === decision.subjectKind &&
       entry.subjectId === decision.subjectId &&
-      entry.state === "grabbed",
+      entry.state === WANTED_STATE.grabbed,
   )) {
     if (item.origin === "discovery") {
       discoveryWanted ??= { wantedId: item.id, runId: item.runId };
@@ -51,7 +53,7 @@ export async function settleImported(
     try {
       store.setState(
         item.id,
-        "imported",
+        WANTED_STATE.imported,
         `imported by grab ${grabId}`,
         "job:import-poll",
         WANTED_REASON["imported-by-grab"],

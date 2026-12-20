@@ -47,6 +47,7 @@ import type {
 import { normaliseBaseUrl } from "./url.js";
 import { isRecord } from "../json.js";
 import type { BackupChangeSet, BackupFieldError } from "../backup/types.js";
+import { messageOf } from "../errors.js";
 
 export type IntegrationKind = MediaServerImplementationId | "qbittorrent";
 
@@ -675,7 +676,7 @@ export class IntegrationConfigStore {
       } catch (error) {
         errors.push({
           path: `integrations[${index}]`,
-          message: error instanceof Error ? error.message : String(error),
+          message: messageOf(error),
         });
       }
     }

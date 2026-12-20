@@ -14,6 +14,7 @@
  * all-excluded genre set into a recorded rejection.
  */
 
+import { GATE, OUTCOME } from "../../domain.js";
 import { MediaPolicy } from "../../engine/registry.js";
 import type { Validation, Validator } from "../../engine/types.js";
 import { genreWeightFor, normaliseGenre, normaliseMbid } from "../../taste/index.js";
@@ -59,7 +60,7 @@ function releasedDateValidator(): Validator<MusicReleaseCandidate> {
       if (typeof released !== "string" || Number.isNaN(Date.parse(released))) {
         return [
           {
-            code: "date_precision",
+            code: GATE.datePrecision,
             severity: "reject",
             message: `released ${String(released)} is not a valid date`,
           },
@@ -93,7 +94,7 @@ function blockedArtistValidator(taste: DiscoveryTaste): Validator<MusicReleaseCa
       const label = trimmedText(candidate.artist) || artistId;
       return [
         {
-          code: "blocked_subject",
+          code: GATE.blockedSubject,
           severity: "reject",
           message: `artist ${label} (${artistId}) is blocked in the taste`,
         },
@@ -128,7 +129,7 @@ function excludedGenreValidator(taste: DiscoveryTaste): Validator<MusicReleaseCa
       if (!genres.every((genre) => excluded.has(genre))) return [];
       return [
         {
-          code: "genre_relevance",
+          code: GATE.genreRelevance,
           severity: "reject",
           message: `every genre on this release is excluded: ${genres.join(", ")}`,
         },
@@ -170,7 +171,7 @@ function genreEvidenceValidator(taste: DiscoveryTaste): Validator<MusicReleaseCa
       if (genres.length === 0) {
         return [
           {
-            code: "no_tags",
+            code: GATE.noTags,
             severity: "reject",
             message: "no genre tags to compare with the taste",
           },
@@ -180,7 +181,7 @@ function genreEvidenceValidator(taste: DiscoveryTaste): Validator<MusicReleaseCa
       if (matched) return [];
       return [
         {
-          code: "genre_relevance",
+          code: GATE.genreRelevance,
           severity: "reject",
           message: `genres ${genres.join(", ")} match none of the preferred genres`,
         },
@@ -225,7 +226,7 @@ export function musicPromoteWhen(
   candidate: MusicReleaseCandidate,
   validation: Validation,
 ): boolean {
-  return validation.outcome === "approved" && hasReleaseDate(candidate);
+  return validation.outcome === OUTCOME.approved && hasReleaseDate(candidate);
 }
 
 function explainMusic(candidate: MusicReleaseCandidate, taste: DiscoveryTaste, contributions: Readonly<Record<string, number>>): string | null {

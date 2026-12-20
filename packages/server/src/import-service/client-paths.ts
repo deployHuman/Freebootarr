@@ -2,6 +2,7 @@ import path from "node:path";
 import {
   ProviderService,
   isWithinRoot,
+  messageOf,
   resolveClientPath,
   type ImportCandidate,
   type ImportRefusalReport,
@@ -70,7 +71,7 @@ export function withClientPaths(
       ? configured.filter((entry): entry is string => typeof entry === "string")
       : [];
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
+    const detail = messageOf(error);
     const message = `the path mappings of "${clientId}" could not be read: ${detail}`;
     return {
       request: { ...request, files: [] },

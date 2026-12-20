@@ -21,6 +21,7 @@ import {
   type MediaType,
 } from "../domain.js";
 import { recordField, rejectUnknownFields } from "./fields.js";
+import { messageOf } from "../errors.js";
 
 export const CORE_API = 1;
 
@@ -307,7 +308,7 @@ export function parseManifestJson(source: string): PluginManifest {
   } catch (error) {
     throw new PluginManifestError(
       "manifest",
-      `is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      `is not valid JSON: ${messageOf(error)}`,
     );
   }
   return parseManifest(value);

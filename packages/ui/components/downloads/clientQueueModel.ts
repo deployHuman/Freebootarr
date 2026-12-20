@@ -64,19 +64,7 @@ export function percent(progress: number): number {
   return Math.round(Math.min(1, Math.max(0, progress)) * 100);
 }
 
-export function normaliseSearch(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
-export function searchTokens(query: string): string[] {
-  return normaliseSearch(query).split(" ").filter((token) => token.length > 0);
-}
-
-export function matchesTokens(haystack: string, tokens: readonly string[]): boolean {
-  if (tokens.length === 0) return true;
-  const text = normaliseSearch(haystack);
-  return tokens.every((token) => text.includes(token));
-}
+export { normaliseSearch, searchTokens, matchesTokens } from "../../lib/text";
 
 /** A qBittorrent info hash and a grab's client item id are the same id shape. */
 export function sameTorrentId(left: string | null | undefined, right: string | null | undefined): boolean {

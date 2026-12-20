@@ -37,6 +37,7 @@ import {
   listTasteArtists,
   listTasteCandidateInbox,
   mergeGenreMap,
+  messageOf,
   normaliseMbid,
   parseProviderUrl,
   rejectTasteCandidate,
@@ -290,7 +291,7 @@ async function resolveArtists(
         mbid,
         name: null,
         missing: ProviderError.is(error) && error.kind === "missing",
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
         provider: providerId,
       });
     }

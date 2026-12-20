@@ -6,7 +6,7 @@
  * configuration error and aborts the run.
  */
 
-import type { Gate } from "../../domain.js";
+import { GATE, OUTCOME, type Gate } from "../../domain.js";
 import type { DecisionQuality, DecisionReason } from "../../decisions.js";
 import type { Validation } from "../../engine/types.js";
 import { messageOf } from "../../errors.js";
@@ -35,7 +35,7 @@ function rejection(
   return {
     subjectId: subject.subjectId,
     subjectName: subject.subjectName,
-    outcome: "rejected",
+    outcome: OUTCOME.rejected,
     gate: code,
     reasons: [{ code, severity: "reject", message, source }],
     reason: null,
@@ -140,7 +140,7 @@ export async function evaluateCandidate(
     }
   } catch (error) {
     return withIdentity(
-      rejection("identity", `could not key candidate: ${messageOf(error)}`, "wanted:engine", identity),
+      rejection(GATE.identity, `could not key candidate: ${messageOf(error)}`, "wanted:engine", identity),
     );
   }
 
@@ -151,7 +151,7 @@ export async function evaluateCandidate(
     return {
       ...withIdentity(
         rejection(
-          "identity",
+          GATE.identity,
           `could not check the requirement: ${messageOf(error)}`,
           "wanted:requirements",
           identity,
@@ -165,7 +165,7 @@ export async function evaluateCandidate(
     return {
       ...withIdentity(
         rejection(
-          "name_plausibility",
+          GATE.namePlausibility,
           `missing required ${label}: ${missing.join(", ")}`,
           "wanted:requirements",
           identity,
@@ -177,7 +177,7 @@ export async function evaluateCandidate(
 
   if (identityError !== null) {
     return {
-      ...withIdentity(rejection("identity", identityError, "wanted:engine", identity)),
+      ...withIdentity(rejection(GATE.identity, identityError, "wanted:engine", identity)),
       key,
     };
   }
@@ -194,7 +194,7 @@ export async function evaluateCandidate(
       return {
         ...withIdentity(
           rejection(
-            "identity",
+            GATE.identity,
             `policy check failed: ${messageOf(error)}`,
             "wanted:policy",
             identity,
@@ -213,7 +213,7 @@ export async function evaluateCandidate(
             ? `${name} is marked never: excluded from discovery and auto-add`
             : `${name} is marked owned: automatic pursuit is off`;
         return {
-          ...withIdentity(rejection("blocked_subject", message, "wanted:policy", identity)),
+          ...withIdentity(rejection(GATE.blockedSubject, message, "wanted:policy", identity)),
           key,
         };
       }
@@ -226,7 +226,7 @@ export async function evaluateCandidate(
         const name = identity.subjectName.length > 0 ? identity.subjectName : identity.subjectId;
         return {
           ...withIdentity(
-            rejection("already_owned", `${name} is already owned`, "wanted:ownership", identity),
+            rejection(GATE.alreadyOwned, `${name} is already owned`, "wanted:ownership", identity),
           ),
           key,
         };
@@ -235,7 +235,7 @@ export async function evaluateCandidate(
       return {
         ...withIdentity(
           rejection(
-            "identity",
+            GATE.identity,
             `ownership check failed: ${messageOf(error)}`,
             "wanted:ownership",
             identity,
@@ -252,7 +252,7 @@ export async function evaluateCandidate(
   } catch (error) {
     return {
       ...withIdentity(
-        rejection("identity", `could not rate candidate: ${messageOf(error)}`, "wanted:policy", identity),
+        rejection(GATE.identity, `could not rate candidate: ${messageOf(error)}`, "wanted:policy", identity),
       ),
       key,
     };
@@ -277,7 +277,7 @@ export async function evaluateCandidate(
     return {
       ...withIdentity(
         rejection(
-          "identity",
+          GATE.identity,
           `could not validate candidate: ${messageOf(error)}`,
           "wanted:policy",
           identity,
@@ -292,7 +292,7 @@ export async function evaluateCandidate(
     subjectId: identity.subjectId,
     subjectName: identity.subjectName,
     key,
-    outcome: "published",
+    outcome: OUTCOME.published,
     gate: null,
     reasons: [],
     reason: null,
@@ -303,23 +303,23 @@ export async function evaluateCandidate(
   };
 
   if (score !== null && score < floor) {
-    evaluated.outcome = "below_floor";
+    evaluated.outcome = OUTCOME.below_floor;
     evaluated.gate = null;
     evaluated.reasons = [];
     evaluated.reason = `score ${formatScore(score)} is below the floor ${formatScore(floor)}`;
     return evaluated;
   }
 
-  if (validation.outcome === "rejected") {
-    evaluated.outcome = "rejected";
-    evaluated.gate = validation.gate ?? validation.reasons[0]?.code ?? "identity";
+  if (validation.outcome === OUTCOME.rejected) {
+    evaluated.outcome = OUTCOME.rejected;
+    evaluated.gate = validation.gate ?? validation.reasons[0]?.code ?? GATE.identity;
     evaluated.reasons = validation.reasons.map((reason) => ({ ...reason }));
     return evaluated;
   }
 
-  if (validation.outcome === "deferred") {
-    evaluated.outcome = "deferred";
-    evaluated.gate = validation.gate ?? validation.reasons[0]?.code ?? "identity";
+  if (validation.outcome === OUTCOME.deferred) {
+    evaluated.outcome = OUTCOME.deferred;
+    evaluated.gate = validation.gate ?? validation.reasons[0]?.code ?? GATE.identity;
     evaluated.reasons = validation.reasons.map((reason) => ({ ...reason }));
     return evaluated;
   }

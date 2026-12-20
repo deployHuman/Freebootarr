@@ -13,7 +13,7 @@
  * reason when there is one.
  */
 
-import { appendEvent } from "../events.js";
+import { appendEvent } from "../events/stream.js";
 import type { JobContext, JobHandler } from "../jobs/types.js";
 import { SqlNotificationStore } from "../persist/notifications.js";
 import { effectiveSettings, type Settings } from "../settings.js";

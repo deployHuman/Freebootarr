@@ -11,6 +11,7 @@ import {
   type MetadataCandidateState,
   type MetadataRefreshReport,
 } from "@freebootarr/core";
+import { codedFailureHttp, toError } from "./failure-http.js";
 import { HttpError, queryValue, requireMediaType } from "./http.js";
 
 export function optionalEnrichLimit(
@@ -88,18 +89,17 @@ export function catalogKeyParam(raw: string | undefined): string {
 export function metadataWriteFailure(error: unknown): Error {
   if (!(error instanceof MetadataWriteError)) {
     if (error instanceof RangeError) return new HttpError(400, error.message);
-    return error instanceof Error ? error : new Error(String(error));
+    return toError(error);
   }
-  if (error.code === METADATA_WRITE_ERROR_CODE.runNotFound) {
-    return new HttpError(404, error.message, { code: error.code });
-  }
-  if (
-    error.code === METADATA_WRITE_ERROR_CODE.metadataWritesDisabled ||
-    error.code === METADATA_WRITE_ERROR_CODE.confirmRequired
-  ) {
-    return new HttpError(409, error.message, { code: error.code });
-  }
-  return new HttpError(400, error.message, { code: error.code });
+  return codedFailureHttp(
+    error,
+    {
+      [METADATA_WRITE_ERROR_CODE.runNotFound]: 404,
+      [METADATA_WRITE_ERROR_CODE.metadataWritesDisabled]: 409,
+      [METADATA_WRITE_ERROR_CODE.confirmRequired]: 409,
+    },
+    400,
+  );
 }
 
 export function metadataRefreshFailure(error: unknown): Error {
@@ -109,7 +109,7 @@ export function metadataRefreshFailure(error: unknown): Error {
       : `${error.message}. Check the lookup API key in Settings → Providers → Metadata and test it there.`;
     return new HttpError(502, message, { code: "metadata-provider-auth" });
   }
-  return error instanceof Error ? error : new Error(String(error));
+  return toError(error);
 }
 
 export function metadataWriteRunId(raw: string | undefined): string {

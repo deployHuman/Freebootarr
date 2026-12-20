@@ -7,8 +7,10 @@
 
 import { isAbsolute } from "node:path";
 import {
+  MEDIA_LEAF,
   describeFsPath,
   identitySentence,
+  mediaSettingKey,
   plural,
   type FsPathDescription,
   type MediaLibrary,
@@ -262,11 +264,14 @@ export async function withMountDiagnostics(
 
 function setupLibraryRoots(roots: SetupRoots): { key: string; path: string }[] {
   const shared = roots.libraryRoot.trim();
-  const scoped = Object.entries(roots.mediaRoots ?? {});
+  const scoped = Object.entries(roots.mediaRoots ?? {}) as [MediaType, string][];
   if (scoped.length === 0 || scoped.every(([, value]) => value === shared)) {
     return [{ key: "import.library_root", path: shared }];
   }
-  return scoped.map(([type, value]) => ({ key: `media.${type}.library_root`, path: value }));
+  return scoped.map(([type, value]) => ({
+    key: mediaSettingKey(type, MEDIA_LEAF.libraryRootLeaf),
+    path: value,
+  }));
 }
 
 /**

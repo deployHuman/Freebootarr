@@ -11,24 +11,24 @@
  * Every applied prune that deleted rows leaves one `events.pruned` marker.
  */
 
-import { isEventClassId, type EventClassId } from "./event-classes.js";
+import { isEventClassId, type EventClassId } from "./classes.js";
 import {
   DELETE_ALL_EVENTS_CONFIRMATION,
   EVENT_PRUNE_SCOPE,
   EVENT_PRUNE_SCOPES,
   isEventPruneScope,
-} from "./event-prune.js";
+} from "./prune.js";
 import type {
   EventPruneRequest,
   EventPruneResponse,
   EventRetentionStats,
-} from "./events.js";
+} from "./stream.js";
 import {
   eventRetentionStats as storedEventRetentionStats,
   pruneEvents as storedPruneEvents,
-} from "./persist/events.js";
-import { effectiveSettings } from "./settings.js";
-import { MS_PER_DAY } from "./time.js";
+} from "../persist/events.js";
+import { effectiveSettings } from "../settings.js";
+import { MS_PER_DAY } from "../time.js";
 
 export function eventRetentionStats(now: number = Date.now()): EventRetentionStats {
   return storedEventRetentionStats({

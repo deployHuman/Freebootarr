@@ -15,7 +15,8 @@
 
 import { promises as fs } from "node:fs";
 
-import { appendEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent } from "../events/stream.js";
 import { isWithinRoot } from "../import/guard.js";
 import { insertAdoptedLibraryRows, selectLibraryRowByPath } from "../persist/library.js";
 import { identityMatches } from "./file-identity.js";
@@ -300,7 +301,7 @@ export async function adoptLibraryItems(
     });
     if (result.created) {
       appendEvent({
-        type: "library.adopted",
+        type: EVENT_TYPE.libraryAdopted,
         actor: "core:library",
         at: recordedAt,
         mediaType: item.mediaType,

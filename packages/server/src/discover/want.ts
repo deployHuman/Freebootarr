@@ -1,5 +1,6 @@
 import type { ServerResponse } from "node:http";
 import {
+  EVENT_TYPE,
   appendEvent,
   discoverMetadataForTitle,
   discoverStateOf,
@@ -83,7 +84,7 @@ export async function applyWantWithDetails(
   const inputs = wantPlan?.wantedItems ?? [planMovieWant(card, at, quality)];
   const added = deps.store().addMany(inputs, actor);
   appendEvent({
-    type: "discover.want.applied",
+    type: EVENT_TYPE.discoverWantApplied,
     actor,
     at,
     mediaType: card.mediaType,
@@ -180,7 +181,7 @@ export async function handleDismiss(
     payload: { before: existingPolicy, after: writtenPolicy },
   });
   appendEvent({
-    type: "discover.dismissed",
+    type: EVENT_TYPE.discoverDismissed,
     actor,
     at,
     mediaType: card.mediaType,

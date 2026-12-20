@@ -11,10 +11,12 @@ import type {
 import type { DownloadProtocol } from "../../domain.js";
 import type { Logger } from "../../logs/logger.js";
 import { GRAB_END_REASON, sendRefusedReason } from "../end-reason.js";
-import type {
-  GrabAdmissionQuota,
-  GrabRecord,
-  SendIntent,
+import {
+  DOWNLOAD_STATE,
+  SEND_INTENT_STATE,
+  type GrabAdmissionQuota,
+  type GrabRecord,
+  type SendIntent,
 } from "../types.js";
 import { orderCandidates } from "./failover.js";
 import { createMarker } from "./intent.js";
@@ -100,7 +102,12 @@ export class GrabSender {
     if (this.policy.isTurnedDown(releaseId)) {
       return this.journal.persist(
         this.journal.newGrab({
-          releaseId, decisionId, title: request.title, at, state: "failed", endReason: GRAB_END_REASON.turnedDown,
+          releaseId,
+          decisionId,
+          title: request.title,
+          at,
+          state: DOWNLOAD_STATE.failed,
+          endReason: GRAB_END_REASON.turnedDown,
         }),
       );
     }
@@ -110,7 +117,12 @@ export class GrabSender {
       // Never blind-retry after a stall: the next send waits out the streak.
       return this.journal.persist(
         this.journal.newGrab({
-          releaseId, decisionId, title: request.title, at, state: "paused", endReason: GRAB_END_REASON.retryWait,
+          releaseId,
+          decisionId,
+          title: request.title,
+          at,
+          state: DOWNLOAD_STATE.paused,
+          endReason: GRAB_END_REASON.retryWait,
         }),
       );
     }
@@ -125,14 +137,14 @@ export class GrabSender {
           decisionId,
           title: request.title,
           at,
-          state: "paused",
+          state: DOWNLOAD_STATE.paused,
           endReason: anyOfProtocol ? GRAB_END_REASON.clientsResting : GRAB_END_REASON.needsADecision,
         }),
       );
     }
 
     const record = this.journal.newGrab({
-      releaseId, decisionId, title: request.title, at, state: "queued",
+      releaseId, decisionId, title: request.title, at, state: DOWNLOAD_STATE.queued,
     });
     return withOutboundGrab(record.id, () =>
       this.sendToCandidates(
@@ -175,7 +187,7 @@ export class GrabSender {
         category,
         marker: createMarker(),
         expectedId: await this.journal.expectedIdFor(releaseId, client.id),
-        state: "pending",
+        state: SEND_INTENT_STATE.pending,
         createdAt: this.clock(),
         resolvedAt: null,
       };
@@ -212,7 +224,7 @@ export class GrabSender {
         if (isDefiniteRefusal(error)) {
           this.policy.markResting(client.id);
           refused = {
-            intent: { ...intent, state: "abandoned", resolvedAt: this.clock() },
+            intent: { ...intent, state: SEND_INTENT_STATE.abandoned, resolvedAt: this.clock() },
             kind: error.kind,
           };
           continue;
@@ -223,19 +235,19 @@ export class GrabSender {
           releaseId,
           clientId: client.id,
         });
-        return this.journal.persist({ ...record, state: "sent" });
+        return this.journal.persist({ ...record, state: DOWNLOAD_STATE.sent });
       }
 
       const resolved: SendIntent = {
         ...intent,
-        state: "resolved",
+        state: SEND_INTENT_STATE.resolved,
         expectedId: result.id,
         resolvedAt: this.clock(),
       };
       const sent = await this.journal.finishSend({
         ...record,
         clientItemId: result.id,
-        state: "sent",
+        state: DOWNLOAD_STATE.sent,
       }, resolved);
       this.policy.noteSent(sent.id, client.id, this.clock());
       this.logger.info("grab sent", { releaseId, clientId: client.id, attempts: sent.attempts });
@@ -244,7 +256,7 @@ export class GrabSender {
 
     const failed: GrabRecord = {
       ...record,
-      state: "failed",
+      state: DOWNLOAD_STATE.failed,
       endReason: refused === undefined ? GRAB_END_REASON.sendFailed : sendRefusedReason(refused.kind),
     };
     this.logger.warn("no client could take the release", { releaseId, kind: refused?.kind });

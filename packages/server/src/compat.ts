@@ -62,6 +62,7 @@ import fs from "node:fs";
 import os from "node:os";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  EVENT_TYPE,
   appendEvent,
   createPolicies,
   decisionStats,
@@ -322,7 +323,7 @@ function buildCompatDeps(options: CompatDepsOptions): CompatDeps {
     audit: {
       command(command, status, message) {
         appendEvent({
-          type: "compat.command",
+          type: EVENT_TYPE.compatCommand,
           actor: COMPAT_ACTOR,
           payload: { command, status, message },
         });
@@ -331,7 +332,7 @@ function buildCompatDeps(options: CompatDepsOptions): CompatDeps {
         // The presented name is recorded because a client that posts a wrong one
         // is the finding; it is a command name, never a key.
         appendEvent({
-          type: "compat.command.refused",
+          type: EVENT_TYPE.compatCommandRefused,
           actor: COMPAT_ACTOR,
           payload: { command: typeof command === "string" ? command.slice(0, 100) : null },
         });
@@ -340,7 +341,7 @@ function buildCompatDeps(options: CompatDepsOptions): CompatDeps {
         // A target the client named and this record does not hold is a rejection
         // worth tuning against; it is an id, never a key.
         appendEvent({
-          type: "compat.command.target_refused",
+          type: EVENT_TYPE.compatCommandTargetRefused,
           actor: COMPAT_ACTOR,
           payload: { command, target },
         });

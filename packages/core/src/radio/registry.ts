@@ -9,6 +9,7 @@
  */
 
 import { CONFIG } from "../config/index.js";
+import { messageOf } from "../errors.js";
 import { DEFAULT_PAYLOAD_CACHE_MAX_ENTRIES, PayloadCache } from "../metadata/cache.js";
 import { countRadioPlays } from "./evidence.js";
 import { RADIO_SOURCE_ID_PATTERN, parseRadioStationRef } from "./refs.js";
@@ -264,5 +265,5 @@ function normalizeQuery(query: RadioStationQuery): RadioStationQuery {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "unknown radio source failure";
+  return messageOf(error, "unknown radio source failure");
 }

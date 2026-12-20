@@ -7,6 +7,7 @@
 import {
   CONFIG,
   instantiateProvider,
+  messageOf,
   proposePathMapping,
   redactProviderError,
   reportedClientPaths,
@@ -68,7 +69,7 @@ async function clientFailure(
 ): Promise<HttpError> {
   if (error instanceof HttpError) return error;
   const message = redactProviderError(
-    error instanceof Error ? error.message : String(error),
+    messageOf(error),
     secrets,
   );
   const probed = await service.test(providerId);

@@ -18,12 +18,14 @@ import { randomUUID } from "node:crypto";
 
 import {
   CONFIG,
+  EVENT_TYPE,
   appendEvent,
   catalogIdentityOf,
   catalogKeyOf,
   effectiveSettings,
   getLibraryScanPage,
   loggerFor,
+  messageOf,
   type LibraryAdoptRequest,
   type LibraryAdoptResult,
   type LibraryScan,
@@ -215,7 +217,7 @@ export async function autoImportScan(
         if (report.scanned < refreshBatch) break;
       }
     } catch (error) {
-      reportError = error instanceof Error ? error.message : String(error);
+      reportError = messageOf(error);
     }
   }
   const screenKeys = [...keys].filter((key) => !isMusicCatalogKey(key));
@@ -229,7 +231,7 @@ export async function autoImportScan(
     } catch (error) {
       loggerFor("library").warn("targeted screen metadata write failed", {
         scanId: scan.id,
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
       });
     }
   }
@@ -255,7 +257,7 @@ export async function autoImportScan(
     });
   }
   appendEvent({
-    type: "library.auto-import.finished",
+    type: EVENT_TYPE.libraryAutoImportFinished,
     actor: "core:library",
     subjectKind: "library-scan",
     subjectId: scan.id,

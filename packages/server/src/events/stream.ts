@@ -56,7 +56,7 @@ import {
   HttpError,
   integerParam,
   requireMethod,
-} from "./http.js";
+} from "../http.js";
 
 export const EVENTS_STREAM_PATH = "/api/events/stream";
 

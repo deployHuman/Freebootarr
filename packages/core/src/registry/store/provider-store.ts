@@ -1,5 +1,5 @@
 import type { BackupChangeSet, BackupFieldError } from "../../backup/types.js";
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
 import { isRecord } from "../../json.js";
 import type { Logger } from "../../logs/logger.js";
 import { loggerFor } from "../../logs/root.js";

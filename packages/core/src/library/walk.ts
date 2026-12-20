@@ -17,6 +17,7 @@ import path from "node:path";
 
 import { isUnder } from "../fs/containment.js";
 import { MEDIA_EXTENSIONS } from "../import/guard.js";
+import { messageOf } from "../errors.js";
 
 const MEDIA: ReadonlySet<string> = new Set(MEDIA_EXTENSIONS);
 
@@ -131,7 +132,7 @@ export async function walkLibraryRoot(
         refusals.push({
           path: current.path,
           reason: "unreadable-directory",
-          message: error instanceof Error ? error.message : String(error),
+          message: messageOf(error),
         });
         continue;
       }
@@ -169,7 +170,7 @@ export async function walkLibraryRoot(
             refusals.push({
               path: full,
               reason: "unreadable-file",
-              message: error instanceof Error ? error.message : String(error),
+              message: messageOf(error),
             });
             continue;
           }
@@ -206,7 +207,7 @@ export async function walkLibraryRoot(
             refusals.push({
               path: full,
               reason: "unreadable-directory",
-              message: error instanceof Error ? error.message : String(error),
+              message: messageOf(error),
             });
             continue;
           }
@@ -224,7 +225,7 @@ export async function walkLibraryRoot(
           refusals.push({
             path: full,
             reason: "unreadable-file",
-            message: error instanceof Error ? error.message : String(error),
+            message: messageOf(error),
           });
           continue;
         }

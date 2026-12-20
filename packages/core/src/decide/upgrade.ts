@@ -15,7 +15,7 @@
  * the plan step so "kept because" and "upgrading because" are answerable.
  */
 
-import type { Gate } from "../domain.js";
+import { GATE, type Gate } from "../domain.js";
 import { placedQualityRank, weightedScore } from "./rank.js";
 import { EDITION_COMPONENT } from "../engine/scorers.js";
 import type { CandidateAssessment, ComparatorStep, DecidableRelease, RankOptions } from "./types.js";
@@ -172,7 +172,7 @@ export function decideUpgrade(input: {
   }
 
   if (options.upgradesAllowed === false) {
-    return refuse("upgrade_denied", "upgrades are disabled for this profile");
+    return refuse(GATE.upgradeDenied, "upgrades are disabled for this profile");
   }
 
   // A rank means nothing without the ladder that produced it. When both sides
@@ -184,7 +184,7 @@ export function decideUpgrade(input: {
       existing.raterVersion !== candidate.rating.raterVersion)
   ) {
     return refuse(
-      "upgrade_denied",
+      GATE.upgradeDenied,
       `the imported file was ranked by ${existing.raterId} v${existing.raterVersion}; ` +
         `the candidate by ${candidate.rating.raterId} v${candidate.rating.raterVersion}. ` +
         `Re-rank the existing file before comparing`,
@@ -197,13 +197,13 @@ export function decideUpgrade(input: {
   if (existingRank === -1) {
     // Without a known baseline no gain can be proven monotonic, so a replacement
     // could oscillate between two unparseable files forever.
-    return refuse("upgrade_denied", "the imported file has no known quality to improve on");
+    return refuse(GATE.upgradeDenied, "the imported file has no known quality to improve on");
   }
 
   if (candidateRank > existingRank) {
     if (qualityCutoff !== null && existingRank >= qualityCutoff) {
       return refuse(
-        "cutoff_met",
+        GATE.cutoffMet,
         `the imported file is at the quality cutoff (rank ${existingRank} >= ${qualityCutoff})`,
       );
     }
@@ -220,7 +220,7 @@ export function decideUpgrade(input: {
   const lowerQuality = candidateRank < existingRank;
   if (lowerQuality && options.editionOutranksBitrate !== true) {
     return refuse(
-      "upgrade_denied",
+      GATE.upgradeDenied,
       `existing file is quality rank ${existingRank}; candidate is rank ${candidateRank}`,
     );
   }
@@ -228,14 +228,14 @@ export function decideUpgrade(input: {
   const revision = compareRevisionForUpgrade(candidate.release.revision, existing.revision);
   if (revision > 0) {
     return refuse(
-      "revision_not_better",
+      GATE.revisionNotBetter,
       `existing file already has ${describeRevision(existing.revision)}`,
     );
   }
   if (revision < 0) {
     if (isLateProper(candidate.release.revision, existing, nowMs)) {
       return refuse(
-        "upgrade_denied",
+        GATE.upgradeDenied,
         "a proper for a file imported more than a week ago is not taken",
       );
     }
@@ -247,7 +247,7 @@ export function decideUpgrade(input: {
   // mean.
   if (formatCutoff !== null && existingRank >= formatCutoff) {
     return refuse(
-      "upgrade_denied",
+      GATE.upgradeDenied,
       `the imported file is at the format cutoff (rank ${existingRank} >= ${formatCutoff})`,
     );
   }
@@ -259,7 +259,7 @@ export function decideUpgrade(input: {
     const gained = editionGain(candidate.rating.components, existing.components);
     if (!(gained > 0)) {
       return refuse(
-        "upgrade_denied",
+        GATE.upgradeDenied,
         `candidate is quality rank ${candidateRank} against ${existingRank} and its edition is not better`,
       );
     }
@@ -277,15 +277,15 @@ export function decideUpgrade(input: {
   const gain = candidateScore - existingScore;
   if (gain <= 0) {
     return gain === 0
-      ? refuse("already_imported", `the imported file already scores ${existingScore}`)
+      ? refuse(GATE.alreadyImported, `the imported file already scores ${existingScore}`)
       : refuse(
-          "upgrade_denied",
+          GATE.upgradeDenied,
           `candidate scores ${candidateScore}, below the imported ${existingScore}`,
         );
   }
   if (gain < increment) {
     return refuse(
-      "format_score_improvement_too_small",
+      GATE.formatScoreImprovementTooSmall,
       `score gain ${gain} is below the required increment ${increment}`,
     );
   }

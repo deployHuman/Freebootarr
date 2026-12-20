@@ -7,6 +7,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  ACTION,
   effectiveSettings,
   evaluateMediaCandidate,
   getDecision,
@@ -157,7 +158,7 @@ export async function handleRecordRoutes(
 
     const subjectKind = requireText(body.subjectKind, "subjectKind");
     const subjectId = requireText(body.subjectId, "subjectId");
-    const action = body.action === undefined ? "grab" : body.action;
+    const action = body.action === undefined ? ACTION.grab : body.action;
     if (!isAction(action)) throw new HttpError(400, "action is not a known action");
 
     const { components, score } = ratingDecisionScore(rating, settings, body.weights);

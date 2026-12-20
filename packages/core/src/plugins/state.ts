@@ -15,7 +15,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { appendEvent } from "../events.js";
+import { EVENT_TYPE } from "../events/types.js";
+import { appendEvent } from "../events/stream.js";
 import { readJsonStoreFile } from "../fs/json-file.js";
 import { analysePlugin, type Finding, type PluginAnalysis } from "./analysis.js";
 import {
@@ -31,6 +32,7 @@ import {
 } from "./manifest.js";
 import { isWithinPluginRoot } from "./path.js";
 import { isRecord } from "../json.js";
+import { messageOf } from "../errors.js";
 
 export interface PluginStateRecord {
   readonly id: string;
@@ -122,6 +124,12 @@ function failedAnalysis(id: string, title: string, detail: string): PluginAnalys
   };
 }
 
+type PluginStateAuditType =
+  | typeof EVENT_TYPE.pluginInstalled
+  | typeof EVENT_TYPE.pluginActivated
+  | typeof EVENT_TYPE.pluginDeactivated
+  | typeof EVENT_TYPE.pluginRemoved;
+
 function emptyState(): StateFile {
   return { version: STATE_VERSION, plugins: [] };
 }
@@ -181,7 +189,7 @@ export class PluginStateStore {
 
     state.plugins.push(record);
     this.save(state);
-    this.audit("plugin.installed", actor, record, { folder: record.folder });
+    this.audit(EVENT_TYPE.pluginInstalled, actor, record, { folder: record.folder });
     return { ...record, modified: this.isModified(record) };
   }
 
@@ -193,7 +201,7 @@ export class PluginStateStore {
     try {
       manifest = parseManifestJson(readBoundedPluginFile(manifestPath).toString("utf8"));
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      const detail = messageOf(error);
       return {
         record,
         manifest: null,
@@ -299,7 +307,7 @@ export class PluginStateStore {
     };
     state.plugins[index] = activated;
     this.save(state);
-    this.audit("plugin.activated", actor, activated, { folder: activated.folder });
+    this.audit(EVENT_TYPE.pluginActivated, actor, activated, { folder: activated.folder });
 
     return {
       plugin: { ...activated, modified: this.isModified(activated) },
@@ -324,7 +332,7 @@ export class PluginStateStore {
     };
     state.plugins[index] = deactivated;
     this.save(state);
-    this.audit("plugin.deactivated", actor, deactivated, { folder: deactivated.folder });
+    this.audit(EVENT_TYPE.pluginDeactivated, actor, deactivated, { folder: deactivated.folder });
 
     return { ...deactivated, modified: this.isModified(deactivated) };
   }
@@ -348,7 +356,7 @@ export class PluginStateStore {
     const state = this.load();
     state.plugins = state.plugins.filter((entry) => entry.id !== id);
     this.save(state);
-    this.audit("plugin.removed", actor, record, {
+    this.audit(EVENT_TYPE.pluginRemoved, actor, record, {
       folder: record.folder,
       forced: record.enabled,
     });
@@ -412,7 +420,7 @@ export class PluginStateStore {
       // empty state would silently mark every installed plugin as absent.
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyState();
       throw new PluginStateError(
-        `${this.statePath} could not be read (${error instanceof Error ? error.message : String(error)})`,
+        `${this.statePath} could not be read (${messageOf(error)})`,
       );
     }
 
@@ -475,7 +483,7 @@ export class PluginStateStore {
   }
 
   private audit(
-    type: string,
+    type: PluginStateAuditType,
     actor: string,
     record: PluginStateRecord,
     extra: Record<string, unknown>,

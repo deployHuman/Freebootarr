@@ -8,6 +8,8 @@ import {
   CONFIG,
   QbittorrentIntegration,
   isClientState,
+  matchesTokens,
+  searchTokens,
   type ClientState,
   type IntegrationInstanceView,
   type ProviderService,
@@ -31,10 +33,6 @@ import {
 
 const LEGACY_PREFIX = "legacy:";
 
-function normaliseSearch(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-
 function queueMatches(
   item: QbittorrentQueueItem,
   query: string | null,
@@ -46,14 +44,10 @@ function queueMatches(
   if (query === null) return true;
   const raw = query.trim().toLowerCase();
   if (raw.length >= 8 && item.id.toLowerCase().includes(raw)) return true;
-  const tokens = normaliseSearch(query).split(" ").filter((token) => token.length > 0);
+  const tokens = searchTokens(query);
   if (tokens.length === 0) return true;
-  const haystack = normaliseSearch([
-    item.name,
-    item.category ?? "",
-    ...(item.tags ?? []),
-  ].join(" "));
-  return tokens.every((token) => haystack.includes(token));
+  const haystack = [item.name, item.category ?? "", ...(item.tags ?? [])].join(" ");
+  return matchesTokens(haystack, tokens);
 }
 
 function legacyClient(instance: IntegrationInstanceView): QbittorrentIntegration {

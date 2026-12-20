@@ -7,7 +7,7 @@
  * from one flat list.
  */
 
-import type { ClientState } from "../types.js";
+import { CLIENT_STATE, type ClientState } from "../types.js";
 import { asString, coerceNumber } from "../values.js";
 
 /** Which of SABnzbd's two tables a status word came from. */
@@ -63,14 +63,14 @@ export function mapSabnzbdState(raw: string, phase: SabPhase): ClientState | "un
   if (phase === "queue") {
     // The queue is what SABnzbd has not finished with, so no queue word can be
     // finished or failed: those live in the history table.
-    if (QUEUE_QUEUED.has(word)) return "queued";
-    if (QUEUE_DOWNLOADING.has(word)) return "downloading";
-    if (QUEUE_PAUSED.has(word)) return "paused";
+    if (QUEUE_QUEUED.has(word)) return CLIENT_STATE.queued;
+    if (QUEUE_DOWNLOADING.has(word)) return CLIENT_STATE.downloading;
+    if (QUEUE_PAUSED.has(word)) return CLIENT_STATE.paused;
     return "unknown";
   }
-  if (HISTORY_FINISHED.has(word)) return "finished";
-  if (HISTORY_FAILED.has(word)) return "failed";
-  if (HISTORY_WORKING.has(word)) return "downloading";
+  if (HISTORY_FINISHED.has(word)) return CLIENT_STATE.finished;
+  if (HISTORY_FAILED.has(word)) return CLIENT_STATE.failed;
+  if (HISTORY_WORKING.has(word)) return CLIENT_STATE.downloading;
   return "unknown";
 }
 
@@ -81,7 +81,7 @@ export function mapSabnzbdState(raw: string, phase: SabPhase): ClientState | "un
  * import of a payload nobody proved whole.
  */
 export function stateFor(mapped: ClientState | "unknown"): ClientState {
-  return mapped === "unknown" ? "failed" : mapped;
+  return mapped === "unknown" ? CLIENT_STATE.failed : mapped;
 }
 
 /** SABnzbd's delete endpoint reads these as "everything"; an id never means that. */

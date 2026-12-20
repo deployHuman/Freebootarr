@@ -11,7 +11,7 @@
 
 import fs from "node:fs/promises";
 
-import type { DownloadProtocol, MediaType } from "../domain.js";
+import { DOWNLOAD_PROTOCOL, type DownloadProtocol, type MediaType } from "../domain.js";
 import {
   assignDownloadFolders,
   localDownloadFolderPath,
@@ -97,7 +97,7 @@ export function downloadFolderModeFor(
   protocol: DownloadProtocol,
 ): DownloadFolderMode {
   if (client?.folderPort !== undefined) return "categories";
-  if (protocol === "usenet") return "manual";
+  if (protocol === DOWNLOAD_PROTOCOL.usenet) return "manual";
   return "paths";
 }
 

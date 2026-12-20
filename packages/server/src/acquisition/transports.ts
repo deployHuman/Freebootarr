@@ -1,4 +1,5 @@
 import {
+  ACTION,
   getDecision,
   searchTiers,
   type Logger,
@@ -82,7 +83,7 @@ export async function subjectIdsWithActiveGrabs(deps: AcquisitionDeps): Promise<
   for (const grab of active) {
     if (grab.decisionId === null) continue;
     const decision = getDecision(grab.decisionId);
-    if (decision !== null && decision.action === "grab") subjects.add(decision.subjectId);
+    if (decision !== null && decision.action === ACTION.grab) subjects.add(decision.subjectId);
   }
   return subjects;
 }

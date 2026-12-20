@@ -23,19 +23,20 @@ export function errnoOf(error: unknown): string | null {
 }
 
 /** The message a person reads, without a class name in front of it. */
-export function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+export function messageOf(error: unknown, fallback = "unknown error"): string {
+  if (error instanceof Error) return error.message;
+  try {
+    return String(error);
+  } catch {
+    // A throwing toString() is not worth a second failure inside a log path.
+    return fallback;
+  }
 }
 
 /** The form a diagnostic line uses: `TypeError: x is not a function`. */
 export function describeError(error: unknown): string {
   if (error instanceof Error) return `${error.name}: ${error.message}`;
-  try {
-    return messageOf(error);
-  } catch {
-    // A throwing toString() is not worth a second failure inside a log path.
-    return "unknown error";
-  }
+  return messageOf(error);
 }
 
 /**

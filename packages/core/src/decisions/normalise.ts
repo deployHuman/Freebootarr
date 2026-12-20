@@ -3,6 +3,7 @@ import {
   ACTIONS,
   OUTCOMES,
   GATES,
+  OUTCOME,
   isAction,
   isGate,
   isMediaType,
@@ -120,15 +121,15 @@ export function normalise(input: DecisionInput): NormalisedDecision {
   const quality = normaliseQuality(input.quality);
 
   if (reasons.length > 0) {
-    if (outcome !== "rejected" && outcome !== "deferred") {
+    if (outcome !== OUTCOME.rejected && outcome !== OUTCOME.deferred) {
       throw new TypeError(`outcome ${outcome} must not carry reasons`);
     }
-    if (outcome === "deferred" && reasons.some((reason) => reason.severity === "reject")) {
+    if (outcome === OUTCOME.deferred && reasons.some((reason) => reason.severity === "reject")) {
       throw new TypeError("a deferred outcome must not contain a reject reason");
     }
 
     const primary =
-      outcome === "rejected"
+      outcome === OUTCOME.rejected
         ? reasons.find((reason) => reason.severity === "reject")
         : reasons[0];
     if (primary === undefined) {
@@ -140,13 +141,13 @@ export function normalise(input: DecisionInput): NormalisedDecision {
     }
   }
 
-  if (outcome === "approved" && gate !== null) {
+  if (outcome === OUTCOME.approved && gate !== null) {
     throw new TypeError("outcome approved must not carry a gate");
   }
-  if ((outcome === "rejected" || outcome === "deferred") && gate === null) {
+  if ((outcome === OUTCOME.rejected || outcome === OUTCOME.deferred) && gate === null) {
     throw new TypeError(`outcome ${outcome} requires a gate`);
   }
-  if (outcome !== "rejected" && outcome !== "deferred" && gate !== null) {
+  if (outcome !== OUTCOME.rejected && outcome !== OUTCOME.deferred && gate !== null) {
     throw new TypeError(`outcome ${outcome} must not carry a gate (got ${gate})`);
   }
 

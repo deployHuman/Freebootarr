@@ -9,6 +9,7 @@
 
 import type { DecisionQuality } from "../decisions.js";
 import type { ExistingFile } from "../decide/upgrade.js";
+import { isRecord, tryParseJson } from "../json.js";
 import type { LibraryRow } from "../persist/library.js";
 import type { LibraryEntry, LibraryOrigin } from "./types.js";
 import { LIBRARY_ORIGINS } from "./types.js";
@@ -33,25 +34,27 @@ function originOf(value: unknown): LibraryOrigin {
 
 function jsonObject(value: string | null, field: string): Record<string, number> | null {
   if (value === null) return null;
-  const parsed: unknown = JSON.parse(value);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  const parsed = tryParseJson(value);
+  if (!parsed.ok) throw new Error(`${field} is not valid JSON`);
+  if (!isRecord(parsed.value)) {
     throw new Error(`${field} is not an object`);
   }
-  return parsed as Record<string, number>;
+  return parsed.value as Record<string, number>;
 }
 
 function revisionOf(value: string | null): LibraryEntry["revision"] {
   if (value === null) return null;
-  const parsed: unknown = JSON.parse(value);
+  const parsed = tryParseJson(value);
+  if (!parsed.ok) throw new Error("library_entries.revision_json is not valid JSON");
+  const revision: unknown = parsed.value;
   if (
-    typeof parsed !== "object" ||
-    parsed === null ||
-    !("version" in parsed) ||
-    !("proper" in parsed)
+    typeof revision !== "object" ||
+    revision === null ||
+    !("version" in revision) ||
+    !("proper" in revision)
   ) {
     throw new Error("library_entries.revision_json is not a revision");
   }
-  const revision = parsed;
   if (
     typeof revision.version !== "number" ||
     !Number.isInteger(revision.version) ||
@@ -61,6 +64,13 @@ function revisionOf(value: string | null): LibraryEntry["revision"] {
     throw new Error("library_entries.revision_json is not a revision");
   }
   return { version: revision.version, proper: revision.proper };
+}
+
+function qualityOf(value: string | null): DecisionQuality | null {
+  if (value === null) return null;
+  const parsed = tryParseJson(value);
+  if (!parsed.ok) throw new Error("library_entries.quality_json is not valid JSON");
+  return parsed.value as DecisionQuality;
 }
 
 export function libraryEntryFromRow(row: LibraryRow): LibraryEntry {
@@ -82,10 +92,7 @@ export function libraryEntryFromRow(row: LibraryRow): LibraryEntry {
     placedHow: placedHow(row.placed_how, "library_entries.placed_how"),
     // Written by decisions.ts, which validated it on the way in; re-validating
     // here would be a second copy of a rule that already ran.
-    quality:
-      row.quality_json === null
-        ? null
-        : (JSON.parse(row.quality_json) as DecisionQuality),
+    quality: qualityOf(row.quality_json),
     components: jsonObject(row.components_json, "library_entries.components_json"),
     revision: revisionOf(row.revision_json),
     updatedAt: row.updated_at,

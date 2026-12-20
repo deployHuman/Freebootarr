@@ -8,6 +8,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  EVENT_TYPE,
   appendEvent,
   applyPolicyUpdate,
   catalogKeyOf,
@@ -21,6 +22,7 @@ import {
   selectCompatTitles,
   selectSubjectMetadataByKey,
   selectSubjectPolicy,
+  WANTED_STATE,
   WantedCapError,
   writeCompatTitle,
   writeSubjectMetadata,
@@ -294,7 +296,7 @@ function writeCompatIdentity(
     at: input.at,
   });
   appendEvent({
-    type: written.created ? "compat.title.created" : "compat.title.updated",
+    type: written.created ? EVENT_TYPE.compatTitleCreated : EVENT_TYPE.compatTitleUpdated,
     actor: COMPAT_ACTOR,
     at: input.at,
     mediaType: input.mediaType,
@@ -423,7 +425,7 @@ export async function createCompatMovie(
             subjectKind: "movie",
             subjectId,
             subjectName: title,
-            state: "wanted",
+            state: WANTED_STATE.wanted,
             reason: "compat create",
             at,
           },

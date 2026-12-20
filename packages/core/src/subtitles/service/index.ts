@@ -14,6 +14,7 @@ export {
   SUBTITLE_WRITTEN_EVENT,
   type SubtitleFetchItem,
   type SubtitleFetchOptions,
+  type SubtitleFetchOutcome,
   type SubtitleFetchReport,
   type SubtitleLookupReport,
   type SubtitleServiceOptions,

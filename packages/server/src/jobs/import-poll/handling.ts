@@ -7,9 +7,13 @@
 import path from "node:path";
 import {
   ClientError,
+  EVENT_TYPE,
+  DOWNLOAD_PROTOCOL,
   DOWNLOAD_STATE,
   GRAB_END_REASON,
   IMPORT_REFUSED_EVENT,
+  IMPORT_SOURCE,
+  IMPORT_STATE,
   type SqlImportStore,
   getDecision,
   isWithinRoot,
@@ -120,7 +124,7 @@ export async function cleanupImportedGrab(input: {
     const message = `keeping download files for grab ${grab.id}: a placed path is inside the download root`;
     localWarnings.push(message);
     context.log.warn(message);
-    context.emit("import.cleanup_skipped", {
+    context.emit(EVENT_TYPE.importCleanupSkipped, {
       grabId: grab.id,
       clientId: client.id,
       reason: "placed-path-in-download-root",
@@ -129,10 +133,10 @@ export async function cleanupImportedGrab(input: {
     return "done";
   }
   if (
-    client.protocol === "torrent" &&
+    client.protocol === DOWNLOAD_PROTOCOL.torrent &&
     !seedingGoalMet(item.ratio, settings.downloads.seed_goal_ratio)
   ) {
-    context.emit("import.cleanup_waiting", {
+    context.emit(EVENT_TYPE.importCleanupWaiting, {
       grabId: grab.id,
       clientId: client.id,
       ratio: item.ratio,
@@ -142,7 +146,7 @@ export async function cleanupImportedGrab(input: {
   }
   try {
     await client.remove(item.id, { deleteFiles: true });
-    context.emit("import.files_deleted", {
+    context.emit(EVENT_TYPE.importFilesDeleted, {
       grabId: grab.id,
       clientId: client.id,
       itemId: item.id,
@@ -154,7 +158,7 @@ export async function cleanupImportedGrab(input: {
     const message = `could not delete files for grab ${grab.id}: ${messageOf(error)}`;
     localWarnings.push(message);
     context.log.warn(message);
-    context.emit("import.cleanup_refused", {
+    context.emit(EVENT_TYPE.importCleanupRefused, {
       grabId: grab.id,
       clientId: client.id,
       itemId: item.id,
@@ -215,7 +219,7 @@ export async function processGrab(
   if (itemId === null || decisionId === null) return;
 
   if (existing !== undefined) {
-    if (existing.state === "placed" && settings.import.mode === "apply") {
+    if (existing.state === IMPORT_STATE.placed && settings.import.mode === "apply") {
       try {
         const resumed = await resumePlacedImport(importStore, existing.id);
         if (resumed.status === "committed") {
@@ -235,7 +239,7 @@ export async function processGrab(
         errors.push({ grabId: grab.id, reason: `could not finish recording the import: ${messageOf(error)}` });
       }
     }
-    if (existing.state === "placing" && context.now - existing.updatedAt > PLACING_GRACE_MS) {
+    if (existing.state === IMPORT_STATE.placing && context.now - existing.updatedAt > PLACING_GRACE_MS) {
       try {
         await importStore.fail(existing.id, "interrupted before placement was recorded", {
           code: "interrupted",
@@ -247,7 +251,7 @@ export async function processGrab(
         });
       }
     }
-    if (existing.state === "committed" && settings.import.mode === "apply") {
+    if (existing.state === IMPORT_STATE.committed && settings.import.mode === "apply") {
       if (!settings.downloads.delete_files_after_import) {
         // A tick interrupted between the commit and the cleanup leaves the
         // grab `finished`; without this arm it would stay in the active
@@ -347,7 +351,7 @@ export async function processGrab(
       const outcome = await runImport({
         request,
         decisionId,
-        source: "grab",
+        source: IMPORT_SOURCE.grab,
         providers: deps.service,
         settings,
         ...(resolveTargets === undefined ? {} : { resolveTargets }),
@@ -370,7 +374,7 @@ export async function processGrab(
       request,
       decisionId,
       grabId: grab.id,
-      source: "grab",
+      source: IMPORT_SOURCE.grab,
       store: importStore,
       providers: deps.service,
       settings,
@@ -402,7 +406,7 @@ export async function processGrab(
         item,
         outcome.placed.map((placement) => placement.path),
       );
-    } else if (outcome.importState === "refused") {
+    } else if (outcome.importState === IMPORT_STATE.refused) {
       // A terminal refusal. The row keeps the code (`target-exists`,
       // `incomplete`, …), and the skip above sees the row next tick, so a
       // destination that already exists cannot be re-planned forever

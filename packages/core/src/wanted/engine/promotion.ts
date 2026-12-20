@@ -9,10 +9,12 @@
  */
 
 import type { Decision } from "../../decisions.js";
+import { OUTCOME } from "../../domain.js";
 import { messageOf } from "../../errors.js";
 import { MUSIC_RELEASE_DOMAIN_ID } from "../domains/music.js";
 import { recordMusicRecommendations } from "../recommendations.js";
 import { wantedId, type WantedStore } from "../store.js";
+import { WANTED_STATE } from "../types.js";
 import type {
   DiscoveryTaste,
   WantedDomain,
@@ -69,7 +71,7 @@ export function promoteCandidates(input: PromoteCandidatesInput): number {
     // whole set before the first byte and commits once.
     const promotions: { entry: Evaluated; input: WantedItemInput; decisionId: number }[] = [];
     for (const [index, entry] of evaluated.entries()) {
-      if (entry.outcome !== "published" || entry.validation === null) continue;
+      if (entry.outcome !== OUTCOME.published || entry.validation === null) continue;
       let promoteThis = false;
       try {
         promoteThis = domain.promoteWhen(entry.candidate, entry.validation);
@@ -92,7 +94,7 @@ export function promoteCandidates(input: PromoteCandidatesInput): number {
           subjectKind: domain.subjectKind,
           subjectId: entry.subjectId,
           subjectName: entry.subjectName,
-          state: "wanted",
+          state: WANTED_STATE.wanted,
           reason: domain.explain === undefined ? `promoted by discovery run ${runId}`
             : decision.reason ?? "Added by a discovery run.",
           runId,

@@ -1,7 +1,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { ApiError, api, apiJson, errorText } from "../lib/api";
+import { ApiError, api, apiJson, apiNdjson, errorText } from "../lib/api";
 import { installFetch, json, text, type FetchStub } from "./support";
 
 let stub: FetchStub | null = null;
@@ -69,15 +69,27 @@ test("an empty failure body also falls back to the status line", async () => {
   });
 });
 
-test("a non-JSON failure body rejects on the JSON parse, not as an ApiError", async () => {
-  // The body is parsed before the status is checked, so an HTML error page is
-  // a SyntaxError. Recorded here because the settings page relies on ApiError
-  // details; a proxy error page is the case it loses.
+test("a non-JSON failure body becomes an ApiError with the status line", async () => {
   stub = installFetch(() => text("<html>bad gateway</html>", 502, "Bad Gateway"));
 
   await assert.rejects(api("/api/settings"), (error: unknown) => {
-    assert.equal((error as Error).name, "SyntaxError");
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, 502);
+    assert.equal(error.message, "502 Bad Gateway");
+    assert.equal(error.body, null);
+    return true;
+  });
+});
+
+test("a non-JSON success body rejects with a controlled message", async () => {
+  stub = installFetch(() => text("<html>not json</html>", 200, "OK"));
+
+  await assert.rejects(api("/api/settings"), (error: unknown) => {
+    assert.ok(error instanceof Error);
     assert.equal(error instanceof ApiError, false);
+    assert.equal(error.name, "Error");
+    assert.equal(error.message, "the server returned a non-JSON response");
+    assert.equal(/html|not json/i.test(error.message), false);
     return true;
   });
 });
@@ -142,9 +154,41 @@ test("caller headers of every HeadersInit shape survive the defaults", async () 
   assert.equal(headersOf(stub.calls[2]).get("authorization"), "Bearer custom");
 });
 
+test("a malformed NDJSON frame rejects with a controlled error", async () => {
+  stub = installFetch(
+    () =>
+      new Response('{"type":"report"}\nnot json\n', {
+        status: 200,
+        headers: { "content-type": "application/x-ndjson" },
+      }),
+  );
+  const frames: unknown[] = [];
+
+  await assert.rejects(
+    apiNdjson("/api/scan/stream", {}, (line) => {
+      frames.push(line);
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.name, "Error");
+      assert.equal(error.message, "the server sent an invalid stream frame");
+      return true;
+    },
+  );
+  assert.deepEqual(frames, [{ type: "report" }]);
+});
+
 test("errorText prefers an Error's message and stringifies everything else", () => {
   assert.equal(errorText(new Error("boom")), "boom");
   assert.equal(errorText("plain failure"), "plain failure");
   assert.equal(errorText(42), "42");
   assert.equal(errorText({ code: "E_OBJECT" }), "[object Object]");
+  assert.equal(
+    errorText({
+      toString() {
+        throw new Error("cannot stringify");
+      },
+    }),
+    "unknown error",
+  );
 });

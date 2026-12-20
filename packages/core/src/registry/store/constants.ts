@@ -1,9 +1,11 @@
+import { EVENT_TYPE } from "../../events/types.js";
+
 export const PROVIDER_EVENTS = Object.freeze({
-  created: "provider.created",
-  updated: "provider.updated",
-  enabled: "provider.enabled",
-  disabled: "provider.disabled",
-  archived: "provider.archived",
+  created: EVENT_TYPE.providerCreated,
+  updated: EVENT_TYPE.providerUpdated,
+  enabled: EVENT_TYPE.providerEnabled,
+  disabled: EVENT_TYPE.providerDisabled,
+  archived: EVENT_TYPE.providerArchived,
 } as const);
 
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

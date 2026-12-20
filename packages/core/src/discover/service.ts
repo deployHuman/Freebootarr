@@ -24,6 +24,7 @@ import {
   type TvWantMode,
 } from "./types.js";
 import type { TmdbProvider } from "../metadata/tmdb.js";
+import { messageOf } from "../errors.js";
 
 export interface DiscoverShelfSettings {
   readonly region: string;
@@ -343,7 +344,7 @@ export class ScreenDiscoverService {
         error: null,
       };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = messageOf(error);
       if (cached !== undefined) {
         return {
           cards: cached.cards,

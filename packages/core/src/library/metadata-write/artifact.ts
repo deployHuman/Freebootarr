@@ -9,7 +9,7 @@
 import { constants as fsConstants, promises as fs } from "node:fs";
 import path from "node:path";
 
-import { appendEvent } from "../../events.js";
+import { appendEvent } from "../../events/stream.js";
 import { relativeWithin } from "../../import/target.js";
 import {
   finishMetadataWrite,
@@ -26,6 +26,7 @@ import {
   type MetadataWriteAction,
   type MetadataWriteOutcome,
 } from "./types.js";
+import { messageOf } from "../../errors.js";
 
 function artifactResult(
   action: MetadataWriteAction,
@@ -154,7 +155,7 @@ export async function writeMetadataArtifact(
         METADATA_WRITE_ACTION.refuse,
         METADATA_WRITE_OUTCOME.refused,
         "backup-failed",
-        error instanceof Error ? error.message : String(error),
+        messageOf(error),
       );
     }
   }
@@ -204,7 +205,7 @@ export async function writeMetadataArtifact(
       },
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     finishMetadataWrite({ id: row.id, outcome: METADATA_WRITE_OUTCOME.failed, reason: message });
     return artifactResult(
       METADATA_WRITE_ACTION.write,

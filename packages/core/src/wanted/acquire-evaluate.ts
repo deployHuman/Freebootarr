@@ -21,7 +21,7 @@ import { createMoviePolicy } from "../engine/media/movie.js";
 import { createMusicPolicy } from "../engine/media/music.js";
 import { createTvPolicy } from "../engine/media/tv.js";
 import type { PolicyReason, Rating, Validation } from "../engine/types.js";
-import type { Gate } from "../domain.js";
+import { ACTION, GATE, OUTCOME } from "../domain.js";
 import {
   acquisitionEnabled,
   mediaIndexerCategories,
@@ -39,7 +39,7 @@ import {
   selectLatestWantedAcquireAttempt,
   type WantedAcquireOutcome,
 } from "../persist/wanted-acquire.js";
-import { WANTED_QUALITY_BEST, type WantedItem } from "./types.js";
+import { WANTED_QUALITY_BEST, WANTED_STATE, type WantedItem } from "./types.js";
 import { wantedReleaseIsFuture } from "./release.js";
 import {
   containsTokens,
@@ -82,13 +82,6 @@ const ACQUIRE_SOURCE = Object.freeze({
   ledgerAlreadyGrabbed: "wanted.acquire.ledger.already-grabbed",
   ledgerAttemptsExhausted: "wanted.acquire.ledger.attempts-exhausted",
 } as const);
-
-const GATE_CODE = Object.freeze({
-  releaseRejected: "release_rejected",
-  seedersBelowMin: "seeders_below_min",
-  blocklisted: "blocklisted",
-  alreadyImported: "already_imported",
-} as const satisfies Readonly<Record<string, Gate>>);
 
 export interface EvaluatedCandidate {
   readonly candidate: SearchCandidate;
@@ -152,7 +145,7 @@ function categoryFamilyReason(
 ): PolicyReason | null {
   if (release.categories.some((id) => categoryRootOf(id) === root)) return null;
   return {
-    code: GATE_CODE.releaseRejected,
+    code: GATE.releaseRejected,
     severity: "reject",
     message: `release is not filed in the ${family} category family`,
     source: ACQUIRE_SOURCE.category,
@@ -172,11 +165,11 @@ export function candidatePreview(evaluated: EvaluatedCandidate): WantedAcquireCa
     quality: evaluated.quality,
     rating: qualityOfRating(evaluated.rating),
     outcome:
-      evaluated.validation.outcome === "approved"
-        ? "approved"
-        : evaluated.validation.outcome === "deferred"
-          ? "deferred"
-          : "rejected",
+      evaluated.validation.outcome === OUTCOME.approved
+        ? OUTCOME.approved
+        : evaluated.validation.outcome === OUTCOME.deferred
+          ? OUTCOME.deferred
+          : OUTCOME.rejected,
     gate: evaluated.validation.gate,
     reason: firstReason?.message ?? null,
     reasonCode: firstReason?.code ?? null,
@@ -232,7 +225,7 @@ function evaluateCandidate(
   const extra: PolicyReason[] = [...facts.extraReasons];
   if (release.seeders !== null && release.seeders < settings.indexers.minimum_seeders) {
     extra.push({
-      code: GATE_CODE.seedersBelowMin,
+      code: GATE.seedersBelowMin,
       severity: "reject",
       message: `release has ${release.seeders} seeders; the minimum is ${settings.indexers.minimum_seeders}`,
       source: ACQUIRE_SOURCE.seeders,
@@ -256,7 +249,7 @@ function evaluateCandidate(
   let validation = combineValidation(facts.policyValidation, extra);
   if (verdict.status !== "allowed") {
     const gate =
-      verdict.status === "already_imported" ? GATE_CODE.alreadyImported : GATE_CODE.blocklisted;
+      verdict.status === "already_imported" ? GATE.alreadyImported : GATE.blocklisted;
     const identity = verdict.release.identity ?? "an unknown identity";
     const detail =
       verdict.status === "already_imported"
@@ -271,7 +264,7 @@ function evaluateCandidate(
           ? ACQUIRE_SOURCE.ledgerAttemptsExhausted
           : ACQUIRE_SOURCE.ledgerAlreadyGrabbed;
     validation = {
-      outcome: "rejected",
+      outcome: OUTCOME.rejected,
       gate,
       reasons: [
         { code: gate, severity: "reject", message: detail, source },
@@ -286,7 +279,7 @@ function evaluateCandidate(
     subjectKind: wanted.subjectKind,
     subjectId: wanted.subjectId,
     subjectName: wanted.subjectName,
-    action: "grab",
+    action: ACTION.grab,
     outcome: validation.outcome,
     gate: validation.gate,
     reasons: validation.reasons,
@@ -343,7 +336,7 @@ function evaluateMusicCandidates(
     if (category !== null) extra.push(category);
     if (!musicReleaseMatches(query, release.title)) {
       extra.push({
-        code: GATE_CODE.releaseRejected,
+        code: GATE.releaseRejected,
         severity: "reject",
         message: `release title "${release.title}" does not match ${wantedName}`,
         source: ACQUIRE_SOURCE.match,
@@ -378,14 +371,14 @@ function evaluateMovieCandidates(
     if (category !== null) extra.push(category);
     if (!containsTokens(releaseTokens(release.title), releaseTokens(query.title))) {
       extra.push({
-        code: GATE_CODE.releaseRejected,
+        code: GATE.releaseRejected,
         severity: "reject",
         message: `release title "${release.title}" does not match ${wantedName}`,
         source: ACQUIRE_SOURCE.match,
       });
     } else if (query.year !== null && releaseYear !== null && releaseYear !== query.year) {
       extra.push({
-        code: GATE_CODE.releaseRejected,
+        code: GATE.releaseRejected,
         severity: "reject",
         message: `release year ${releaseYear} does not match the wanted year ${query.year}`,
         source: ACQUIRE_SOURCE.year,
@@ -438,7 +431,7 @@ function evaluateTvCandidates(
     if (category !== null) extra.push(category);
     if (!tvFactsMatchRelease(query, facts, release.title)) {
       extra.push({
-        code: GATE_CODE.releaseRejected,
+        code: GATE.releaseRejected,
         severity: "reject",
         message: `release title "${release.title}" does not match ${wantedName}`,
         source: ACQUIRE_SOURCE.match,
@@ -552,13 +545,13 @@ export function reportFromEvaluation(
   extra: Partial<WantedAcquireItemReport> = {},
 ): WantedAcquireItemReport {
   const approved = evaluation.candidates.filter(
-    (entry) => entry.validation.outcome === "approved",
+    (entry) => entry.validation.outcome === OUTCOME.approved,
   ).length;
   const rejected = evaluation.candidates.filter(
-    (entry) => entry.validation.outcome === "rejected",
+    (entry) => entry.validation.outcome === OUTCOME.rejected,
   ).length;
   const deferred = evaluation.candidates.filter(
-    (entry) => entry.validation.outcome === "deferred",
+    (entry) => entry.validation.outcome === OUTCOME.deferred,
   ).length;
   return {
     wantedId: wanted.id,
@@ -659,7 +652,7 @@ export function selectTargets(deps: WantedAcquireDeps, settings: Settings): Want
       .filter((item): item is WantedItem => item !== null);
   }
   return deps.store
-    .list({ state: "wanted" })
+    .list({ state: WANTED_STATE.wanted })
     .filter(
       (item) =>
         acquisitionEnabled(item.mediaType, settings) &&
