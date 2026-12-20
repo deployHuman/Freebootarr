@@ -32,11 +32,12 @@ work or from `main` for an external contribution, commit with `git commit -s`
 (see [Sign your work](#sign-your-work-dco)), and fill in the
 [PR template](.github/pull_request_template.md).
 
-CI is deliberately a small smoke gate: after `npm ci` it runs only
-`npm run typecheck` and `scripts/check-drift.sh`. Lint, the test suite, the
-production build and the container smoke run on your machine, so the commands
-and results in the PR description are the evidence a reviewer reads. A green
-CI is not a substitute for them.
+CI is the strict gate: after `npm ci` it runs `npm run typecheck`,
+`scripts/check-drift.sh` (including the release version consistency check),
+`npm run lint`, `npm run build` and `npm test`. Lint, the test suite, the
+production build and the container smoke still run on your machine before each
+commit, so the commands and results in the PR description remain the evidence a
+reviewer reads. A green CI is a backstop, not a substitute for local checks.
 
 ### 1. Install
 
@@ -51,6 +52,7 @@ Node.js 24 or newer is required.
 | Change | Run before opening the PR |
 | --- | --- |
 | Any change | `npm run typecheck` and `scripts/check-drift.sh` |
+| Version bump or release | every manifest, internal pin, `package-lock.json` and `CITATION.cff` agree; `scripts/check-drift.sh` checks this and any `vX.Y.Z` tag on `HEAD` |
 | TypeScript or JavaScript | `npm run lint`. If ESLint exhausts the default heap on a small machine: `NODE_OPTIONS=--max-old-space-size=4096 npm run lint` |
 | Behaviour | Run the relevant test files with [`scripts/test-safe.sh`](scripts/test-safe.sh); its header shows `--pkg`, timeout and debug options. For broad or shared changes run the whole suite with `npm test` |
 | UI, package or build config | `npm run build` |
@@ -120,6 +122,39 @@ home**. Assign and compare through it (`grab.state === DOWNLOAD_STATE.finished`,
 
 A reviewer should be able to reject an inline strict string in a comparison or
 assignment as the same kind of mistake as a second default or a second timeout.
+
+### DRY and SOLID shape the code, not just the strings
+
+"One home per constant" is only the smallest case. The same rule applies to
+behaviour, validation, query builders, defaults, labels and UI components.
+
+- **Single source of truth (DRY).** If a rule must change in two places it is a
+  bug waiting to happen: extract the shared function, port, config entry or
+  component. Deduplicate *knowledge* — a validation, a query, a default, a
+  vocabulary — not similar-looking lines in unrelated concepts.
+- **Single responsibility.** One module owns one concern. Routers parse and
+  compose, core services decide, adapters speak one provider, and UI components
+  render and call the API. Split a unit when its description needs "and".
+- **Open for extension through ports (OCP).** A new provider, download client,
+  media type or rule joins through the existing port/registry/config seam, not a
+  new `if (provider === …)` branch in core. A special case for one adapter belongs
+  in that adapter.
+- **Narrow interfaces and injected dependencies (ISP, DIP).** Depend on the
+  smallest interface a function needs and inject fetch, clock, store, search
+  transport and logger so tests use fakes. Core stays pure; server composition
+  passes the one shared store, registry and HTTP client down.
+- **Honest adapters (LSP).** Every implementation of a port obeys the same
+  contract and passes `checkClient()` / `checkIndexer()` / `checkProvider()`;
+  unsupported capabilities are reported, never silently ignored.
+- **Composition over inheritance.** Assemble behaviour from small pure
+  functions, explicit option objects and discriminated unions instead of class
+  hierarchies or boolean parameter sprawl.
+
+A reviewer should be able to ask: *where is the one home for this rule, which
+module owns it, could a new media type or provider be added without touching
+unrelated code, and can it be tested with a fake port?* The
+[conventions skill](docs/agents/skills/freebootarr-conventions/SKILL.md#dry-and-solid)
+maps the package seams these rules protect.
 
 ## Licence and provenance
 

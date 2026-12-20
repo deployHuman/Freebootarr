@@ -184,8 +184,9 @@ npm run lint               # eslint; its warning baseline may only fall
 scripts/check-drift.sh      # links, reference index, schema, SOLID, docs, security, ops
 ```
 
-CI runs only typecheck and the drift scan; the remaining checks are run
-locally and reported in the PR.
+CI is the strict gate: typecheck, the drift scan (including release version
+consistency), lint, the production build and the workspace test suite. Run the
+checks relevant to your change locally too and report them in the PR.
 
 ## Where to look next
 

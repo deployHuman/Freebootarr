@@ -71,6 +71,7 @@ function grab(overrides: Partial<GrabRecord> = {}): GrabRecord {
   return {
     id: "grab-1",
     releaseId: "release-1",
+    title: null,
     intentId: "",
     clientId: "",
     clientItemId: null,
