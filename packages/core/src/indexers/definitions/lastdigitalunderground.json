@@ -1,0 +1,230 @@
+{
+  "version": 2,
+  "id": "lastdigitalunderground",
+  "name": "Last Digital Underground",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://theldu.to",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      119,
+      200,
+      213,
+      214,
+      219,
+      300,
+      312,
+      313,
+      401,
+      402,
+      403,
+      500,
+      600,
+      610,
+      612,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 119,
+      "site": "18"
+    },
+    {
+      "canonical": 119,
+      "site": "8"
+    },
+    {
+      "canonical": 119,
+      "site": "25"
+    },
+    {
+      "canonical": 119,
+      "site": "24"
+    },
+    {
+      "canonical": 119,
+      "site": "19"
+    },
+    {
+      "canonical": 119,
+      "site": "17"
+    },
+    {
+      "canonical": 119,
+      "site": "12"
+    },
+    {
+      "canonical": 119,
+      "site": "87"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 214,
+      "site": "9"
+    },
+    {
+      "canonical": 200,
+      "site": "41"
+    },
+    {
+      "canonical": 219,
+      "site": "38"
+    },
+    {
+      "canonical": 900,
+      "site": "46"
+    },
+    {
+      "canonical": 219,
+      "site": "20"
+    },
+    {
+      "canonical": 401,
+      "site": "7"
+    },
+    {
+      "canonical": 403,
+      "site": "84"
+    },
+    {
+      "canonical": 402,
+      "site": "85"
+    },
+    {
+      "canonical": 300,
+      "site": "3"
+    },
+    {
+      "canonical": 313,
+      "site": "16"
+    },
+    {
+      "canonical": 312,
+      "site": "34"
+    },
+    {
+      "canonical": 213,
+      "site": "35"
+    },
+    {
+      "canonical": 900,
+      "site": "86"
+    },
+    {
+      "canonical": 610,
+      "site": "47"
+    },
+    {
+      "canonical": 612,
+      "site": "48"
+    },
+    {
+      "canonical": 500,
+      "site": "36"
+    },
+    {
+      "canonical": 600,
+      "site": "49"
+    },
+    {
+      "canonical": 614,
+      "site": "83"
+    },
+    {
+      "canonical": 900,
+      "site": "73"
+    },
+    {
+      "canonical": 900,
+      "site": "74"
+    },
+    {
+      "canonical": 119,
+      "site": "33"
+    },
+    {
+      "canonical": 119,
+      "site": "42"
+    },
+    {
+      "canonical": 900,
+      "site": "23"
+    },
+    {
+      "canonical": 900,
+      "site": "43"
+    },
+    {
+      "canonical": 300,
+      "site": "44"
+    },
+    {
+      "canonical": 401,
+      "site": "53"
+    },
+    {
+      "canonical": 614,
+      "site": "51"
+    },
+    {
+      "canonical": 900,
+      "site": "11"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

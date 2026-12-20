@@ -1,0 +1,31 @@
+{
+  "name": "@freebootarr/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local HTTP API over the Freebootarr core.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "main": "./dist/server.js",
+  "scripts": {
+    "prebuild": "npm run build --workspace @freebootarr/core",
+    "build": "tsc -p tsconfig.build.json",
+    "pretypecheck": "npm run build --workspace @freebootarr/core",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run build --workspace @freebootarr/core",
+    "test": "bash ../../scripts/test-safe.sh tests/*.test.ts",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@freebootarr/core": "0.1.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

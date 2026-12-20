@@ -1,0 +1,217 @@
+{
+  "version": 2,
+  "id": "sportshd-api",
+  "name": "SportsHD (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://www.sportshd.online",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      213
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 213,
+      "site": "11"
+    },
+    {
+      "canonical": 213,
+      "site": "3"
+    },
+    {
+      "canonical": 213,
+      "site": "4"
+    },
+    {
+      "canonical": 213,
+      "site": "5"
+    },
+    {
+      "canonical": 213,
+      "site": "6"
+    },
+    {
+      "canonical": 213,
+      "site": "7"
+    },
+    {
+      "canonical": 213,
+      "site": "8"
+    },
+    {
+      "canonical": 213,
+      "site": "9"
+    },
+    {
+      "canonical": 213,
+      "site": "10"
+    },
+    {
+      "canonical": 213,
+      "site": "12"
+    },
+    {
+      "canonical": 213,
+      "site": "14"
+    },
+    {
+      "canonical": 213,
+      "site": "15"
+    },
+    {
+      "canonical": 213,
+      "site": "16"
+    },
+    {
+      "canonical": 213,
+      "site": "17"
+    },
+    {
+      "canonical": 213,
+      "site": "19"
+    },
+    {
+      "canonical": 213,
+      "site": "20"
+    },
+    {
+      "canonical": 213,
+      "site": "18"
+    },
+    {
+      "canonical": 213,
+      "site": "21"
+    },
+    {
+      "canonical": 213,
+      "site": "22"
+    },
+    {
+      "canonical": 213,
+      "site": "23"
+    },
+    {
+      "canonical": 213,
+      "site": "24"
+    },
+    {
+      "canonical": 213,
+      "site": "25"
+    },
+    {
+      "canonical": 213,
+      "site": "26"
+    },
+    {
+      "canonical": 213,
+      "site": "27"
+    },
+    {
+      "canonical": 213,
+      "site": "28"
+    },
+    {
+      "canonical": 213,
+      "site": "29"
+    },
+    {
+      "canonical": 213,
+      "site": "30"
+    },
+    {
+      "canonical": 213,
+      "site": "31"
+    },
+    {
+      "canonical": 213,
+      "site": "32"
+    },
+    {
+      "canonical": 213,
+      "site": "33"
+    },
+    {
+      "canonical": 213,
+      "site": "34"
+    },
+    {
+      "canonical": 213,
+      "site": "35"
+    },
+    {
+      "canonical": 213,
+      "site": "36"
+    },
+    {
+      "canonical": 213,
+      "site": "37"
+    },
+    {
+      "canonical": 213,
+      "site": "38"
+    },
+    {
+      "canonical": 213,
+      "site": "39"
+    },
+    {
+      "canonical": 213,
+      "site": "40"
+    },
+    {
+      "canonical": 213,
+      "site": "41"
+    },
+    {
+      "canonical": 213,
+      "site": "13"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

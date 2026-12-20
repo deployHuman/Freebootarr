@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "id": "desitorrents-api",
+  "name": "DesiTorrents (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://torrent.desi",
+  "request": {
+    "path": "/api/v1/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      300
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 300,
+      "site": "3"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you write about Freebootarr or build on it, please cite it as below."
+title: Freebootarr
+abstract: >-
+  A private, local-first service for music, movies and TV that replaces the
+  *arr stack with a single TypeScript monorepo: no project-run metadata
+  middleman, locally cached artwork and metadata, optional self-configured
+  lookups, one SQLite writer, one HTTP API, a dashboard and a CLI that is a thin
+  client over the same routes.
+authors:
+  - name: deployHuman
+    email: deployhuman@proton.me
+repository-code: "https://github.com/deployHuman/Freebootarr"
+license: AGPL-3.0-only
+type: software
+keywords:
+  - media automation
+  - "*arr"
+  - self-hosted
+  - privacy
+  - local-first

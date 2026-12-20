@@ -1,0 +1,13 @@
+{
+  "id": "org.example.rater",
+  "name": "Example rater",
+  "version": "1.0.0",
+  "coreApi": 1,
+  "entry": "main.js",
+  "kinds": ["rater"],
+  "mediaTypes": ["tv"],
+  "components": [],
+  "capabilities": {
+    "events": ["decision.recorded"]
+  }
+}

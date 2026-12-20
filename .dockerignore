@@ -1,0 +1,15 @@
+.git
+.github
+.kilo
+research
+docs
+node_modules
+**/node_modules
+**/dist
+**/tests
+*.md
+.state
+**/.state
+
+# The opt-in scanner notices are copied into the image.
+!third_party/naabu/*.md

@@ -1,0 +1,211 @@
+{
+  "version": 2,
+  "id": "ultrabits-api",
+  "name": "Ultrabits (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://ultrabits.org",
+  "request": {
+    "path": "/v1/jackett/search?q={query}&apikey={apiKey}&cat={categories}&sort=added&order=desc&limit={limit}"
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true,
+      "music": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      110,
+      111,
+      112,
+      119,
+      210,
+      211,
+      212,
+      219,
+      300,
+      310,
+      311,
+      312,
+      313,
+      401,
+      402,
+      403,
+      510,
+      610,
+      611,
+      613,
+      614
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 111,
+      "site": "Movie-x264"
+    },
+    {
+      "canonical": 111,
+      "site": "Movie-x265"
+    },
+    {
+      "canonical": 112,
+      "site": "Movie-UHD"
+    },
+    {
+      "canonical": 112,
+      "site": "Movie-Remux"
+    },
+    {
+      "canonical": 111,
+      "site": "Movie-BD"
+    },
+    {
+      "canonical": 110,
+      "site": "Movie-DVD"
+    },
+    {
+      "canonical": 111,
+      "site": "Movie-WEB"
+    },
+    {
+      "canonical": 119,
+      "site": "Movie-Subpack"
+    },
+    {
+      "canonical": 211,
+      "site": "TV-x264"
+    },
+    {
+      "canonical": 211,
+      "site": "TV-x265"
+    },
+    {
+      "canonical": 212,
+      "site": "TV-UHD"
+    },
+    {
+      "canonical": 211,
+      "site": "TV-WEB"
+    },
+    {
+      "canonical": 210,
+      "site": "TV-DVD"
+    },
+    {
+      "canonical": 219,
+      "site": "TV-Nordic"
+    },
+    {
+      "canonical": 211,
+      "site": "TV-Remux"
+    },
+    {
+      "canonical": 211,
+      "site": "TV-BD"
+    },
+    {
+      "canonical": 219,
+      "site": "TV-Subpack"
+    },
+    {
+      "canonical": 311,
+      "site": "FLAC"
+    },
+    {
+      "canonical": 310,
+      "site": "MP3"
+    },
+    {
+      "canonical": 313,
+      "site": "MusicVid"
+    },
+    {
+      "canonical": 311,
+      "site": "MusicDisc"
+    },
+    {
+      "canonical": 300,
+      "site": "Podcast"
+    },
+    {
+      "canonical": 614,
+      "site": "Game-PC"
+    },
+    {
+      "canonical": 510,
+      "site": "Game-PS"
+    },
+    {
+      "canonical": 510,
+      "site": "Game-Xbox"
+    },
+    {
+      "canonical": 510,
+      "site": "Game-NSW"
+    },
+    {
+      "canonical": 610,
+      "site": "0DAY"
+    },
+    {
+      "canonical": 611,
+      "site": "App-ISO"
+    },
+    {
+      "canonical": 613,
+      "site": "App-Mobile"
+    },
+    {
+      "canonical": 401,
+      "site": "eBook"
+    },
+    {
+      "canonical": 312,
+      "site": "AudioBook"
+    },
+    {
+      "canonical": 403,
+      "site": "Magazine"
+    },
+    {
+      "canonical": 402,
+      "site": "Comic"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "name"
+      },
+      "infoUrl": {
+        "path": "detailsUrl"
+      },
+      "downloadUrl": {
+        "path": "downloadUrl"
+      },
+      "guid": {
+        "path": "infoHash"
+      },
+      "category": {
+        "path": "categorySlug"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      },
+      "publishedAt": {
+        "path": "addedAt",
+        "transform": "date"
+      }
+    }
+  }
+}

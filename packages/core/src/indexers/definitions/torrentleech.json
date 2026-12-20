@@ -1,0 +1,246 @@
+{
+  "version": 2,
+  "id": "torrentleech",
+  "name": "TorrentLeech",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://www.torrentleech.org",
+  "auth": {
+    "path": "/user/account/login/",
+    "fields": {
+      "username": "username",
+      "password": "password",
+      "alt2FAToken": "twoFactor"
+    },
+    "failureSelector": "p.text-danger",
+    "successSelector": "a[href=\"/user/account/logout\"]"
+  },
+  "request": {
+    "path": "/torrents/browse/list/exact/1/query/{query}/orderby/added/order/desc"
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true,
+      "music": true
+    },
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "categories": [
+      110,
+      111,
+      112,
+      119,
+      200,
+      210,
+      211,
+      214,
+      219,
+      300,
+      313,
+      401,
+      402,
+      500,
+      510,
+      511,
+      519,
+      610,
+      611,
+      612,
+      613,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 110,
+      "site": "8"
+    },
+    {
+      "canonical": 110,
+      "site": "9"
+    },
+    {
+      "canonical": 110,
+      "site": "11"
+    },
+    {
+      "canonical": 110,
+      "site": "12"
+    },
+    {
+      "canonical": 111,
+      "site": "37"
+    },
+    {
+      "canonical": 111,
+      "site": "43"
+    },
+    {
+      "canonical": 111,
+      "site": "14"
+    },
+    {
+      "canonical": 111,
+      "site": "13"
+    },
+    {
+      "canonical": 112,
+      "site": "47"
+    },
+    {
+      "canonical": 119,
+      "site": "29"
+    },
+    {
+      "canonical": 119,
+      "site": "15"
+    },
+    {
+      "canonical": 119,
+      "site": "36"
+    },
+    {
+      "canonical": 900,
+      "site": "38"
+    },
+    {
+      "canonical": 210,
+      "site": "26"
+    },
+    {
+      "canonical": 211,
+      "site": "32"
+    },
+    {
+      "canonical": 200,
+      "site": "27"
+    },
+    {
+      "canonical": 214,
+      "site": "34"
+    },
+    {
+      "canonical": 200,
+      "site": "35"
+    },
+    {
+      "canonical": 219,
+      "site": "44"
+    },
+    {
+      "canonical": 300,
+      "site": "31"
+    },
+    {
+      "canonical": 313,
+      "site": "16"
+    },
+    {
+      "canonical": 401,
+      "site": "45"
+    },
+    {
+      "canonical": 402,
+      "site": "46"
+    },
+    {
+      "canonical": 500,
+      "site": "17"
+    },
+    {
+      "canonical": 500,
+      "site": "42"
+    },
+    {
+      "canonical": 510,
+      "site": "18"
+    },
+    {
+      "canonical": 510,
+      "site": "40"
+    },
+    {
+      "canonical": 510,
+      "site": "39"
+    },
+    {
+      "canonical": 510,
+      "site": "49"
+    },
+    {
+      "canonical": 510,
+      "site": "20"
+    },
+    {
+      "canonical": 510,
+      "site": "21"
+    },
+    {
+      "canonical": 510,
+      "site": "28"
+    },
+    {
+      "canonical": 511,
+      "site": "22"
+    },
+    {
+      "canonical": 511,
+      "site": "30"
+    },
+    {
+      "canonical": 519,
+      "site": "48"
+    },
+    {
+      "canonical": 610,
+      "site": "33"
+    },
+    {
+      "canonical": 611,
+      "site": "23"
+    },
+    {
+      "canonical": 612,
+      "site": "24"
+    },
+    {
+      "canonical": 613,
+      "site": "25"
+    }
+  ],
+  "rows": {
+    "at": "torrentList",
+    "fields": {
+      "title": {
+        "path": "name"
+      },
+      "infoUrl": {
+        "template": "/torrent/{fid}"
+      },
+      "downloadUrl": {
+        "template": "/download/{fid}/{filename}"
+      },
+      "guid": {
+        "path": "fid"
+      },
+      "size": {
+        "path": "size"
+      },
+      "publishedAt": {
+        "path": "addedTimestamp",
+        "transform": "date"
+      },
+      "category": {
+        "path": "categoryID"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      }
+    }
+  }
+}

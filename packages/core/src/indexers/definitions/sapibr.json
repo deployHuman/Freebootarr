@@ -1,0 +1,108 @@
+{
+  "version": 2,
+  "id": "sapibr",
+  "name": "SAPIbr (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://sapibr.com",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      200,
+      312,
+      401,
+      402,
+      403,
+      510,
+      600,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 403,
+      "site": "1"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 312,
+      "site": "3"
+    },
+    {
+      "canonical": 510,
+      "site": "4"
+    },
+    {
+      "canonical": 600,
+      "site": "5"
+    },
+    {
+      "canonical": 401,
+      "site": "6"
+    },
+    {
+      "canonical": 900,
+      "site": "7"
+    },
+    {
+      "canonical": 312,
+      "site": "9"
+    },
+    {
+      "canonical": 402,
+      "site": "10"
+    },
+    {
+      "canonical": 200,
+      "site": "11"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "id": "seedpool-api",
+  "name": "seedpool (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://seedpool.org",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      112,
+      119,
+      200,
+      213,
+      219,
+      300,
+      312,
+      401,
+      510,
+      600,
+      610,
+      612,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 119,
+      "site": "6"
+    },
+    {
+      "canonical": 213,
+      "site": "8"
+    },
+    {
+      "canonical": 300,
+      "site": "5"
+    },
+    {
+      "canonical": 312,
+      "site": "9"
+    },
+    {
+      "canonical": 401,
+      "site": "7"
+    },
+    {
+      "canonical": 900,
+      "site": "12"
+    },
+    {
+      "canonical": 600,
+      "site": "16"
+    },
+    {
+      "canonical": 614,
+      "site": "3"
+    },
+    {
+      "canonical": 900,
+      "site": "21"
+    },
+    {
+      "canonical": 900,
+      "site": "11"
+    },
+    {
+      "canonical": 200,
+      "site": "13"
+    },
+    {
+      "canonical": 614,
+      "site": "14"
+    },
+    {
+      "canonical": 900,
+      "site": "15"
+    },
+    {
+      "canonical": 112,
+      "site": "10"
+    },
+    {
+      "canonical": 610,
+      "site": "17"
+    },
+    {
+      "canonical": 612,
+      "site": "18"
+    },
+    {
+      "canonical": 510,
+      "site": "19"
+    },
+    {
+      "canonical": 219,
+      "site": "20"
+    },
+    {
+      "canonical": 510,
+      "site": "4"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

@@ -1,0 +1,114 @@
+.workspace { display: grid; gap: 16px; }
+.toolbar, .sectionHeading {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  justify-content: space-between;
+}
+.toolbar {
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.workspace :is(:global(.tabs), :global(.quality-gate-bar), :global(.warning-note)) { margin-bottom: 0; }
+.search { flex: 1 1 15rem; min-width: 0; }
+.sectionHeading h2 { font-size: 18px; }
+.sectionHeading p { margin: 4px 0 0; }
+.selectPage input { margin: 0; accent-color: var(--amber); }
+.selectPage { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; margin-bottom: 8px; }
+.selectPage:has(input:disabled) { cursor: not-allowed; }
+.tools { border: 1px solid var(--border); padding: 10px; border-radius: var(--radius); }
+.tools[open] > summary { margin-bottom: 10px; }
+.titleDetails h3 { margin: 0 0 6px; }
+.titleDetails a { text-decoration: underline; }
+.ratings, .cast { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 0; margin: 0 0 8px; }
+.ratings dd { margin: 0; font-weight: 650; }
+.cast li { list-style: none; display: grid; flex: 1 1 125px; overflow-wrap: anywhere; }
+
+@media (max-width: 520px) {
+  .toolbar { gap: 8px; }
+  .search { flex-basis: 100%; }
+}
+
+.wantedEntries { display: grid; gap: 12px; }
+.wantedEntriesHead { display: grid; gap: 2px; }
+.wantedEntriesHead h3 { font-size: 15px; font-weight: 650; }
+.wantedEntry {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+.wantedEntryHeader {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.wantedEntryArt { width: 54px; overflow: hidden; border-radius: 8px; }
+.wantedEntryArt > * { width: 100%; }
+.wantedEntryMain { display: grid; gap: 4px; min-width: 0; }
+.wantedEntryTitleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wantedEntryTitleRow h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.wantedEntryBadges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.wantedEntrySummary { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.wantedEntryMeta { color: var(--faint); font-size: 11.5px; }
+.wantedEntryWhy:empty { display: none; }
+.wantedEntryWhy { border-left: 2px solid var(--border-strong); padding-left: 10px; }
+.wantedEntryWhy h3 { margin: 0 0 4px; font-size: 13px; }
+.wantedEntryActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.wantedEntryActions :global(a.button) { text-decoration: none; }
+.wantedEntryRemove { margin-inline-start: auto; display: flex; gap: 8px; }
+.wantedEntryStatusInfo { display: grid; gap: 4px; }
+.wantedEntryStatusLine { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.wantedReasonList { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.wantedEntrySearch { display: grid; gap: 8px; }
+.wantedEntrySearchPanel {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(11, 15, 20, 0.42);
+}
+.wantedCandidates { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wantedCandidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, auto);
+  gap: 8px;
+  align-items: start;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.wantedCandidate:first-child { border-top: 0; padding-top: 0; }
+.wantedRejected { border-top: 1px solid var(--border); padding-top: 8px; }
+.wantedRejected > summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.wantedRejected > ul { margin-top: 8px; }
+.wantedCandidateMain { display: grid; gap: 2px; min-width: 0; }
+.wantedCandidateAction { display: grid; gap: 6px; justify-items: end; }
+.wantedCandidateConfirm { display: grid; gap: 6px; }
+.wantedEntryTechnical { border-top: 1px solid var(--border); padding-top: 10px; }
+.wantedEntryTechnical > summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.wantedEntryTechnical :global(.kv) { margin-top: 8px; }
+.wantedEntryTechnical p { margin-top: 8px; }
+
+@media (max-width: 520px) {
+  .wantedCandidate { grid-template-columns: minmax(0, 1fr); }
+  .wantedCandidateAction { justify-items: start; }
+}

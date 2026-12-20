@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "stub-site",
+  "name": "Stub Site",
+  "protocol": "torrent",
+  "privacy": "public",
+  "baseUrl": "https://stub.example.test",
+  "capabilities": {
+    "modes": { "search": true, "movie": true },
+    "defaultLimit": 10,
+    "maxLimit": 50,
+    "categories": [2000]
+  },
+  "request": { "path": "/search?q={query}&limit={limit}&cat={categories}" },
+  "categories": [{ "canonical": 2000, "site": "movies" }],
+  "rows": {
+    "at": "data.results",
+    "fields": {
+      "title": { "path": "name" },
+      "downloadUrl": { "path": "link" },
+      "size": { "path": "size", "transform": "size" }
+    }
+  }
+}

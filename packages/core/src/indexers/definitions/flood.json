@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "id": "flood",
+  "name": "Flood",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://flood.st",
+  "request": {
+    "path": "/api/torrents?name={query}&order_by=id&order_dir=desc&limit={limit}",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "movie"
+    },
+    {
+      "canonical": 200,
+      "site": "show_season"
+    },
+    {
+      "canonical": 200,
+      "site": "show_episode"
+    }
+  ],
+  "rows": {
+    "at": "items",
+    "fields": {
+      "title": {
+        "path": "name"
+      },
+      "infoUrl": {
+        "path": "main_url"
+      },
+      "downloadUrl": {
+        "path": "download_url"
+      },
+      "guid": {
+        "path": "info_hash"
+      },
+      "category": {
+        "path": "media_type"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      }
+    }
+  }
+}

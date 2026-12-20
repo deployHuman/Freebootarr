@@ -1,0 +1,8 @@
+{
+  "format": "freebootarr.settings",
+  "version": 1,
+  "exportedAt": "2026-12-05T00:00:00.000Z",
+  "settings": {
+    "logs.level": "debug"
+  }
+}

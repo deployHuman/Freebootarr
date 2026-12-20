@@ -1,0 +1,104 @@
+# The single stack: a host that already has media on disk.
+#
+# The image includes the pinned naabu scanner for the optional SYN port sweep
+# and adds only NET_RAW for it; the app still runs as the unprivileged `node`
+# user. Docker Compose picks this file up by default:
+#
+#   docker compose up -d --build
+#
+# Everything host-specific comes from the environment, so this file is the same
+# in every install:
+#
+#   FREEBOOTARR_STATE_DIR       app.db, logs and the provider key (default /srv/data/freebootarr)
+#   FREEBOOTARR_ARTWORK_DIR     provider artwork cache             (default /srv/data/freebootarr-artwork)
+#   FREEBOOTARR_MUSIC_DIR       the music library                  (default /srv/media/music)
+#   FREEBOOTARR_MOVIES_DIR      the film library                   (default /srv/media/movies)
+#   FREEBOOTARR_TV_DIR          the TV library                     (default /srv/media/tv)
+#   FREEBOOTARR_MUSIC_MODE      /music bind access: ro or rw        (default ro)
+#   FREEBOOTARR_MOVIES_MODE     /movies bind access: ro or rw       (default ro)
+#   FREEBOOTARR_TV_MODE         /tv bind access: ro or rw           (default ro)
+#   FREEBOOTARR_DOWNLOADS_DIR   where the download client writes   (default /srv/media/downloads)
+#   FREEBOOTARR_MEDIA_GID       the group that may read the library (default 1000)
+#   FREEBOOTARR_PUBLISHED_PORT  host port a browser or proxy reaches (default 8484)
+#   FREEBOOTARR_BIND_ADDRESS    interface to publish on             (default loopback)
+#   FREEBOOTARR_CONTACT_URL     the URL this install answers for    (MusicBrainz User-Agent)
+#   FREEBOOTARR_TMDB_API_KEY    a TMDb v3 key or v4 read token     (optional; also settable in Setup)
+#
+# Two of those defaults exist for a reason and should be changed deliberately:
+#
+# - **The server binds loopback.** It has no remote authentication by default, so
+#   publishing it on a LAN is a decision, not a default. Put a reverse proxy in
+#   front of it, or set FREEBOOTARR_BIND_ADDRESS to the address the proxy reaches.
+# - **Libraries are mounted read-only by default.** Set the matching *_MODE
+#   to rw for managed libraries that need imports, organisation or metadata
+#   beside media. Set it in the deployer's stack environment or an external
+#   Compose --env-file, not in the service's environment: block.
+#
+# The state directory must exist before the first start and be owned by the user
+# the image runs as (node, 1000:1000). Docker creates a missing bind source as
+# root, and a root-owned /data means the database cannot be created:
+#
+#   sudo install -d -o 1000 -g 1000 "$FREEBOOTARR_STATE_DIR"
+name: freebootarr
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        WITH_NAABU: "1"
+    image: ${FREEBOOTARR_COMPOSE_IMAGE:-freebootarr-api}
+    pull_policy: build
+    container_name: ${FREEBOOTARR_COMPOSE_CONTAINER:-freebootarr}
+    restart: unless-stopped
+    environment:
+      FREEBOOTARR_STATE_DIR: /data
+      FREEBOOTARR_HOST: 0.0.0.0
+      FREEBOOTARR_UI_DIR: /app/packages/ui/out
+      FREEBOOTARR_CONTACT_URL: ${FREEBOOTARR_CONTACT_URL:-https://github.com/deployHuman/Freebootarr}
+      # Never bake a key into this file: an operator supplies the deployment's
+      # own credential through the host environment or a git-ignored `.env`.
+      FREEBOOTARR_TMDB_API_KEY: ${FREEBOOTARR_TMDB_API_KEY:-}
+      PORT: "8484"
+    ports:
+      - "${FREEBOOTARR_BIND_ADDRESS:-127.0.0.1}:${FREEBOOTARR_PUBLISHED_PORT:-8484}:8484"
+    volumes:
+      - ${FREEBOOTARR_STATE_DIR:-/srv/data/freebootarr}:/data
+      # Cached provider artwork. A directory of its own so it can be backed up,
+      # pruned or moved independently of the database, and so a later copy into
+      # the read-only library roots is a local file move.
+      - ${FREEBOOTARR_ARTWORK_DIR:-/srv/data/freebootarr-artwork}:/artwork
+      - "${FREEBOOTARR_MUSIC_DIR:-/srv/media/music}:/music:${FREEBOOTARR_MUSIC_MODE:-ro}"
+      - "${FREEBOOTARR_MOVIES_DIR:-/srv/media/movies}:/movies:${FREEBOOTARR_MOVIES_MODE:-ro}"
+      - "${FREEBOOTARR_TV_DIR:-/srv/media/tv}:/tv:${FREEBOOTARR_TV_MODE:-ro}"
+      # Import roots must be visible in the container, and a hardlink needs both
+      # ends in one mount: two binds of one disk still refuse link() with EXDEV.
+      - ${FREEBOOTARR_DOWNLOADS_DIR:-/srv/media/downloads}:/downloads
+    # A network mount usually presents its files to one uid/gid, and the image
+    # runs as node 1000:1000. When the folder's *group* is what grants access,
+    # add the container user to that group here rather than changing the image or
+    # the mount's ownership. Unset, this adds the container's own group and
+    # changes nothing.
+    group_add:
+      - "${FREEBOOTARR_MEDIA_GID:-1000}"
+    # Memory is the number that matters for a scan: every identified item is held
+    # until the scan is written, so the ceiling scales with the collection.
+    mem_limit: 1g
+    memswap_limit: 1g
+    # The naabu binary carries cap_net_raw=ep so `discovery.backend=naabu` with
+    # `scan_type=syn` works as `node`. NET_RAW must be in the bounding set, and
+    # no-new-privileges would block the file capability from taking effect.
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+    healthcheck:
+      # Same probe as the image's HEALTHCHECK: BusyBox, not a second Node.
+      test:
+        - CMD-SHELL
+        - "wget -T 3 -q -O - http://127.0.0.1:8484/health | grep -q '\"ok\":true'"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

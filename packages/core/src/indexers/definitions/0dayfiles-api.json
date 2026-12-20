@@ -1,0 +1,216 @@
+{
+  "version": 2,
+  "id": "0dayfiles-api",
+  "name": "0DayFiles (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://0dayfiles.net",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      110,
+      111,
+      112,
+      200,
+      210,
+      211,
+      212,
+      214,
+      219,
+      300,
+      311,
+      312,
+      313,
+      400,
+      500,
+      610,
+      612,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 110,
+      "site": "9"
+    },
+    {
+      "canonical": 112,
+      "site": "10"
+    },
+    {
+      "canonical": 111,
+      "site": "11"
+    },
+    {
+      "canonical": 111,
+      "site": "12"
+    },
+    {
+      "canonical": 110,
+      "site": "13"
+    },
+    {
+      "canonical": 110,
+      "site": "14"
+    },
+    {
+      "canonical": 100,
+      "site": "17"
+    },
+    {
+      "canonical": 111,
+      "site": "18"
+    },
+    {
+      "canonical": 111,
+      "site": "19"
+    },
+    {
+      "canonical": 110,
+      "site": "20"
+    },
+    {
+      "canonical": 210,
+      "site": "21"
+    },
+    {
+      "canonical": 212,
+      "site": "22"
+    },
+    {
+      "canonical": 211,
+      "site": "23"
+    },
+    {
+      "canonical": 210,
+      "site": "25"
+    },
+    {
+      "canonical": 219,
+      "site": "26"
+    },
+    {
+      "canonical": 200,
+      "site": "28"
+    },
+    {
+      "canonical": 211,
+      "site": "30"
+    },
+    {
+      "canonical": 211,
+      "site": "31"
+    },
+    {
+      "canonical": 210,
+      "site": "32"
+    },
+    {
+      "canonical": 500,
+      "site": "33"
+    },
+    {
+      "canonical": 614,
+      "site": "34"
+    },
+    {
+      "canonical": 214,
+      "site": "43"
+    },
+    {
+      "canonical": 214,
+      "site": "61"
+    },
+    {
+      "canonical": 100,
+      "site": "62"
+    },
+    {
+      "canonical": 100,
+      "site": "63"
+    },
+    {
+      "canonical": 300,
+      "site": "38"
+    },
+    {
+      "canonical": 311,
+      "site": "39"
+    },
+    {
+      "canonical": 300,
+      "site": "41"
+    },
+    {
+      "canonical": 313,
+      "site": "42"
+    },
+    {
+      "canonical": 312,
+      "site": "44"
+    },
+    {
+      "canonical": 400,
+      "site": "46"
+    },
+    {
+      "canonical": 900,
+      "site": "49"
+    },
+    {
+      "canonical": 612,
+      "site": "51"
+    },
+    {
+      "canonical": 610,
+      "site": "1"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "id": "byrutor",
+  "name": "Byrutor",
+  "protocol": "torrent",
+  "privacy": "public",
+  "baseUrl": "https://byrutgame.org",
+  "request": {
+    "path": "/engine/ajax/controller.php?mod=game_search&action=suggest&q={query}"
+  },
+  "capabilities": {
+    "modes": {
+      "search": true
+    },
+    "defaultLimit": 10,
+    "maxLimit": 100,
+    "categories": [
+      500
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 500,
+      "site": "games"
+    }
+  ],
+  "rows": {
+    "at": "items",
+    "fields": {
+      "title": {
+        "path": "title"
+      },
+      "infoUrl": {
+        "path": "url"
+      },
+      "downloadUrl": {
+        "path": "url"
+      },
+      "category": {
+        "path": "category",
+        "fallback": "games"
+      }
+    }
+  }
+}

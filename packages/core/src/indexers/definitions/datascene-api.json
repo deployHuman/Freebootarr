@@ -1,0 +1,192 @@
+{
+  "version": 2,
+  "id": "datascene-api",
+  "name": "DataScene (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://datascene.xyz",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      110,
+      111,
+      112,
+      200,
+      210,
+      211,
+      212,
+      213,
+      214,
+      300,
+      313,
+      401,
+      600,
+      610,
+      613,
+      614
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 111,
+      "site": "1"
+    },
+    {
+      "canonical": 111,
+      "site": "23"
+    },
+    {
+      "canonical": 112,
+      "site": "11"
+    },
+    {
+      "canonical": 112,
+      "site": "12"
+    },
+    {
+      "canonical": 111,
+      "site": "14"
+    },
+    {
+      "canonical": 111,
+      "site": "15"
+    },
+    {
+      "canonical": 110,
+      "site": "27"
+    },
+    {
+      "canonical": 110,
+      "site": "28"
+    },
+    {
+      "canonical": 110,
+      "site": "19"
+    },
+    {
+      "canonical": 110,
+      "site": "20"
+    },
+    {
+      "canonical": 211,
+      "site": "2"
+    },
+    {
+      "canonical": 211,
+      "site": "18"
+    },
+    {
+      "canonical": 210,
+      "site": "26"
+    },
+    {
+      "canonical": 210,
+      "site": "10"
+    },
+    {
+      "canonical": 210,
+      "site": "31"
+    },
+    {
+      "canonical": 210,
+      "site": "32"
+    },
+    {
+      "canonical": 212,
+      "site": "29"
+    },
+    {
+      "canonical": 212,
+      "site": "30"
+    },
+    {
+      "canonical": 200,
+      "site": "22"
+    },
+    {
+      "canonical": 200,
+      "site": "33"
+    },
+    {
+      "canonical": 614,
+      "site": "4"
+    },
+    {
+      "canonical": 300,
+      "site": "3"
+    },
+    {
+      "canonical": 313,
+      "site": "21"
+    },
+    {
+      "canonical": 613,
+      "site": "7"
+    },
+    {
+      "canonical": 600,
+      "site": "24"
+    },
+    {
+      "canonical": 401,
+      "site": "8"
+    },
+    {
+      "canonical": 213,
+      "site": "25"
+    },
+    {
+      "canonical": 610,
+      "site": "5"
+    },
+    {
+      "canonical": 214,
+      "site": "13"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

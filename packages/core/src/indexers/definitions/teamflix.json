@@ -1,0 +1,136 @@
+{
+  "version": 2,
+  "id": "teamflix",
+  "name": "TeamFlix",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://tracker.teamflix.cc",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      119,
+      200,
+      213,
+      214,
+      219,
+      300,
+      313,
+      400,
+      510,
+      610,
+      614
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 119,
+      "site": "7"
+    },
+    {
+      "canonical": 214,
+      "site": "8"
+    },
+    {
+      "canonical": 219,
+      "site": "14"
+    },
+    {
+      "canonical": 313,
+      "site": "12"
+    },
+    {
+      "canonical": 219,
+      "site": "10"
+    },
+    {
+      "canonical": 200,
+      "site": "9"
+    },
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 200,
+      "site": "11"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 400,
+      "site": "13"
+    },
+    {
+      "canonical": 510,
+      "site": "4"
+    },
+    {
+      "canonical": 614,
+      "site": "3"
+    },
+    {
+      "canonical": 610,
+      "site": "5"
+    },
+    {
+      "canonical": 300,
+      "site": "6"
+    },
+    {
+      "canonical": 510,
+      "site": "15"
+    },
+    {
+      "canonical": 213,
+      "site": "16"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

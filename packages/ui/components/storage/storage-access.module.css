@@ -1,0 +1,91 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(44rem, calc(100% - 24px));
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop { background: rgb(5 8 12 / 70%); }
+
+.header, .footer {
+  position: sticky;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--surface);
+}
+
+.header { inset-block-start: 0; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.footer { inset-block-end: 0; justify-content: flex-end; border-top: 1px solid var(--border); }
+.header h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; min-width: 0; }
+.body { padding: 16px 20px; }
+.body :is(h3, h4, p) { margin: 0; }
+.body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.body textarea { resize: vertical; }
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  border-radius: var(--control-radius);
+  padding: 3px 8px;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.stepNote { display: block; font-size: .75rem; }
+.steps li[aria-current="step"] { background: var(--amber-dim); color: var(--amber); font-weight: 650; }
+
+.layers, .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px;
+}
+
+.layers { margin: 0; }
+.layers > div, .choice, .instructions, .hostContext {
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface-2);
+  padding: 8px 10px;
+}
+
+.layers dt { color: var(--muted); font-size: .85rem; }
+.layers dd { margin: 4px 0 0; }
+.hostContext, .instructions { display: grid; gap: 6px; }
+.connector { color: var(--muted); line-height: 1; text-align: center; }
+.choices { min-inline-size: 0; border: 0; margin: 0; padding: 0; }
+.choices legend { padding: 0 0 6px; font-weight: 650; }
+
+.choice {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  cursor: pointer;
+  font-size: .9rem;
+}
+
+.choice input { accent-color: var(--amber); }
+.choice:has(input:checked) { border-color: var(--amber); }
+.choice small { display: block; overflow-wrap: anywhere; }
+.troubleshooting > summary { cursor: pointer; color: var(--muted); }
+.troubleshooting > div { margin-block-start: 8px; }

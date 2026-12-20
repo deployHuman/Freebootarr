@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "id": "shadow-api",
+  "name": "Shadow (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://shadow.vip3ra.org",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      219,
+      300,
+      400,
+      510,
+      600,
+      610,
+      613,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "2"
+    },
+    {
+      "canonical": 100,
+      "site": "16"
+    },
+    {
+      "canonical": 100,
+      "site": "15"
+    },
+    {
+      "canonical": 100,
+      "site": "28"
+    },
+    {
+      "canonical": 100,
+      "site": "13"
+    },
+    {
+      "canonical": 100,
+      "site": "14"
+    },
+    {
+      "canonical": 100,
+      "site": "12"
+    },
+    {
+      "canonical": 100,
+      "site": "29"
+    },
+    {
+      "canonical": 200,
+      "site": "11"
+    },
+    {
+      "canonical": 200,
+      "site": "17"
+    },
+    {
+      "canonical": 614,
+      "site": "19"
+    },
+    {
+      "canonical": 510,
+      "site": "20"
+    },
+    {
+      "canonical": 600,
+      "site": "18"
+    },
+    {
+      "canonical": 600,
+      "site": "25"
+    },
+    {
+      "canonical": 613,
+      "site": "24"
+    },
+    {
+      "canonical": 610,
+      "site": "30"
+    },
+    {
+      "canonical": 900,
+      "site": "34"
+    },
+    {
+      "canonical": 219,
+      "site": "22"
+    },
+    {
+      "canonical": 400,
+      "site": "23"
+    },
+    {
+      "canonical": 300,
+      "site": "31"
+    },
+    {
+      "canonical": 300,
+      "site": "26"
+    },
+    {
+      "canonical": 300,
+      "site": "27"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

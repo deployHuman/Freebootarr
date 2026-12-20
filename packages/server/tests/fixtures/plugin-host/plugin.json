@@ -1,0 +1,13 @@
+{
+  "id": "org.example.host-fixture",
+  "name": "Host fixture scorer",
+  "version": "1.0.0",
+  "coreApi": 1,
+  "entry": "main.mjs",
+  "kinds": ["scorer"],
+  "mediaTypes": ["movie"],
+  "components": ["host_fixture"],
+  "capabilities": {
+    "events": []
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "version": 2,
+  "id": "swarmazon-api",
+  "name": "Swarmazon (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://swarmazon.club",
+  "request": {
+    "path": "/api/search.php?api_key={apiKey}&filter={query}&limit={limit}"
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true,
+      "music": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      214,
+      300,
+      312,
+      401,
+      402,
+      600,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 900,
+      "site": "3"
+    },
+    {
+      "canonical": 300,
+      "site": "4"
+    },
+    {
+      "canonical": 614,
+      "site": "5"
+    },
+    {
+      "canonical": 600,
+      "site": "6"
+    },
+    {
+      "canonical": 214,
+      "site": "7"
+    },
+    {
+      "canonical": 401,
+      "site": "8"
+    },
+    {
+      "canonical": 312,
+      "site": "9"
+    },
+    {
+      "canonical": 402,
+      "site": "10"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "name"
+      },
+      "infoUrl": {
+        "path": "torrent"
+      },
+      "downloadUrl": {
+        "path": "download"
+      },
+      "guid": {
+        "path": "hash"
+      },
+      "category": {
+        "path": "categoryid"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      }
+    }
+  }
+}

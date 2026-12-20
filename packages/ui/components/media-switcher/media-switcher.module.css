@@ -1,0 +1,20 @@
+.bar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.bar > *, .media { min-width: 0; max-width: 100%; }
+.media :global(.tabs) { flex-wrap: wrap; }
+.label { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
+.label svg { width: 16px; height: 16px; flex: none; }
+
+@media (max-width: 520px) {
+  .media :global(.tab) { padding-inline: 7px; }
+  .label { gap: 4px; }
+}

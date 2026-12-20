@@ -1,0 +1,29 @@
+# Reference clones and raw reading notes. Never commit: these are other people's
+# code under AGPL/GPL, and keeping them out of the working tree is what stops a
+# stray copy becoming a derivative work. Conclusions go in docs/reference/.
+research/
+
+# Local-only working documents and agent guidance. They stay in the checkout
+# for the maintainer but are never part of the public tree.
+AGENTS.md
+.github/copilot-instructions.md
+docs/agents/
+.agents/
+docs/journal/
+docs/plans/
+docs/prompts/
+scripts/inflight.mjs
+scripts/inflight.test.mjs
+
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+.state/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.DS_Store

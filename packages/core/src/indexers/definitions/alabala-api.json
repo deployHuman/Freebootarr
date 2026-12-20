@@ -1,0 +1,160 @@
+{
+  "version": 2,
+  "id": "alabala-api",
+  "name": "AlaBala (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://alabala.net",
+  "request": {
+    "path": "/api.php?action=torrents&q={query}&cat={categories}&sort=added&dir=desc&per_page={limit}",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true,
+      "music": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      110,
+      111,
+      112,
+      200,
+      210,
+      211,
+      212,
+      214,
+      310,
+      311,
+      400,
+      510,
+      600,
+      614
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 214,
+      "site": "9"
+    },
+    {
+      "canonical": 600,
+      "site": "26"
+    },
+    {
+      "canonical": 200,
+      "site": "27"
+    },
+    {
+      "canonical": 400,
+      "site": "28"
+    },
+    {
+      "canonical": 614,
+      "site": "2"
+    },
+    {
+      "canonical": 510,
+      "site": "12"
+    },
+    {
+      "canonical": 100,
+      "site": "24"
+    },
+    {
+      "canonical": 100,
+      "site": "25"
+    },
+    {
+      "canonical": 112,
+      "site": "14"
+    },
+    {
+      "canonical": 111,
+      "site": "10"
+    },
+    {
+      "canonical": 110,
+      "site": "11"
+    },
+    {
+      "canonical": 111,
+      "site": "15"
+    },
+    {
+      "canonical": 110,
+      "site": "16"
+    },
+    {
+      "canonical": 311,
+      "site": "23"
+    },
+    {
+      "canonical": 310,
+      "site": "4"
+    },
+    {
+      "canonical": 212,
+      "site": "17"
+    },
+    {
+      "canonical": 211,
+      "site": "18"
+    },
+    {
+      "canonical": 210,
+      "site": "19"
+    },
+    {
+      "canonical": 212,
+      "site": "20"
+    },
+    {
+      "canonical": 211,
+      "site": "21"
+    },
+    {
+      "canonical": 210,
+      "site": "22"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "name"
+      },
+      "infoUrl": {
+        "path": "details_url"
+      },
+      "downloadUrl": {
+        "path": "download_url"
+      },
+      "guid": {
+        "path": "info_hash"
+      },
+      "category": {
+        "path": "category.id"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      },
+      "publishedAt": {
+        "path": "added",
+        "transform": "date"
+      }
+    }
+  }
+}

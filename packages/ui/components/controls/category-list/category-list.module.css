@@ -1,0 +1,68 @@
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.children {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rootRow,
+.childRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.rootRow {
+  font-weight: 600;
+}
+
+.other {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.groupTitle {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.unknown {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}

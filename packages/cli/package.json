@@ -1,0 +1,35 @@
+{
+  "name": "@freebootarr/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin command-line client over the Freebootarr HTTP API.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "freebootarr": "./dist/main.js"
+  },
+  "main": "./dist/main.js",
+  "types": "./dist/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./dist/main.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "bash ../../scripts/test-safe.sh tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

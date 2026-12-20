@@ -1,0 +1,197 @@
+{
+  "version": 2,
+  "id": "racing4everyone-api",
+  "name": "Racing4Everyone (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://racing4everyone.eu",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      213
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 213,
+      "site": "72"
+    },
+    {
+      "canonical": 213,
+      "site": "73"
+    },
+    {
+      "canonical": 213,
+      "site": "76"
+    },
+    {
+      "canonical": 213,
+      "site": "77"
+    },
+    {
+      "canonical": 213,
+      "site": "1"
+    },
+    {
+      "canonical": 213,
+      "site": "60"
+    },
+    {
+      "canonical": 213,
+      "site": "3"
+    },
+    {
+      "canonical": 213,
+      "site": "61"
+    },
+    {
+      "canonical": 213,
+      "site": "81"
+    },
+    {
+      "canonical": 213,
+      "site": "86"
+    },
+    {
+      "canonical": 213,
+      "site": "67"
+    },
+    {
+      "canonical": 213,
+      "site": "22"
+    },
+    {
+      "canonical": 213,
+      "site": "68"
+    },
+    {
+      "canonical": 213,
+      "site": "23"
+    },
+    {
+      "canonical": 213,
+      "site": "62"
+    },
+    {
+      "canonical": 213,
+      "site": "26"
+    },
+    {
+      "canonical": 213,
+      "site": "82"
+    },
+    {
+      "canonical": 213,
+      "site": "85"
+    },
+    {
+      "canonical": 213,
+      "site": "31"
+    },
+    {
+      "canonical": 213,
+      "site": "25"
+    },
+    {
+      "canonical": 213,
+      "site": "69"
+    },
+    {
+      "canonical": 213,
+      "site": "78"
+    },
+    {
+      "canonical": 213,
+      "site": "32"
+    },
+    {
+      "canonical": 213,
+      "site": "63"
+    },
+    {
+      "canonical": 213,
+      "site": "84"
+    },
+    {
+      "canonical": 213,
+      "site": "83"
+    },
+    {
+      "canonical": 213,
+      "site": "80"
+    },
+    {
+      "canonical": 213,
+      "site": "57"
+    },
+    {
+      "canonical": 213,
+      "site": "50"
+    },
+    {
+      "canonical": 213,
+      "site": "56"
+    },
+    {
+      "canonical": 213,
+      "site": "71"
+    },
+    {
+      "canonical": 213,
+      "site": "74"
+    },
+    {
+      "canonical": 213,
+      "site": "58"
+    },
+    {
+      "canonical": 213,
+      "site": "24"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

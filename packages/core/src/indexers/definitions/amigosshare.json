@@ -1,0 +1,285 @@
+{
+  "version": 2,
+  "id": "amigosshare",
+  "name": "Amigos Share Club",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://amigos-share.club",
+  "request": {
+    "path": "/api/v1/torrents?q={query}&per_page={limit}",
+    "headers": {
+      "Authorization": "Bearer {apiKey}",
+      "Accept": "application/json"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      214,
+      312,
+      400,
+      401,
+      402,
+      403,
+      404,
+      510,
+      511,
+      600,
+      612,
+      613,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "4"
+    },
+    {
+      "canonical": 900,
+      "site": "68"
+    },
+    {
+      "canonical": 401,
+      "site": "58"
+    },
+    {
+      "canonical": 614,
+      "site": "34"
+    },
+    {
+      "canonical": 900,
+      "site": "47"
+    },
+    {
+      "canonical": 600,
+      "site": "24"
+    },
+    {
+      "canonical": 404,
+      "site": "54"
+    },
+    {
+      "canonical": 900,
+      "site": "69"
+    },
+    {
+      "canonical": 402,
+      "site": "20"
+    },
+    {
+      "canonical": 614,
+      "site": "7"
+    },
+    {
+      "canonical": 612,
+      "site": "36"
+    },
+    {
+      "canonical": 612,
+      "site": "25"
+    },
+    {
+      "canonical": 200,
+      "site": "3"
+    },
+    {
+      "canonical": 613,
+      "site": "49"
+    },
+    {
+      "canonical": 600,
+      "site": "6"
+    },
+    {
+      "canonical": 600,
+      "site": "27"
+    },
+    {
+      "canonical": 403,
+      "site": "62"
+    },
+    {
+      "canonical": 613,
+      "site": "26"
+    },
+    {
+      "canonical": 312,
+      "site": "56"
+    },
+    {
+      "canonical": 400,
+      "site": "5"
+    },
+    {
+      "canonical": 510,
+      "site": "81"
+    },
+    {
+      "canonical": 900,
+      "site": "8"
+    },
+    {
+      "canonical": 613,
+      "site": "28"
+    },
+    {
+      "canonical": 402,
+      "site": "57"
+    },
+    {
+      "canonical": 510,
+      "site": "82"
+    },
+    {
+      "canonical": 900,
+      "site": "67"
+    },
+    {
+      "canonical": 600,
+      "site": "71"
+    },
+    {
+      "canonical": 510,
+      "site": "39"
+    },
+    {
+      "canonical": 900,
+      "site": "1"
+    },
+    {
+      "canonical": 510,
+      "site": "33"
+    },
+    {
+      "canonical": 510,
+      "site": "64"
+    },
+    {
+      "canonical": 511,
+      "site": "50"
+    },
+    {
+      "canonical": 510,
+      "site": "83"
+    },
+    {
+      "canonical": 510,
+      "site": "41"
+    },
+    {
+      "canonical": 510,
+      "site": "72"
+    },
+    {
+      "canonical": 510,
+      "site": "73"
+    },
+    {
+      "canonical": 510,
+      "site": "74"
+    },
+    {
+      "canonical": 510,
+      "site": "75"
+    },
+    {
+      "canonical": 510,
+      "site": "45"
+    },
+    {
+      "canonical": 510,
+      "site": "32"
+    },
+    {
+      "canonical": 510,
+      "site": "65"
+    },
+    {
+      "canonical": 510,
+      "site": "76"
+    },
+    {
+      "canonical": 510,
+      "site": "77"
+    },
+    {
+      "canonical": 511,
+      "site": "46"
+    },
+    {
+      "canonical": 510,
+      "site": "78"
+    },
+    {
+      "canonical": 510,
+      "site": "79"
+    },
+    {
+      "canonical": 510,
+      "site": "80"
+    },
+    {
+      "canonical": 510,
+      "site": "84"
+    },
+    {
+      "canonical": 510,
+      "site": "85"
+    },
+    {
+      "canonical": 510,
+      "site": "86"
+    },
+    {
+      "canonical": 510,
+      "site": "87"
+    },
+    {
+      "canonical": 214,
+      "site": "anime"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "title"
+      },
+      "infoUrl": {
+        "path": "details_url"
+      },
+      "downloadUrl": {
+        "path": "download_url"
+      },
+      "guid": {
+        "path": "info_hash"
+      },
+      "category": {
+        "path": "indexer_category"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      },
+      "publishedAt": {
+        "path": "published_at",
+        "transform": "date"
+      }
+    }
+  }
+}

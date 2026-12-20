@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "id": "anthelion-api",
+  "name": "Anthelion (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://anthelion.me",
+  "request": {
+    "path": "/api.php?t=search&o=json&q={query}&limit={limit}",
+    "headers": {
+      "X-API-KEY": "{apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": []
+  },
+  "categories": [],
+  "rows": {
+    "at": "item",
+    "fields": {
+      "title": {
+        "path": "releaseName"
+      },
+      "infoUrl": {
+        "path": "guid"
+      },
+      "downloadUrl": {
+        "path": "link"
+      },
+      "guid": {
+        "path": "infohash"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      },
+      "publishedAt": {
+        "path": "pubDate",
+        "transform": "date"
+      }
+    }
+  }
+}

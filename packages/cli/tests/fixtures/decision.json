@@ -1,0 +1,22 @@
+{
+  "mediaType": "tv",
+  "subjectKind": "episode",
+  "subjectId": "show-1",
+  "subjectName": "Show",
+  "action": "grab",
+  "outcome": "rejected",
+  "gate": "quality_unknown",
+  "reasons": [
+    {
+      "code": "quality_unknown",
+      "severity": "reject",
+      "message": "the release does not name a quality"
+    }
+  ],
+  "quality": {
+    "raterId": "test.rater",
+    "raterVersion": 1,
+    "rank": -1,
+    "label": "unknown"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@freebootarr/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared kernel: decision record, policy seams and the download-client port.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "bash ../../scripts/test-safe.sh tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "postbuild": "node scripts/copy-assets.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

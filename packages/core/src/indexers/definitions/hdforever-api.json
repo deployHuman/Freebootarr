@@ -1,0 +1,87 @@
+{
+  "version": 2,
+  "id": "hdforever-api",
+  "name": "HD-Forever (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://hdf.world",
+  "request": {
+    "path": "/api.php?endpoint=browse&searchstr={query}&group_results=0&order_by=time&order_way=desc&page=1&limit={limit}&filter_cat={categories}",
+    "headers": {
+      "X-Api-Key": "{apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 50,
+    "maxLimit": 50,
+    "categories": [
+      100,
+      200,
+      214
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 100,
+      "site": "2"
+    },
+    {
+      "canonical": 100,
+      "site": "3"
+    },
+    {
+      "canonical": 100,
+      "site": "4"
+    },
+    {
+      "canonical": 200,
+      "site": "5"
+    },
+    {
+      "canonical": 214,
+      "site": "6"
+    },
+    {
+      "canonical": 100,
+      "site": "7"
+    }
+  ],
+  "rows": {
+    "at": "response.results",
+    "fields": {
+      "title": {
+        "path": "fileName"
+      },
+      "infoUrl": {
+        "path": "detailsUrl"
+      },
+      "downloadUrl": {
+        "path": "downloadUrl"
+      },
+      "guid": {
+        "path": "torrentId"
+      },
+      "category": {
+        "path": "categoryId"
+      },
+      "size": {
+        "path": "size"
+      },
+      "seeders": {
+        "path": "seeders"
+      },
+      "peers": {
+        "path": "leechers"
+      }
+    }
+  }
+}

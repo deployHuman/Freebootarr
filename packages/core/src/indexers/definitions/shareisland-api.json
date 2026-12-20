@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "id": "shareisland-api",
+  "name": "Shareisland (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://shareisland.org",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      213,
+      300,
+      312,
+      401,
+      403,
+      600,
+      614,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 100,
+      "site": "28"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 401,
+      "site": "15"
+    },
+    {
+      "canonical": 312,
+      "site": "26"
+    },
+    {
+      "canonical": 403,
+      "site": "17"
+    },
+    {
+      "canonical": 300,
+      "site": "3"
+    },
+    {
+      "canonical": 614,
+      "site": "7"
+    },
+    {
+      "canonical": 600,
+      "site": "23"
+    },
+    {
+      "canonical": 213,
+      "site": "24"
+    },
+    {
+      "canonical": 900,
+      "site": "25"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

@@ -1,0 +1,162 @@
+/* The expanded event row is a full-width explanation card under its summary
+   row, not a taller payload cell. */
+
+.rowTitle {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.rowSub {
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+.classCell {
+  min-width: 150px;
+}
+
+.typeLine {
+  margin-top: 3px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+:global(.table) tbody tr.detailRow {
+  background: transparent;
+}
+:global(.table) tbody tr.detailRow:hover {
+  background: transparent;
+}
+:global(.table) tbody tr.detailRow > td {
+  padding: 0 14px 14px;
+  border-bottom: 1px solid #17202c;
+  background: #0e151e;
+}
+:global(.table) tbody tr.detailRow:last-child > td {
+  border-bottom: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.explanation {
+  margin: 0;
+  max-width: 78ch;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+
+.fact dt {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fact dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--blue);
+}
+
+.affected {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.affected :global(.table-scroll) {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.sectionLabel {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.components {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.reasonBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.clickableRow {
+  cursor: pointer;
+}
+
+.manage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.raw summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.raw pre {
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .cardHead {
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "id": "zenith",
+  "name": "Zenith",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://znth.cx",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      300,
+      312,
+      400,
+      510,
+      600,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 300,
+      "site": "5"
+    },
+    {
+      "canonical": 400,
+      "site": "6"
+    },
+    {
+      "canonical": 312,
+      "site": "7"
+    },
+    {
+      "canonical": 510,
+      "site": "3"
+    },
+    {
+      "canonical": 600,
+      "site": "8"
+    },
+    {
+      "canonical": 900,
+      "site": "9"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "version": 2,
+  "id": "lat-team-api",
+  "name": "Lat-Team (API)",
+  "protocol": "torrent",
+  "privacy": "private",
+  "baseUrl": "https://lat-team.com",
+  "request": {
+    "path": "/api/torrents/filter?name={query}&perPage={limit}&sortField=created_at&sortDirection=desc",
+    "headers": {
+      "Authorization": "Bearer {apiKey}"
+    }
+  },
+  "capabilities": {
+    "modes": {
+      "search": true,
+      "tv": true,
+      "movie": true
+    },
+    "defaultLimit": 100,
+    "maxLimit": 100,
+    "categories": [
+      100,
+      200,
+      213,
+      214,
+      219,
+      300,
+      312,
+      313,
+      401,
+      402,
+      403,
+      500,
+      600,
+      900
+    ]
+  },
+  "categories": [
+    {
+      "canonical": 100,
+      "site": "1"
+    },
+    {
+      "canonical": 200,
+      "site": "2"
+    },
+    {
+      "canonical": 214,
+      "site": "5"
+    },
+    {
+      "canonical": 300,
+      "site": "3"
+    },
+    {
+      "canonical": 313,
+      "site": "9"
+    },
+    {
+      "canonical": 213,
+      "site": "16"
+    },
+    {
+      "canonical": 219,
+      "site": "22"
+    },
+    {
+      "canonical": 600,
+      "site": "17"
+    },
+    {
+      "canonical": 401,
+      "site": "18"
+    },
+    {
+      "canonical": 312,
+      "site": "11"
+    },
+    {
+      "canonical": 500,
+      "site": "4"
+    },
+    {
+      "canonical": 900,
+      "site": "24"
+    },
+    {
+      "canonical": 403,
+      "site": "29"
+    },
+    {
+      "canonical": 402,
+      "site": "30"
+    }
+  ],
+  "rows": {
+    "at": "data",
+    "fields": {
+      "title": {
+        "path": "attributes.name"
+      },
+      "infoUrl": {
+        "path": "attributes.details_link"
+      },
+      "downloadUrl": {
+        "path": "attributes.download_link"
+      },
+      "guid": {
+        "path": "attributes.id"
+      },
+      "size": {
+        "path": "attributes.size"
+      },
+      "publishedAt": {
+        "path": "attributes.created_at",
+        "transform": "date"
+      },
+      "category": {
+        "path": "attributes.category_id"
+      },
+      "seeders": {
+        "path": "attributes.seeders"
+      },
+      "peers": {
+        "path": "attributes.leechers"
+      }
+    }
+  }
+}
