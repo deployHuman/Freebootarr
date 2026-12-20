@@ -613,12 +613,7 @@ for (const file of cliCommandFiles) {
 // paths and `app.ts` mounts it with one line that names no path at all. So the
 // server's copy of the surface is `app.ts` **plus every module beside it**, and a
 // route only fails this check when no server file mentions its prefix.
-const appMountSource = [
-  read("packages/server/src/app.ts"),
-  ...readdirSync(join(ROOT, "packages/server/src"))
-    .filter((file) => file.endsWith(".ts"))
-    .map((file) => read(`packages/server/src/${file}`)),
-].join("\n");
+const appMountSource = readTsTree("packages/server/src");
 // Every **static segment**, not just the prefix. The old rule stopped at the
 // first `/`, so `/api/setup/libraries` was checked only as `/api/setup` and a
 // command aimed at a sub-route the server never declared passed while failing at
@@ -1148,8 +1143,12 @@ const subjectKinds = (/export const SUBJECT_KINDS = \[([\s\S]*?)\] as const;/.ex
   .split(",")
   .map((entry) => /"([^"]+)"/.exec(entry)?.[1])
   .filter((entry) => typeof entry === "string");
+const UI_WIRE_BARREL = "packages/ui/lib/types.ts";
+const uiWireTargets = [...read(UI_WIRE_BARREL).matchAll(/^export \* from "\.\/([\w/.-]+)";$/gm)]
+  .map((match) => `packages/ui/lib/${match[1]}.ts`);
+const uiWireSource = [read(UI_WIRE_BARREL), ...uiWireTargets.filter((file) => has(file)).map((file) => read(file))].join("\n");
 const uiSubjectUnion =
-  /export type MetadataSubjectKind =([\s\S]*?);/.exec(read("packages/ui/lib/types.ts"))?.[1] ?? "";
+  /export type MetadataSubjectKind =([\s\S]*?);/.exec(uiWireSource)?.[1] ?? "";
 const missingUiKinds = subjectKinds.filter((kind) => !uiSubjectUnion.includes(`"${kind}"`));
 if (subjectKinds.length === 0) {
   warn("schema", "SUBJECT_KINDS could not be read; the UI mirror of it is unchecked");
@@ -1183,7 +1182,7 @@ const KIND_MIRROR_FILES = {
   cli: [...read("packages/cli/src/api-types.ts").matchAll(/^export \* from "\.\/([\w/.-]+)\.js";$/gm)]
     .map((match) => `packages/cli/src/${match[1]}.ts`)
     .filter((file) => has(file)),
-  ui: ["packages/ui/lib/types.ts"],
+  ui: [UI_WIRE_BARREL, ...uiWireTargets.filter((file) => has(file))],
 };
 const kindMirrorProblems = [];
 for (const mirror of KIND_MIRRORS) {
@@ -1210,12 +1209,12 @@ if (kindMirrorProblems.length === 0) {
   fail("schema", `a client kind union disagrees with core: ${kindMirrorProblems.join("; ")}`);
 }
 
-// The CLI copy is a directory — `packages/cli/src/wire/*.ts` behind the
-// `api-types.ts` barrel — and the UI copy is still one file. Those are the two
-// intentional copies; a third is drift, whatever it is called.
+// The two copies are directories behind barrels: `packages/cli/src/wire/*.ts`
+// behind `api-types.ts`, and `packages/ui/lib/types/*.ts` behind
+// `packages/ui/lib/types.ts`. Those are the two intentional copies; a third is
+// drift, whatever it is called.
 const CLI_WIRE_BARREL = "packages/cli/src/api-types.ts";
-const UI_WIRE_TYPES = "packages/ui/lib/types.ts";
-const expectedWireTypes = [CLI_WIRE_BARREL, UI_WIRE_TYPES];
+const expectedWireTypes = [CLI_WIRE_BARREL, UI_WIRE_BARREL];
 const missingWireTypes = expectedWireTypes.filter((file) => !has(file));
 const wireTypeFiles = sourceFiles.filter((file) => /(^|\/)api-types\.ts$/.test(file));
 const wireModuleFiles = sourceFiles.filter((file) => /^packages\/[^/]+\/src\/(?:[^/]+\/)*wire\//.test(file));
@@ -1228,7 +1227,7 @@ const unexpectedWireTypes = [
 if (missingWireTypes.length > 0) {
   warn("dry", `the expected local wire types are missing: ${missingWireTypes.join(", ")}`);
 } else if (unexpectedWireTypes.length === 0) {
-  pass("dry", "the two intentional wire-type copies are cli/api-types.ts over wire/*.ts and ui/lib/types.ts; no third copy");
+  pass("dry", "the two intentional wire-type copies are cli/api-types.ts over wire/*.ts and ui/lib/types.ts over types/*.ts; no third copy");
 } else {
   warn("dry", `another wire-type copy: ${unexpectedWireTypes.join(", ")}; import the published type or move it to core`);
 }
@@ -1294,7 +1293,13 @@ if (missingWireTypes.length === 0) {
     .split("\n")
     .filter((line) => /^export (interface|type) /.test(line));
   const cliWire = wireInterfaces([CLI_WIRE_BARREL, ...cliWireTargets.filter((file) => has(file))]);
-  const uiWire = wireInterfaces([UI_WIRE_TYPES]);
+  const missingUiWireTargets = uiWireTargets.filter((file) => !has(file));
+  const uiWireModules = sourceFiles.filter((file) => /^packages\/ui\/lib\/types\/[^/]+\.ts$/.test(file));
+  const unexportedUiWireModules = uiWireModules.filter((file) => !uiWireTargets.includes(file));
+  const uiWireDeclarations = read(UI_WIRE_BARREL)
+    .split("\n")
+    .filter((line) => /^export (interface|type) /.test(line));
+  const uiWire = wireInterfaces([UI_WIRE_BARREL, ...uiWireTargets.filter((file) => has(file))]);
   const sharedWireTypes = cliWire.names.filter((name) => uiWire.names.includes(name));
   const wireDrift = [];
   for (const name of sharedWireTypes) {
@@ -1317,6 +1322,14 @@ if (missingWireTypes.length === 0) {
     fail("dry", `a wire module is not re-exported by cli/api-types.ts: ${unexportedCliWireModules.join(", ")} — D3b would never compare it`);
   } else if (cliWireDeclarations.length > 0) {
     fail("dry", `the CLI wire barrel declares a type itself: ${cliWireDeclarations.map((line) => line.replace(/^export (?:interface|type) (\w+).*$/, "$1")).join(", ")} — move it into wire/`);
+  } else if (missingUiWireTargets.length > 0) {
+    fail("dry", `the UI wire barrel re-exports files that do not exist: ${missingUiWireTargets.join(", ")}`);
+  } else if (unexportedUiWireModules.length > 0) {
+    fail("dry", `a UI wire module is not re-exported by ui/lib/types.ts: ${unexportedUiWireModules.join(", ")} — D3b would never compare it`);
+  } else if (uiWireDeclarations.length > 0) {
+    fail("dry", `the UI wire barrel declares a type itself: ${uiWireDeclarations.map((line) => line.replace(/^export (?:interface|type) (\w+).*$/, "$1")).join(", ")} — move it into ui/lib/types/`);
+  } else if (uiWire.duplicates.length > 0) {
+    fail("dry", `a UI wire type is declared twice: ${[...new Set(uiWire.duplicates)].join(", ")} — one home per type`);
   } else if (cliWire.duplicates.length > 0) {
     fail("dry", `a wire type is declared twice: ${[...new Set(cliWire.duplicates)].join(", ")} — one home per type`);
   } else if (sharedWireTypes.length === 0) {
@@ -1353,7 +1366,7 @@ const WIRE_PAIRS = [
     declarations: [
       ["packages/server/src/library.ts", "LibraryRow"],
       ["packages/cli/src/wire/library.ts", "LibraryEntryView"],
-      ["packages/ui/lib/types.ts", "LibraryRow"],
+      ["packages/ui/lib/types/library.ts", "LibraryRow"],
     ],
   },
   {
@@ -1361,7 +1374,7 @@ const WIRE_PAIRS = [
     declarations: [
       ["packages/core/src/settings.ts", "SettingDescription"],
       ["packages/cli/src/wire/settings.ts", "SettingDescription"],
-      ["packages/ui/lib/types.ts", "SettingsDescription"],
+      ["packages/ui/lib/types/settings.ts", "SettingsDescription"],
     ],
   },
 ];
@@ -1503,12 +1516,19 @@ const secondaryPages = pageRoutes.filter(
 // from another screen. `/setup` is the restartable startup wizard, housed in
 // Settings → Settings tools so a fresh install does not advertise "start over"
 // beside every primary destination. An undeclared secondary page stays a WARN.
+const settingsScreenSource = [
+  read("packages/ui/app/settings/page.tsx"),
+  ...sourceFiles
+    .filter((file) => file.startsWith("packages/ui/components/settings/page/"))
+    .sort()
+    .map((file) => read(file)),
+].join("\n");
 const SECONDARY_PAGES = new Map([
   ["/setup", { source: "packages/ui/app/settings/page.tsx", snippet: 'href="/setup">Setup wizard<', feature: "setup" }],
 ]);
 const unlinkedSecondary = secondaryPages.filter((route) => {
   const declaration = SECONDARY_PAGES.get(route);
-  return declaration === undefined || !read(declaration.source).includes(declaration.snippet);
+  return declaration === undefined || !settingsScreenSource.includes(declaration.snippet);
 });
 if (secondaryPages.length === 0) {
   pass("ia", "every dashboard page appears in the primary nav");
@@ -1588,7 +1608,7 @@ if (publishedKinds.length === 0) {
   fail("ui", `a published setting kind has no control: ${missingKinds.join(", ")} — see SettingControl.tsx`);
 }
 
-const settingsPage = read("packages/ui/app/settings/page.tsx");
+const settingsPage = settingsScreenSource;
 const settingRowSource = read("packages/ui/components/settings/SettingRow.tsx");
 const settingsProblems = [];
 const directSettingControl =
@@ -2050,6 +2070,117 @@ if (versionProblems.length === 0) {
   fail(
     "release",
     `release version drift: ${versionProblems.join("; ")} — bump the root/workspace manifests, internal pins, package-lock.json and CITATION.cff together`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// O. Module and class size ratchet.
+// ---------------------------------------------------------------------------
+//
+// A god object is a design smell, not a line count, but the line count is the
+// cheap tripwire that makes the smell visible before it becomes a rewrite. The
+// ceilings are deliberately mechanical: an 800-line module and a 600-line /
+// 25-method class are the review boundary; split by responsibility instead of
+// raising the number. Legacy ceilings may only fall, and an entry whose module
+// has dropped below the limit is stale and must be deleted.
+
+const MODULE_LINE_LIMIT = 800;
+const CLASS_LINE_LIMIT = 600;
+const CLASS_METHOD_LIMIT = 25;
+const LEGACY_MODULE_LIMITS = new Map([]);
+const LEGACY_CLASS_LIMITS = new Map([]);
+const shapeFiles = sourceFiles.filter(
+  (file) =>
+    (/^packages\/(?:core|server|cli)\/src\//.test(file) || /^packages\/ui\/(?:app|components|lib)\//.test(file)) &&
+    !file.includes("/tests/") &&
+    !file.endsWith(".d.ts"),
+);
+const lineCountOf = (text) => {
+  if (text.length === 0) return 0;
+  return text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+};
+const classHeaderShape = /^(?:export\s+)?(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/;
+const classMethodShape =
+  /^\s{2}(?:(?:public|private|protected|static|readonly|override|abstract|async|declare)\s+)*(?:get\s+|set\s+)?(#?[A-Za-z_$][\w$]*)\s*(?:<[^>]*>)?\s*\(/;
+const shapeProblems = [];
+let classCount = 0;
+for (const file of shapeFiles) {
+  const text = read(file);
+  const lineCount = lineCountOf(text);
+  if (lineCount > MODULE_LINE_LIMIT) {
+    const ceiling = LEGACY_MODULE_LIMITS.get(file);
+    if (ceiling === undefined) {
+      shapeProblems.push(`${file} is ${lineCount} lines (limit ${MODULE_LINE_LIMIT})`);
+    } else if (lineCount > ceiling) {
+      shapeProblems.push(`${file} grew to ${lineCount} lines (legacy ceiling ${ceiling})`);
+    }
+  }
+  const lines = text.split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  for (let index = 0; index < lines.length; index += 1) {
+    const header = classHeaderShape.exec(lines[index] ?? "");
+    if (header === null) continue;
+    classCount += 1;
+    let end = index;
+    while (end + 1 < lines.length && !lines[end + 1].startsWith("}")) end += 1;
+    let methods = 0;
+    for (let cursor = index + 1; cursor <= end; cursor += 1) {
+      const method = classMethodShape.exec(lines[cursor] ?? "");
+      if (method !== null && method[1] !== "constructor") methods += 1;
+    }
+    const classLines = end - index + 1;
+    if (classLines <= CLASS_LINE_LIMIT && methods <= CLASS_METHOD_LIMIT) continue;
+    const key = `${file}#${header[1]}`;
+    const ceiling = LEGACY_CLASS_LIMITS.get(key);
+    if (ceiling === undefined) {
+      shapeProblems.push(`${key} is ${classLines} lines / ${methods} methods (limit ${CLASS_LINE_LIMIT}/${CLASS_METHOD_LIMIT})`);
+    } else if (classLines > ceiling.lines || methods > ceiling.methods) {
+      shapeProblems.push(`${key} grew to ${classLines} lines / ${methods} methods (legacy ceiling ${ceiling.lines}/${ceiling.methods})`);
+    }
+  }
+}
+for (const [file] of LEGACY_MODULE_LIMITS) {
+  if (!has(file) || lineCountOf(read(file)) <= MODULE_LINE_LIMIT) {
+    shapeProblems.push(`${file} no longer needs a legacy module ceiling — delete the entry`);
+  }
+}
+for (const [key, ceiling] of LEGACY_CLASS_LIMITS) {
+  const [file] = key.split("#");
+  if (!has(file)) {
+    shapeProblems.push(`${key} no longer exists — delete the legacy class ceiling`);
+    continue;
+  }
+  const lines = read(file).split("\n");
+  if (lines.at(-1) === "") lines.pop();
+  let found = false;
+  for (let index = 0; index < lines.length; index += 1) {
+    const header = classHeaderShape.exec(lines[index] ?? "");
+    if (header === null || `${file}#${header[1]}` !== key) continue;
+    found = true;
+    let end = index;
+    while (end + 1 < lines.length && !lines[end + 1].startsWith("}")) end += 1;
+    let methods = 0;
+    for (let cursor = index + 1; cursor <= end; cursor += 1) {
+      const method = classMethodShape.exec(lines[cursor] ?? "");
+      if (method !== null && method[1] !== "constructor") methods += 1;
+    }
+    if (end - index + 1 <= CLASS_LINE_LIMIT && methods <= CLASS_METHOD_LIMIT) {
+      shapeProblems.push(`${key} no longer needs a legacy ceiling — delete the entry`);
+    } else if (end - index + 1 < ceiling.lines || methods < ceiling.methods) {
+      shapeProblems.push(`${key} is below its legacy ceiling ${ceiling.lines}/${ceiling.methods} — lower the ceiling`);
+    }
+  }
+  if (!found) shapeProblems.push(`${key} could not be found — delete the legacy class ceiling`);
+}
+if (shapeProblems.length === 0) {
+  pass(
+    "solid",
+    `${shapeFiles.length} source modules stay <= ${MODULE_LINE_LIMIT} lines; ${classCount} classes stay <= ${CLASS_LINE_LIMIT} lines / ${CLASS_METHOD_LIMIT} methods (${LEGACY_MODULE_LIMITS.size + LEGACY_CLASS_LIMITS.size} legacy ceilings)`,
+  );
+} else {
+  fail(
+    "solid",
+    `god-object ratchet: ${shapeProblems.join(" | ")} — split by responsibility; do not raise the ceiling`,
   );
 }
 

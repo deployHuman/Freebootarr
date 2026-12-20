@@ -7,25 +7,24 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  effectiveSettings,
+  evaluateMediaCandidate,
   getDecision,
   isAction,
   isEventClassId,
   isGate,
   isOutcome,
   listEvents,
-  mediaQualityGateReasons,
+  qualityOfRating,
   queryDecisions,
+  ratingDecisionScore,
   recordDecision,
-  scoreComponents,
   type DecisionInput,
-  type MediaPolicy,
-  type MediaType,
   type Policies,
 } from "@freebootarr/core";
 import {
   HttpError,
   integerParam,
-  isRecord,
   mediaTypeParam,
   objectBody,
   queryValue,
@@ -38,46 +37,6 @@ import {
 
 export interface RecordRouteDeps {
   readonly policies: Policies;
-}
-
-function evaluateOne<TCandidate>(policy: MediaPolicy<TCandidate>, candidate: unknown) {
-  if (!isRecord(candidate)) throw new HttpError(400, "candidate must be an object");
-  const typed = candidate as TCandidate;
-  return { rating: policy.rate(typed), validation: policy.validate(typed) };
-}
-
-function evaluate(policies: Policies, mediaType: MediaType, candidate: unknown) {
-  const result =
-    mediaType === "tv"
-      ? evaluateOne(policies.tv, candidate)
-      : mediaType === "movie"
-        ? evaluateOne(policies.movie, candidate)
-        : evaluateOne(policies.music, candidate);
-  const gateReasons = mediaQualityGateReasons(result.rating, mediaType);
-  if (gateReasons.length === 0) return result;
-  return {
-    ...result,
-    validation: {
-      outcome: "rejected" as const,
-      gate: result.validation.gate ?? gateReasons[0]?.code ?? null,
-      reasons: [...result.validation.reasons, ...gateReasons],
-    },
-  };
-}
-
-function weightsFor(components: Record<string, number>, value: unknown): Record<string, number> {
-  const supplied = isRecord(value) ? value : {};
-  const weights: Record<string, number> = {};
-
-  for (const component of Object.keys(components)) {
-    const weight = supplied[component];
-    if (weight !== undefined && (typeof weight !== "number" || !Number.isFinite(weight))) {
-      throw new HttpError(400, `weights.${component} must be a finite number`);
-    }
-    weights[component] = typeof weight === "number" ? weight : 1;
-  }
-
-  return weights;
 }
 
 export async function handleRecordRoutes(
@@ -183,7 +142,13 @@ export async function handleRecordRoutes(
   if (path === "/api/evaluate" && method === "POST") {
     const body = objectBody(await readJson(request));
     const mediaType = requireMediaType(body.mediaType);
-    const { rating, validation } = evaluate(deps.policies, mediaType, body.candidate);
+    const settings = effectiveSettings();
+    const { rating, validation } = evaluateMediaCandidate(
+      deps.policies,
+      mediaType,
+      body.candidate,
+      settings,
+    );
 
     if (body.record !== true) {
       send(response, 200, { rating, validation });
@@ -195,11 +160,7 @@ export async function handleRecordRoutes(
     const action = body.action === undefined ? "grab" : body.action;
     if (!isAction(action)) throw new HttpError(400, "action is not a known action");
 
-    const components = { ...rating.components };
-    const hasComponents = Object.keys(components).length > 0;
-    const score = hasComponents
-      ? scoreComponents(components, weightsFor(components, body.weights))
-      : null;
+    const { components, score } = ratingDecisionScore(rating, settings, body.weights);
 
     const decision = recordDecision({
       mediaType,
@@ -210,13 +171,8 @@ export async function handleRecordRoutes(
       outcome: validation.outcome,
       gate: validation.gate,
       reasons: validation.reasons,
-      quality: {
-        raterId: rating.raterId,
-        raterVersion: rating.raterVersion,
-        rank: rating.rank,
-        label: rating.label,
-      },
-      components: hasComponents ? components : null,
+      quality: qualityOfRating(rating),
+      components,
       score,
       runId: typeof body.runId === "string" ? body.runId : null,
       // A grab approval that names the release lets the ledger answer

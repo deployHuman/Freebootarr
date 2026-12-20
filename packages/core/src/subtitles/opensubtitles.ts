@@ -11,9 +11,10 @@
  */
 
 import { CONFIG } from "../config/index.js";
-import { createHttpClient, HttpError, type HttpClient } from "../http/index.js";
+import { createHttpClient, type HttpClient } from "../http/index.js";
 import { isRecord } from "../json.js";
 import { SerialThrottle } from "../http/throttle.js";
+import { translateProviderHttpError } from "../metadata/http-error.js";
 import {
   ProviderError,
   invalidResponse,
@@ -250,35 +251,28 @@ export class OpenSubtitlesProvider implements SubtitleProvider {
     try {
       return await operation();
     } catch (error) {
-      if (!HttpError.is(error)) throw error;
-      if (error.status === 401 || error.status === 403) {
-        this.token = null;
-        this.tokenExpiresAt = 0;
-        throw new ProviderError("auth", "OpenSubtitles rejected the configured credential", {
-          status: error.status,
-          retryAfterMs: error.retryAfterMs,
-        });
-      }
-      if (error.kind === "rate-limited" || error.status === 429) {
-        if (error.retryAfterMs !== null) this.throttle.defer(error.retryAfterMs);
-        throw new ProviderError("rate-limited", "OpenSubtitles rate limit reached", {
-          status: error.status,
-          retryAfterMs: error.retryAfterMs,
-        });
-      }
-      if (error.status === 404 || error.status === 410) {
-        throw new ProviderError("missing", "OpenSubtitles has no such subtitle", {
-          status: error.status,
-        });
-      }
-      if (error.kind === "invalid-response") {
-        throw new ProviderError("invalid-response", "OpenSubtitles returned an invalid response", {
-          status: error.status,
-        });
-      }
-      throw new ProviderError("unavailable", "OpenSubtitles is unavailable", {
-        status: error.status,
-        retryAfterMs: error.retryAfterMs,
+      throw translateProviderHttpError(error, {
+        messages: {
+          auth: "OpenSubtitles rejected the configured credential",
+          "rate-limited": "OpenSubtitles rate limit reached",
+          missing: "OpenSubtitles has no such subtitle",
+          "invalid-response": "OpenSubtitles returned an invalid response",
+          unavailable: "OpenSubtitles is unavailable",
+        },
+        fallback: "unavailable",
+        defer: (retryAfterMs) => this.throttle.defer(retryAfterMs),
+        authStatuses: [401, 403],
+        rateLimitedStatuses: [429],
+        options: (kind, cause) =>
+          kind === "missing" || kind === "invalid-response"
+            ? {}
+            : { retryAfterMs: cause.retryAfterMs },
+        onClassified: (kind) => {
+          if (kind === "auth") {
+            this.token = null;
+            this.tokenExpiresAt = 0;
+          }
+        },
       });
     }
   }
