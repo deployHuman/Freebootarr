@@ -310,7 +310,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Media types",
     status: "ready",
     summary:
-      "GET /api/media reports one row per media type with its switch, registered domains, library and wanted counts and settings leaves; media.<type>.enabled and media.<type>.acquire are written through PATCH /api/settings and enforced by discovery, wanted adds, grabs, scans and decision-backed imports. Per-media indexer categories are chosen from the canonical category catalogue published by GET /api/sites (media.<type>.indexers.categories still stores the ids), and the settings page hides a disabled tab without touching a row.",
+      "GET /api/media reports one row per media type with its switch, registered domains, library and wanted counts and settings leaves. media.<type>.enabled switches a type off entirely (hiding its settings scope, refusing new runs, wanted adds, grabs and decision-backed imports while keeping every row), media.<type>.acquire switches automatic downloading off (leaving wanted items saved for later, refusing grabs and pausing series tracking and backfill), and media.music.discover switches the scheduled music discovery job's automatic additions off while manual discovery stays available; all three are written through PATCH /api/settings. Per-media indexer categories are chosen from the canonical category catalogue published by GET /api/sites (media.<type>.indexers.categories still stores the ids), and the settings page hides a disabled tab without touching a row.",
     route: "/setup",
   },
   {

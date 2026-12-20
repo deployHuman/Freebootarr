@@ -57,10 +57,11 @@ export interface MusicArtworkSettings extends MediaArtworkSettings {
 export interface MediaSettings {
   enabled: boolean;
   /**
-   * May this type be pursued — discovered, wanted and grabbed — or only
-   * imported from files already on disk? A person who curates their films
-   * elsewhere wants the library view without a second acquisition engine
-   * racing it; off leaves every scan, adopt and catalog path alone.
+   * May this type be downloaded automatically — searched, grabbed and
+   * backfilled — or only imported from files already on disk? A person who
+   * curates their films elsewhere wants the library view without a second
+   * acquisition engine racing it; off leaves every manual add, scan, adopt,
+   * import and catalog path alone.
    */
   acquire: boolean;
   /**

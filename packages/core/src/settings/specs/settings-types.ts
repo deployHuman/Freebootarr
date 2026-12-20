@@ -27,6 +27,8 @@ export interface Settings {
    */
   media: {
     music: Omit<MediaSettings, "metadata" | "artwork"> & {
+      /** Whether the scheduled music discovery job may add new releases to Wanted. */
+      discover: boolean;
       metadata: MusicMetadataSettings;
       artwork: MusicArtworkSettings;
     };

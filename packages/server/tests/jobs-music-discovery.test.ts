@@ -120,12 +120,37 @@ test("music discovery runs the Taste gates, promotes the best survivor and recor
   );
 });
 
-test("the music discovery job is an honest no-op when music acquisition is off", async () => {
-  const fetches = { count: 0 };
+test("the music discovery job still adds wanted items when auto-download is off", async () => {
   const settings = core.effectiveSettings();
   const off = {
     ...settings,
     media: { ...settings.media, music: { ...settings.media.music, acquire: false } },
+  };
+  const store = new core.WantedStore({
+    file: path.join(stateDir, "wanted", "music-discovery-acquire-off.json"),
+    clock: () => NOW,
+    limitsFor: () => ({ maxPerDay: 10, maxTotal: 10 }),
+  });
+  const summary = (await jobs.createMusicDiscoveryHandler({
+    registry: registryOf([
+      release({ releaseId: "rel-saved", title: "Saved For Later", genres: ["melodic"], relevance: 0.9 }),
+    ]),
+    store,
+    settings: off,
+    now: () => NOW,
+  })(context())) as MusicDiscoverySummary;
+
+  assert.equal(summary.wired, true);
+  assert.equal(summary.promoted, 1);
+  assert.equal(store.list()[0]?.subjectId, "rel-saved");
+});
+
+test("the music discovery job is an honest no-op when music auto-discovery is off", async () => {
+  const fetches = { count: 0 };
+  const settings = core.effectiveSettings();
+  const off = {
+    ...settings,
+    media: { ...settings.media, music: { ...settings.media.music, discover: false } },
   };
   const summary = (await jobs.createMusicDiscoveryHandler({
     registry: registryOf([release()], fetches),
@@ -133,7 +158,24 @@ test("the music discovery job is an honest no-op when music acquisition is off",
     now: () => NOW,
   })(context())) as MusicDiscoverySummary;
 
-  assert.deepEqual(summary, { wired: false, reason: "music acquisition is off" });
+  assert.deepEqual(summary, { wired: false, reason: "music auto-discovery is off" });
+  assert.equal(fetches.count, 0);
+});
+
+test("the music discovery job is an honest no-op when music is disabled", async () => {
+  const fetches = { count: 0 };
+  const settings = core.effectiveSettings();
+  const off = {
+    ...settings,
+    media: { ...settings.media, music: { ...settings.media.music, enabled: false } },
+  };
+  const summary = (await jobs.createMusicDiscoveryHandler({
+    registry: registryOf([release()], fetches),
+    settings: off,
+    now: () => NOW,
+  })(context())) as MusicDiscoverySummary;
+
+  assert.deepEqual(summary, { wired: false, reason: "music is disabled" });
   assert.equal(fetches.count, 0);
 });
 

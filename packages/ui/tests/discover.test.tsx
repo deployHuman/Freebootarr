@@ -640,7 +640,7 @@ test("the quality bar shows acquisition status and a saved card opens its exact 
     "/settings?scope=movie&category=media#setting-media.movie.quality.profile",
   );
   assert.equal(
-    screen.getByRole("link", { name: "Turn on acquisition" }).getAttribute("href"),
+    screen.getByRole("link", { name: "Turn on auto-download" }).getAttribute("href"),
     "/settings?scope=movie&category=media#setting-media.movie.acquire",
   );
   assert.ok(screen.getByRole("button", { name: "Wanted · 2" }));

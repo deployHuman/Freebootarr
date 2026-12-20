@@ -5,9 +5,10 @@
 import {
   MUSIC_RELEASE_DOMAIN_ID,
   WantedRegistry,
-  acquisitionEnabled,
   createMusicDiscoveryDomain,
   effectiveSettings,
+  mediaEnabled,
+  musicDiscoveryEnabled,
   runDiscovery,
   type JobContext,
   type JobHandler,
@@ -73,8 +74,11 @@ export function createMusicDiscoveryHandler(
 ): JobHandler {
   return async (context: JobContext): Promise<MusicDiscoverySummary> => {
     const settings = options.settings ?? effectiveSettings();
-    if (!acquisitionEnabled("music", settings)) {
-      return { wired: false, reason: "music acquisition is off" };
+    if (!mediaEnabled("music", settings)) {
+      return { wired: false, reason: "music is disabled" };
+    }
+    if (!musicDiscoveryEnabled(settings)) {
+      return { wired: false, reason: "music auto-discovery is off" };
     }
     if (context.signal.aborted) throw new Error("music discovery aborted before start");
     const registry = options.registry ?? musicDiscoveryRegistry();

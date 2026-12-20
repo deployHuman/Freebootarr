@@ -8,48 +8,67 @@ export const MEDIA_CONTROL_SPECS: Readonly<Record<string, SettingSpecEntry>> = {
     group: "media",
     scope: "music",
     help:
-      "Run music discovery, search and import. Turning it off hides the music settings " +
-      "scope and stops new work for the type; it never deletes rows.",
+      "Turn the music media type on or off. Off hides the music settings scope and " +
+      "filters it out of Library, Discover and Taste; new discovery runs, wanted items, " +
+      "grabs and decision-backed imports are refused. Existing rows are never deleted.",
   },
   "media.movie.enabled": {
     kind: "boolean",
     group: "media",
     scope: "movie",
     help:
-      "Run movie discovery, search and import. Turning it off hides the movie settings " +
-      "scope and stops new work for the type; it never deletes rows.",
+      "Turn the movie media type on or off. Off hides the movie settings scope and " +
+      "filters it out of Library and Discover; new discovery runs, wanted items, grabs " +
+      "and decision-backed imports are refused. Existing rows are never deleted.",
   },
   "media.tv.enabled": {
     kind: "boolean",
     group: "media",
     scope: "tv",
     help:
-      "Run TV discovery, search and import. Turning it off hides the TV settings " +
-      "scope and stops new work for the type; it never deletes rows.",
+      "Turn the TV media type on or off. Off hides the TV settings scope and " +
+      "filters it out of Library and Discover; new discovery runs, wanted items, grabs " +
+      "and decision-backed imports are refused. Existing rows are never deleted.",
+  },
+  "media.music.discover": {
+    kind: "boolean",
+    group: "media",
+    scope: "music",
+    help:
+      "Add newly released music to Wanted automatically on the music discovery schedule. " +
+      "Off stops the scheduled job adding releases; manual discovery runs, wanted adds, " +
+      "scanning, importing and Auto-download stay as they are.",
   },
   "media.music.acquire": {
     kind: "boolean",
     group: "media",
     scope: "music",
     help:
-      "Pursue this type: discovery, wanted items and grabs. Off keeps scanning, " +
-      "importing and the catalog working, and stops new pursuit.",
+      "Download music automatically: search indexers for wanted music and send approved " +
+      "releases to a download client. Off leaves wanted items saved for later and refuses " +
+      "grabs; manual discovery, manual wanted adds, scanning, importing and the catalog " +
+      "still work.",
   },
   "media.movie.acquire": {
     kind: "boolean",
     group: "media",
     scope: "movie",
     help:
-      "Pursue this type: discovery, wanted items and grabs. Off keeps scanning, " +
-      "importing and the catalog working, and stops new pursuit.",
+      "Download movie releases automatically: search indexers for wanted films, send " +
+      "approved releases to a download client and backfill policies into Wanted. Off " +
+      "leaves wanted items saved for later, refuses grabs and pauses backfill; manual " +
+      "wanted adds, scanning, importing and the catalog still work.",
   },
   "media.tv.acquire": {
     kind: "boolean",
     group: "media",
     scope: "tv",
     help:
-      "Pursue this type: discovery, wanted items and grabs. Off keeps scanning, " +
-      "importing and the catalog working, and stops new pursuit.",
+      "Download TV releases automatically: search indexers for wanted shows and send " +
+      "approved releases to a download client, including series tracking that adds missing " +
+      "seasons and episodes. Off leaves wanted items saved for later, refuses grabs and " +
+      "pauses series tracking; manual wanted adds, scanning, importing and the catalog " +
+      "still work.",
   },
   "media.music.library_root": {
     kind: "path",

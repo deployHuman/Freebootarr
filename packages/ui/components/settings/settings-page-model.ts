@@ -234,6 +234,8 @@ export function settingLabel(setting: SettingsDescription): string {
     if (parts[3] === "max_per_day") return "Wanted items per day";
     if (parts[3] === "max_total") return "Wanted items in total";
   }
+  if (parts[0] === "media" && parts[2] === "acquire") return "Auto-download";
+  if (parts[0] === "media" && parts[2] === "discover") return "Auto-discovery";
   if (parts[0] === "media" && parts[2] === "indexers") {
     if (parts[3] === "tiers") return "Search order";
     if (parts[3] === "categories") return "Categories searched";

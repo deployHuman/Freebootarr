@@ -187,6 +187,21 @@ test("disabling a media type also disables acquisition and leaves acquire alone"
   assert.equal(media.acquisitionEnabled("tv", libraryOnly), true);
 });
 
+test("music auto-discovery is a separate switch from auto-download", () => {
+  const base = settings.defaults();
+  assert.equal(media.musicDiscoveryEnabled(base), true);
+
+  const noDiscovery = structuredClone(base);
+  noDiscovery.media.music.discover = false;
+  assert.equal(media.musicDiscoveryEnabled(noDiscovery), false);
+  assert.equal(media.acquisitionEnabled("music", noDiscovery), true, "auto-download stays on");
+
+  const noAcquire = structuredClone(base);
+  noAcquire.media.music.acquire = false;
+  assert.equal(media.musicDiscoveryEnabled(noAcquire), true, "auto-discovery stays on");
+  assert.equal(media.acquisitionEnabled("music", noAcquire), false);
+});
+
 test("quality profile, cutoff, upgrade switch and categories read their own type", () => {
   const base = settings.defaults();
   assert.equal(media.mediaQualityProfileFloor("music", base), null);
