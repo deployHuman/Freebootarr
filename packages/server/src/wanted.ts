@@ -66,6 +66,7 @@ import {
   pageInfo,
   queryValue,
   readJson,
+  requireApplyConfirmation,
   requireMediaType,
   requireMethod,
   requireText,
@@ -535,13 +536,10 @@ export async function handleWanted(
     }
     const body = parsed ?? {};
     const dryRun = dryRunOf(body);
-    if (!dryRun && body.confirm !== true) {
-      throw new HttpError(
-        400,
-        "grab applies a send; send confirm: true with dryRun: false",
-        { code: "confirm-required" },
-      );
-    }
+    requireApplyConfirmation(body, dryRun, {
+      message: "grab applies a send; send confirm: true with dryRun: false",
+      code: "confirm-required",
+    });
     if (!isRecord(body.candidate)) {
       throw new HttpError(400, "candidate must be an object", { field: "candidate" });
     }
@@ -595,13 +593,10 @@ export async function handleWanted(
     }
     const body = parsed ?? {};
     const dryRun = dryRunOf(body);
-    if (!dryRun && body.confirm !== true) {
-      throw new HttpError(
-        400,
-        "acquire applies a grab; send confirm: true with dryRun: false",
-        { code: "confirm-required" },
-      );
-    }
+    requireApplyConfirmation(body, dryRun, {
+      message: "acquire applies a grab; send confirm: true with dryRun: false",
+      code: "confirm-required",
+    });
     const settings = effectiveSettings();
     const acquisition = deps.acquisition ?? defaultAcquisitionDeps();
     const transports = wantedAcquireTransports(acquisition, { settings });

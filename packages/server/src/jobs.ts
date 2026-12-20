@@ -41,6 +41,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  CONFIG,
   JOB_RUN_STATUSES,
   JobRunStore,
   JobScheduler,
@@ -277,8 +278,9 @@ export async function handleJobs(
     const jobId = queryValue(url, "jobId");
     const status = queryValue(url, "status");
     const limit = integerParam(url, "limit");
-    if (limit !== undefined && (limit < 1 || limit > 1000)) {
-      throw new HttpError(400, "limit must be between 1 and 1000");
+    const maxLimit = CONFIG.list.maxLimit.default;
+    if (limit !== undefined && (limit < 1 || limit > maxLimit)) {
+      throw new HttpError(400, `limit must be between 1 and ${maxLimit}`);
     }
     if (status !== undefined && !isJobRunStatus(status)) {
       throw new HttpError(400, `status must be one of ${JOB_RUN_STATUSES.join(", ")}`);

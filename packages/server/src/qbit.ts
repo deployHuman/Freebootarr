@@ -5,6 +5,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  CONFIG,
   QbittorrentIntegration,
   isClientState,
   type ClientState,
@@ -28,9 +29,6 @@ import {
   QBIT_PROVIDER_PREFIX,
 } from "./integrations.js";
 
-/** Bounded so one box with thousands of torrents cannot flood the page. */
-const DEFAULT_QUEUE_LIMIT = 50;
-const MAX_QUEUE_LIMIT = 500;
 const LEGACY_PREFIX = "legacy:";
 
 function normaliseSearch(value: string): string {
@@ -169,9 +167,11 @@ export async function handleQbit(
   const id = qbitId(route[1]);
   try {
     if (action === "queue") {
-      const limit = integerParam(url, "limit") ?? DEFAULT_QUEUE_LIMIT;
-      if (limit < 1 || limit > MAX_QUEUE_LIMIT) {
-        throw new HttpError(400, `limit must be between 1 and ${MAX_QUEUE_LIMIT}`);
+      // Bounded so one box with thousands of torrents cannot flood the page.
+      const limit = integerParam(url, "limit") ?? CONFIG.integrations.queueLimit.default;
+      const maxLimit = CONFIG.integrations.queueLimitMax.default;
+      if (limit < 1 || limit > maxLimit) {
+        throw new HttpError(400, `limit must be between 1 and ${maxLimit}`);
       }
       const rawQuery = url.searchParams.get("q")?.trim() ?? "";
       const rawState = url.searchParams.get("state")?.trim() ?? "";

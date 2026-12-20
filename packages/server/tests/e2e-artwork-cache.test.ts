@@ -169,6 +169,15 @@ test("a prune previews and never removes artwork the catalog references", async 
   assert.equal(fs.readdirSync(path.join(artworkDir, "meta")).length >= 2, true);
 });
 
+test("a non-boolean dryRun is refused instead of applying", async () => {
+  const fetch = await postJson(app, "/api/artwork/cache/fetch", { dryRun: "false" });
+  assert.equal(fetch.status, 400, JSON.stringify(fetch.body));
+  assert.match(fetch.body.error.message, /dryRun must be a boolean/);
+  const prune = await postJson(app, "/api/artwork/cache/prune", { dryRun: 0 });
+  assert.equal(prune.status, 400, JSON.stringify(prune.body));
+  assert.match(prune.body.error.message, /dryRun must be a boolean/);
+});
+
 test("the artwork switch off keeps the provider redirect", async () => {
   writeRow("103", "/film-103.jpg");
   const off = await patchJson(app, "/api/settings", {

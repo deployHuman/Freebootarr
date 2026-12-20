@@ -29,7 +29,6 @@ import type { DiscoveryRunReport, RunDiscoveryOptions } from "./types.js";
 import { requireText } from "../validators.js";
 import { applyDedupe, applySourceCap, collectCandidates } from "./engine/collection.js";
 import {
-  DEFAULT_SOURCE_LIMIT,
   finiteFloor,
   mergedWeights,
   positiveInteger,
@@ -52,7 +51,7 @@ export async function runDiscovery(
   const limitPerSource = positiveInteger(
     options.limitPerSource,
     "limitPerSource",
-    Math.max(1, settings.max_subjects ?? DEFAULT_SOURCE_LIMIT),
+    Math.max(1, settings.max_subjects),
   );
   const floor = finiteFloor(options.floor, settings.min_score);
   const weights = mergedWeights(settings.weights, options.weights);

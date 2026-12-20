@@ -13,8 +13,8 @@ import {
   type ClientItem,
   type PathMappingRefusal,
   type ProviderService,
-  type ProviderTestCode,
 } from "@freebootarr/core";
+import { providerTestHttpError } from "./failure-http.js";
 import { HttpError, requireText } from "./http.js";
 import type { SetupRoots } from "./setup-report.js";
 
@@ -53,43 +53,6 @@ export interface SetupClientPathsAnswer {
 }
 
 /**
- * The status each classification means on the provider routes.
- *
- * `connection.ts` owns the one ClientError → code translation (`clientCode`);
- * it is private and that file belongs to another group, so this route asks the
- * registry's public `test()` to classify instead of copying the switch. What is
- * left here is only the code → status half, and the codes that also appear in
- * `providers.ts`'s `providerFailure` keep the same status it gives them:
- * 401 refused credential, 422 unreadable secret, 409 a row this build cannot
- * build, 429 a throttle (with its retry evidence in the details), 503 an
- * unreachable host, 502 an answer this route cannot use.
- */
-function statusForProviderCode(code: ProviderTestCode): number {
-  switch (code) {
-    case "not-found":
-      return 404;
-    case "auth":
-      return 401;
-    case "secret-unreadable":
-      return 422;
-    case "unavailable-implementation":
-      return 409;
-    case "rate-limited":
-      return 429;
-    case "unreachable":
-      return 503;
-    case "invalid-response":
-      return 502;
-    case "invalid-config":
-    case "unsupported":
-    case "rejected":
-      return 400;
-    case "internal":
-      return 500;
-  }
-}
-
-/**
  * A provider failure, translated to an HTTP answer without ever echoing a
  * secret.
  *
@@ -110,10 +73,7 @@ async function clientFailure(
   );
   const probed = await service.test(providerId);
   if (!probed.ok) {
-    return new HttpError(statusForProviderCode(probed.code), probed.message, {
-      code: probed.code,
-      ...(probed.retryAfterMs === null ? {} : { retryAfterMs: probed.retryAfterMs }),
-    });
+    return providerTestHttpError(probed.code, probed.message, probed.retryAfterMs);
   }
   // The test answered but the listing did not: an upstream answer this route
   // cannot use, not a dead client.

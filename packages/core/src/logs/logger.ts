@@ -38,6 +38,7 @@ import {
 import { CONFIG } from "../config/index.js";
 import { isMediaType } from "../domain.js";
 import { isRecord } from "../json.js";
+import { isNonEmptyString } from "../text/values.js";
 
 // The level, the flush cadence and the queue depth are `CONFIG.logs.*` and
 // `CONFIG.queue.*`; nothing here may re-type one of them.
@@ -136,8 +137,9 @@ function timestamp(now: () => number): string {
   }
 }
 
+// Log metadata keeps its exact spelling: whitespace-only text is still present.
 function optionalText(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
+  return isNonEmptyString(value) ? value : null;
 }
 
 function mediaTypeOf(value: unknown): LogRecord["mediaType"] {

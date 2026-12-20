@@ -18,28 +18,11 @@ import path from "node:path";
 import {
   MEDIA_EXTENSIONS,
   SIDECARS,
-  catalogKeyOf,
   defaultAdoptionRater,
-  selectSubjectMetadataByKey,
-  displaySafe,
-  movieNameFacts,
-  movieTemplateValues,
-  musicFolderFacts,
-  musicTemplateValues,
-  rateMovie,
-  rateMusic,
-  rateTv,
-  readEmbeddedTags,
-  renderTemplate,
-  templateFor,
-  tvNameFacts,
-  tvSeriesTitleFromSubjectName,
-  tvTemplateValues,
-  type AdoptionRating,
+  importNamingPlan,
   type Decision,
   type ImportCandidate,
   type Settings,
-  type ScanTemplateValues,
 } from "@freebootarr/core";
 
 export interface ImportNamingOptions {
@@ -57,53 +40,11 @@ export interface ImportNamingResult {
 
 const MEDIA = new Set<string>(MEDIA_EXTENSIONS);
 
-/**
- * A wanted item's subject name carries its year and coordinates for display
- * (`The Man with the Bag (2026)`); the naming templates take those from their
- * own tokens, so the title token must be the bare title or `{title} ({year})`
- * renders the year twice.
- */
-function movieFactsFor(subjectTitle: string, parsed: ReturnType<typeof movieNameFacts>): ReturnType<typeof movieNameFacts> {
-  if (subjectTitle.length === 0) return parsed;
-  const match = /^(.*\S)\s+\((\d{4})\)$/.exec(subjectTitle);
-  if (match === null) return { ...parsed, title: subjectTitle };
-  return {
-    ...parsed,
-    title: match[1] ?? subjectTitle,
-    year: parsed.year ?? Number(match[2]),
-  };
-}
-
 function extensionOf(file: string): string {
   return path.extname(file).toLowerCase();
 }
 
 export const IMPORT_NAMING_FALLBACK_EVENT = "import.naming_fallback";
-
-function qualityRating(derived: AdoptionRating, decision: Decision): AdoptionRating {
-  if (derived.quality !== null) return derived;
-  return { quality: decision.quality, components: decision.components };
-}
-
-function renderNamed(
-  settings: Settings,
-  decision: Decision,
-  values: ScanTemplateValues,
-  fallback: string,
-  warnings: string[],
-): string {
-  const template = templateFor(settings, decision.mediaType, values);
-  const rendered = renderTemplate(template, values);
-  if (rendered.ok) return rendered.relativePath;
-  // A missing value is a routine fallback (a release without a year, music
-  // without tags). A template the renderer rejects is a configuration problem
-  // the operator should hear about.
-  if (rendered.error.code !== "missing-value") {
-    const message = `naming fell back to "${fallback}": ${rendered.error.message}`;
-    if (!warnings.includes(message)) warnings.push(message);
-  }
-  return fallback;
-}
 
 /**
  * Resolve every candidate's target before planning. Music reads tags from the
@@ -117,75 +58,21 @@ export async function resolveImportTargets(
   const warnings: string[] = [];
   const targets = new Map<string, string>();
   const byName = new Map(files.map((file) => [file.relativeName, file] as const));
-  const rater = defaultAdoptionRater();
-  const subjectTitle = displaySafe(decision.subjectName);
-  // A TV release name rarely states its year in a token the parser consumes,
-  // while Discover already cached it; the folder template's `[ ({year})]` gets
-  // the cached year, and an absent cache leaves the folder year-less.
-  const subjectYear =
-    decision.mediaType === "tv"
-      ? (selectSubjectMetadataByKey(
-          catalogKeyOf(decision.mediaType, decision.subjectKind, decision.subjectId),
-        )?.year ?? null)
-      : null;
+  const naming = importNamingPlan({
+    decision,
+    settings,
+    root,
+    rater: defaultAdoptionRater(),
+  });
 
   const mediaFiles = files.filter((file) => MEDIA.has(extensionOf(file.relativeName)));
 
   for (const file of mediaFiles) {
-    const displayName = file.reportedRelativeName ?? file.relativeName;
-    const fallback = displayName;
-    let named: string;
-
-    if (decision.mediaType === "movie") {
-      const facts = movieFactsFor(subjectTitle, movieNameFacts(displayName));
-      if (facts.title.length === 0) {
-        targets.set(file.relativeName, fallback);
-        continue;
-      }
-      const rating = qualityRating(
-        rateMovie(facts, Math.max(file.sizeBytes, 0), rater),
-        decision,
-      );
-      const values = movieTemplateValues(facts, rating, displayName);
-      named = renderNamed(settings, decision, values, fallback, warnings);
-    } else if (decision.mediaType === "tv") {
-      // `tvIdentify` names a wanted item `Show S01` / `Show S01E02`; the folder
-      // template wants the series title alone.
-      const seriesTitle = tvSeriesTitleFromSubjectName(subjectTitle);
-      const parsed = tvNameFacts(
-        displayName,
-        seriesTitle.length > 0
-          ? seriesTitle
-          : displaySafe(path.basename(path.dirname(displayName))),
-      );
-      const facts = {
-        ...parsed,
-        seriesTitle: seriesTitle.length > 0 ? seriesTitle : parsed.seriesTitle,
-      };
-      if (facts.seriesTitle.length === 0 || (facts.season === null && facts.absolute === null)) {
-        targets.set(file.relativeName, fallback);
-        continue;
-      }
-      const rating = qualityRating(
-        rateTv(facts, Math.max(file.sizeBytes, 0), rater),
-        decision,
-      );
-      const values = tvTemplateValues(facts, rating, displayName, subjectYear);
-      named = renderNamed(settings, decision, values, fallback, warnings);
-    } else {
-      const size = Math.max(file.sizeBytes, 0);
-      const embedded = await readEmbeddedTags(file.sourcePath, size).catch(() => null);
-      const tags = embedded?.fields ?? {};
-      const folder = musicFolderFacts(file.sourcePath, root, tags);
-      const rating = qualityRating(
-        rateMusic(embedded?.audio ?? null, folder.title, size, rater),
-        decision,
-      );
-      const values = musicTemplateValues(tags, folder, rating, displayName);
-      named = renderNamed(settings, decision, values, fallback, warnings);
+    const named = await naming.targetFor(file);
+    if (named.warning !== null && !warnings.includes(named.warning)) {
+      warnings.push(named.warning);
     }
-
-    targets.set(file.relativeName, named);
+    targets.set(file.relativeName, named.target);
   }
 
   const mediaTargetsByDirectory = new Map<string, Set<string>>();

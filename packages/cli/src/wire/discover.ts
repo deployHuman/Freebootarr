@@ -157,6 +157,8 @@ export interface DiscoverAvailabilityCandidateView {
   outcome: "approved" | "rejected" | "deferred";
   gate: string | null;
   reason: string | null;
+  reasonCode: string | null;
+  reasonSource: string | null;
   grabbed: { grabId: string; state: string; clientId: string | null; clientItemId?: string | null } | null;
   inClient: boolean;
 }
@@ -233,6 +235,7 @@ export interface DiscoverWantedItemView {
   subjectName: string;
   state: string;
   reason: string | null;
+  reasonCode?: string | null;
   createdAt: string;
   updatedAt: string;
   runId: string | null;

@@ -19,7 +19,7 @@ import { isRecord } from "../json.js";
 import { airedTvSeasons } from "../library/tv-tracking.js";
 import { MOVIE_FEATURE_DOMAIN_ID } from "../wanted/domains/movie.js";
 import { TV_EPISODE_DOMAIN_ID, tvIdentify } from "../wanted/domains/tv.js";
-import type { WantedItemInput, WantedQuality } from "../wanted/types.js";
+import { WANTED_REASON, type WantedItemInput, type WantedQuality } from "../wanted/types.js";
 import { discoverAliasKey, type DiscoverCard, type TvWantMode, type TvWantPlan } from "./types.js";
 import { discoverGenresFromRaw, discoverSubjectKind } from "./map.js";
 
@@ -149,6 +149,7 @@ export function planMovieWant(
     subjectName,
     state: "wanted",
     reason: "wanted from Discover",
+    reasonCode: WANTED_REASON.discover,
     runId: null,
     ...(quality === undefined ? {} : { quality }),
     ...(card.date === "" ? {} : { releaseDate: card.date }),
@@ -203,6 +204,7 @@ export function planTvWant(
       subjectName: identity.subjectName,
       state: "wanted",
       reason: "wanted from Discover",
+      reasonCode: WANTED_REASON.discover,
       runId: null,
       ...(quality === undefined ? {} : { quality }),
       at: now,

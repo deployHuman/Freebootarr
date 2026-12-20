@@ -73,6 +73,8 @@ export interface WantedCandidateGrabPreview {
   readonly overrideRequired: boolean;
   readonly gate: string | null;
   readonly reason: string | null;
+  readonly reasonCode: string | null;
+  readonly reasonSource: string | null;
   readonly grabbed: WantedAcquireCandidateGrab | null;
   readonly inClient: boolean;
 }
@@ -221,9 +223,8 @@ export async function grabWantedCandidate(
   const approvedByRules = evaluated.validation.outcome === "approved";
   const overrideRequired = !approvedByRules;
   const gate = evaluated.validation.gate;
-  const reason =
-    evaluated.validation.reasons[0]?.message ??
-    (gate === null ? null : `rejected by ${gate}`);
+  const firstReason = evaluated.validation.reasons[0] ?? null;
+  const reason = firstReason?.message ?? (gate === null ? null : `rejected by ${gate}`);
   const [annotated] = await annotateWantedCandidates(deps, [candidatePreview(evaluated)]);
   const preview: WantedCandidateGrabPreview = {
     title: resolved.release.title,
@@ -232,6 +233,8 @@ export async function grabWantedCandidate(
     overrideRequired,
     gate,
     reason,
+    reasonCode: firstReason?.code ?? null,
+    reasonSource: firstReason?.source ?? null,
     grabbed: annotated?.grabbed ?? null,
     inClient: annotated?.inClient ?? false,
   };

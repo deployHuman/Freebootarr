@@ -46,6 +46,7 @@ import {
   normaliseTorrentHash,
 } from "../torrent/hash.js";
 import { resolveDownloadDestination } from "../downloads/folders.js";
+import { decodeEntities } from "../text/index.js";
 import {
   ClientError,
   clientItem,
@@ -184,29 +185,6 @@ class XmlCursor {
   }
 }
 
-function decodeEntities(value: string): string {
-  if (!value.includes("&")) return value;
-  return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, entity: string) => {
-    const named: Record<string, string> = {
-      amp: "&",
-      lt: "<",
-      gt: ">",
-      quot: '"',
-      apos: "'",
-    };
-    const lower = entity.toLowerCase();
-    if (lower.startsWith("#x")) {
-      const code = Number.parseInt(lower.slice(2), 16);
-      return Number.isNaN(code) ? match : String.fromCodePoint(code);
-    }
-    if (lower.startsWith("#")) {
-      const code = Number.parseInt(lower.slice(1), 10);
-      return Number.isNaN(code) ? match : String.fromCodePoint(code);
-    }
-    return named[lower] ?? match;
-  });
-}
-
 /**
  * Reads one `<value>`. Only the elements rTorrent sends are understood, and no
  * entity or DTD is ever resolved, so a hostile torrent name cannot become a
@@ -220,7 +198,7 @@ function parseValue(cursor: XmlCursor): unknown {
   if (cursor.take("<nil/>")) {
     value = null;
   } else if (cursor.take("<string>")) {
-    value = decodeEntities(cursor.until("</string>"));
+    value = decodeEntities(cursor.until("</string>"), { caseInsensitive: true });
   } else if (cursor.take("<i8>")) {
     value = Number(cursor.until("</i8>"));
   } else if (cursor.take("<i4>")) {
@@ -272,7 +250,7 @@ function parseStruct(cursor: XmlCursor): Record<string, unknown> {
     cursor.expect("<member>");
     cursor.skipSpace();
     cursor.expect("<name>");
-    const name = decodeEntities(cursor.until("</name>"));
+    const name = decodeEntities(cursor.until("</name>"), { caseInsensitive: true });
     cursor.skipSpace();
     record[name] = parseValue(cursor);
     cursor.skipSpace();

@@ -10,7 +10,7 @@
  * backend that `app.ts` supplies (a `ProviderService`), which keeps the route
  * testable with a stub and keeps the dependency pointing one way. The backend's
  * refusals are recognised by their stable `code` — the registry's error classes
- * all carry one — and mapped to a status here.
+ * all carry one — and mapped to a status by the shared `failure-http.ts`.
  *
  * Two rules hold on every path:
  *
@@ -40,6 +40,9 @@ import {
   requireMethod,
   send,
 } from "./http.js";
+import { providerFailure } from "./failure-http.js";
+
+export { providerFailure };
 
 const KINDS = ["download-client", "site"] as const;
 type ProviderKind = (typeof KINDS)[number];
@@ -85,43 +88,6 @@ export function providerId(segment: string | undefined): string {
   }
   if (id.length === 0) throw new HttpError(400, "a provider id is required", { field: "id" });
   return id;
-}
-
-/**
- * The one mapping from a registry refusal to an HTTP answer.
- *
- * `validation` keeps the per-field details, because the whole point of the
- * refusal is that a form can highlight the input. The other codes are the
- * category; the message is the registry's, which never contains a value.
- */
-export function providerFailure(error: unknown): HttpError {
-  if (error instanceof HttpError) return error;
-  if (error instanceof TypeError || error instanceof RangeError) {
-    return new HttpError(400, error.message);
-  }
-
-  const code = isRecord(error) && typeof error.code === "string" ? error.code : null;
-  const details = isRecord(error) && isRecord(error.details) ? error.details : undefined;
-  const message = messageOf(error);
-
-  switch (code) {
-    case "validation":
-      return new HttpError(400, message, details);
-    case "duplicate":
-    case "archived":
-    case "unavailable-implementation":
-      return new HttpError(409, message, details);
-    case "not-found":
-      return new HttpError(404, message, details);
-    case "invalid-config":
-      return new HttpError(400, message, details);
-    case "secret-unreadable":
-      // 422: the request is well formed and the row exists, but it cannot be
-      // used until the operator re-enters the secret.
-      return new HttpError(422, message, details);
-    default:
-      return new HttpError(500, "internal error");
-  }
 }
 
 function guarded<T>(run: () => T): T {

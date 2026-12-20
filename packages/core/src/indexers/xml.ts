@@ -16,6 +16,7 @@
 import { Buffer } from "node:buffer";
 
 import { CONFIG } from "../config/index.js";
+import { isUnicodeScalar, NAMED_ENTITIES } from "../text/index.js";
 import { IndexerError } from "./types.js";
 
 /**
@@ -47,14 +48,6 @@ interface MutableElement {
 }
 
 const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9._:-]*$/;
-
-const NAMED_ENTITIES: Readonly<Record<string, string>> = {
-  lt: "<",
-  gt: ">",
-  amp: "&",
-  quot: '"',
-  apos: "'",
-};
 
 function invalid(message: string): IndexerError {
   return new IndexerError("invalid-response", `xml: ${message}`);
@@ -98,12 +91,12 @@ function decodeEntities(raw: string): string {
         throw invalid(`invalid character reference &${body};`);
       }
       const code = Number.parseInt(digits, hex ? 16 : 10);
-      if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+      if (!isUnicodeScalar(code)) {
         throw invalid(`character reference &${body}; is not a valid code point`);
       }
       out += String.fromCodePoint(code);
     } else {
-      const replacement = NAMED_ENTITIES[body];
+      const replacement = Object.hasOwn(NAMED_ENTITIES, body) ? NAMED_ENTITIES[body] : undefined;
       if (replacement === undefined) {
         throw invalid(`unknown entity &${body};`);
       }

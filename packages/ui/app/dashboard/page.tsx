@@ -14,6 +14,7 @@ import type {
 import { Shell } from "../../components/Shell";
 import { TrendBars, type TrendBar } from "../../components/dashboard/TrendBars";
 import { formatBytes } from "../../lib/bytes";
+import { plural } from "../../lib/text";
 import styles from "../../components/dashboard/dashboard.module.css";
 import {
   Card,
@@ -71,10 +72,6 @@ interface AttentionItem {
   key: string;
   text: string;
   href: string;
-}
-
-function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
 function attentionFor(data: DashboardSummary, phrase: string): AttentionItem[] {

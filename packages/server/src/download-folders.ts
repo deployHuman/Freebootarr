@@ -19,6 +19,7 @@ import {
   type ProviderService,
   type ProviderView,
 } from "@freebootarr/core";
+import { clientErrorHttp } from "./failure-http.js";
 import { HttpError, dryRunOf, objectBody, readJson, requireMethod, send } from "./http.js";
 import { providerFailure, providerId } from "./providers.js";
 
@@ -43,21 +44,7 @@ function pathMappings(provider: ProviderView): string[] {
 
 function clientFailure(error: unknown): never {
   if (error instanceof HttpError) throw error;
-  if (ClientError.is(error)) {
-    switch (error.kind) {
-      case "auth":
-        throw new HttpError(401, error.message, { kind: error.kind });
-      case "rate-limited":
-        throw new HttpError(429, error.message, {
-          kind: error.kind,
-          ...(error.retryAfterMs === null ? {} : { retryAfterMs: error.retryAfterMs }),
-        });
-      case "unavailable":
-        throw new HttpError(503, error.message, { kind: error.kind });
-      default:
-        throw new HttpError(400, error.message, { kind: error.kind });
-    }
-  }
+  if (ClientError.is(error)) throw clientErrorHttp(error);
   if (ProviderRegistryError.is(error)) throw providerFailure(error);
   throw error;
 }

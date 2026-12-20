@@ -22,8 +22,9 @@ import {
   HEADER_CONTENT_TYPE,
   NDJSON_CONTENT_TYPE,
   HttpError,
+  bodyRecordOrEmpty,
   dryRunOf,
-  isRecord,
+  optionalBoolean,
   readJson,
   requireMethod,
   send,
@@ -79,13 +80,12 @@ export async function handleLibraryCatalogMetadata(
   if (path === "/api/library/metadata/write") {
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
-    for (const field of ["dryRun", "confirm", "includeArtwork"] as const) {
-      if (raw[field] !== undefined && typeof raw[field] !== "boolean") {
-        throw new HttpError(400, `${field} must be true or false`);
-      }
-    }
-    const dryRun = raw.dryRun !== false;
+    const raw = bodyRecordOrEmpty(body);
+    const dryRun = optionalBoolean(raw.dryRun, "dryRun", "dryRun must be true or false") ?? true;
+    const confirm = optionalBoolean(raw.confirm, "confirm", "confirm must be true or false") ?? false;
+    const includeArtwork =
+      optionalBoolean(raw.includeArtwork, "includeArtwork", "includeArtwork must be true or false") ??
+      true;
     const mediaType = optionalMediaTypeValue(raw.mediaType);
     const offset = optionalEnrichOffset(raw.offset);
     const maxLimit =
@@ -99,8 +99,8 @@ export async function handleLibraryCatalogMetadata(
     try {
       const report = await deps.writeNfoArtwork({
         dryRun,
-        confirm: raw.confirm === true,
-        includeArtwork: raw.includeArtwork !== false,
+        confirm,
+        includeArtwork,
         limit,
         offset,
         actor,
@@ -119,7 +119,7 @@ export async function handleLibraryCatalogMetadata(
     if (!requireMethod(request, response, ["POST"])) return true;
     const runId = metadataWriteRunId(metadataUndo[1]);
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
+    const raw = bodyRecordOrEmpty(body);
     const dryRun = dryRunOf(raw);
     let catalogKey: string | undefined;
     if (raw.catalogKey !== undefined) {
@@ -144,11 +144,9 @@ export async function handleLibraryCatalogMetadata(
   if (path === "/api/library/metadata/refresh") {
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
-    if (raw.dryRun !== undefined && typeof raw.dryRun !== "boolean") {
-      throw new HttpError(400, "dryRun must be true or false");
-    }
-    if (raw.dryRun === true) {
+    const raw = bodyRecordOrEmpty(body);
+    const dryRun = optionalBoolean(raw.dryRun, "dryRun", "dryRun must be true or false");
+    if (dryRun === true) {
       throw new HttpError(
         400,
         "metadata refresh always saves its results; a preview that queries providers is not supported",

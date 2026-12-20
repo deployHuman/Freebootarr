@@ -8,6 +8,7 @@
 
 import type { SearchRequest } from "../indexers/index.js";
 import type { SearchCandidate } from "../search/index.js";
+import type { Gate } from "../domain.js";
 import type { Decision, DecisionQuality } from "../decisions.js";
 import type { Settings } from "../settings/specs.js";
 import type { Logger } from "../logs/logger.js";
@@ -92,6 +93,10 @@ export interface WantedAcquireCandidatePreview {
   readonly outcome: "approved" | "rejected" | "deferred";
   readonly gate: string | null;
   readonly reason: string | null;
+  /** Stable code from the first validation reason; null when there is none. */
+  readonly reasonCode: Gate | null;
+  /** Validator or gate source of the first reason, e.g. profile floor vs ceiling. */
+  readonly reasonSource: string | null;
   /** Set by the server when a grab already exists for this candidate. */
   readonly grabbed: WantedAcquireCandidateGrab | null;
   /** True when the download client already holds a torrent with this info hash. */

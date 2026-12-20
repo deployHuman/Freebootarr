@@ -35,6 +35,7 @@ import {
   type WantedAcquireReport,
   type WantedAcquireSearchResult,
 } from "./acquire-types.js";
+import { WANTED_REASON } from "./types.js";
 import {
   candidatePreview,
   cooldownActive,
@@ -375,7 +376,13 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
       try {
         const current = deps.store.get(wanted.id);
         if (current !== null && current.state === "wanted") {
-          deps.store.setState(wanted.id, "grabbed", `grabbed by ${actor}`, actor);
+          deps.store.setState(
+            wanted.id,
+            "grabbed",
+            `grabbed by ${actor}`,
+            actor,
+            WANTED_REASON["grabbed-by"],
+          );
         }
       } catch (error) {
         logger.warn("wanted item state could not move to grabbed after send", {

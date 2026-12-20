@@ -7,6 +7,7 @@ import { EVENT_TYPE, FACT_LABEL } from "../constants";
 import { EventFacts } from "../facts";
 import { asNumber, asRecord, asText, decisionHint } from "../format";
 import type { EventExplainer, EventExplanation } from "../types";
+import { plural } from "../../text";
 import { explainFallback } from "./fallback";
 
 function listText(value: unknown): string | null {
@@ -32,10 +33,6 @@ function refusalMessages(value: unknown): string[] {
     if (message !== null) messages.push(message);
   }
   return messages;
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 function discoverLabel(

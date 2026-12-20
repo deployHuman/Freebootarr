@@ -9,6 +9,7 @@
  */
 
 import { isRecord } from "../../json.js";
+import { isNonBlankString } from "../../text/values.js";
 import { IntegrationError } from "../errors.js";
 import type {
   MediaAlbumTrack,
@@ -31,8 +32,9 @@ const TYPE_MAP: Readonly<Record<string, MediaItemType>> = {
   video: "video",
 };
 
+// Blank text is absent, but a non-blank value keeps its exact spelling.
 function optionalText(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+  return isNonBlankString(value) ? value : undefined;
 }
 
 function providerIds(raw: unknown): Record<string, string> {

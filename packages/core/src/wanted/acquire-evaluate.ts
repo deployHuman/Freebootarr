@@ -78,7 +78,9 @@ const ACQUIRE_SOURCE = Object.freeze({
   match: "wanted.acquire.match",
   year: "wanted.acquire.year",
   seeders: "wanted.acquire.seeders",
-  ledger: "wanted.acquire.ledger",
+  ledgerAlreadyImported: "wanted.acquire.ledger.already-imported",
+  ledgerAlreadyGrabbed: "wanted.acquire.ledger.already-grabbed",
+  ledgerAttemptsExhausted: "wanted.acquire.ledger.attempts-exhausted",
 } as const);
 
 const GATE_CODE = Object.freeze({
@@ -158,6 +160,7 @@ function categoryFamilyReason(
 }
 
 export function candidatePreview(evaluated: EvaluatedCandidate): WantedAcquireCandidatePreview {
+  const firstReason = evaluated.validation.reasons[0] ?? null;
   return {
     indexerId: evaluated.candidate.origin.indexerId,
     indexerName: evaluated.candidate.sources[0]?.indexerName ?? null,
@@ -175,7 +178,9 @@ export function candidatePreview(evaluated: EvaluatedCandidate): WantedAcquireCa
           ? "deferred"
           : "rejected",
     gate: evaluated.validation.gate,
-    reason: evaluated.validation.reasons[0]?.message ?? null,
+    reason: firstReason?.message ?? null,
+    reasonCode: firstReason?.code ?? null,
+    reasonSource: firstReason?.source ?? null,
     grabbed: null,
     inClient: false,
   };
@@ -259,11 +264,17 @@ function evaluateCandidate(
         : verdict.status === "attempts_exhausted"
           ? `attempts_exhausted: release ${identity} has ${verdict.attempts} failed attempts and the bound is ${attemptBound}`
           : `already_grabbed: release ${identity} was already approved or grabbed`;
+    const source =
+      verdict.status === "already_imported"
+        ? ACQUIRE_SOURCE.ledgerAlreadyImported
+        : verdict.status === "attempts_exhausted"
+          ? ACQUIRE_SOURCE.ledgerAttemptsExhausted
+          : ACQUIRE_SOURCE.ledgerAlreadyGrabbed;
     validation = {
       outcome: "rejected",
       gate,
       reasons: [
-        { code: gate, severity: "reject", message: detail, source: ACQUIRE_SOURCE.ledger },
+        { code: gate, severity: "reject", message: detail, source },
         ...validation.reasons,
       ],
     };

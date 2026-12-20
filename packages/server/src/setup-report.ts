@@ -9,6 +9,7 @@ import { isAbsolute } from "node:path";
 import {
   describeFsPath,
   identitySentence,
+  plural,
   type FsPathDescription,
   type MediaLibrary,
   type MediaType,
@@ -116,10 +117,6 @@ export function unreadableSentence(check: CheckedRoot): string {
   return identity === null
     ? "cannot be read by the server's user, so nothing could be scanned or adopted from it"
     : `cannot be read by the server's user: ${identity}. Give that user read access — add uid=/gid= to the mount, add it to a group the folder grants, or relax the folder's mode`;
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 /**

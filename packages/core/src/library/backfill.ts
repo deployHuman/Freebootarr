@@ -18,6 +18,7 @@ import { catalogKeyOfWanted, type SubjectPolicyRecord } from "./catalog.js";
 import {
   MOVIE_FEATURE_DOMAIN_ID,
   MUSIC_RELEASE_DOMAIN_ID,
+  WANTED_REASON,
   wantedId,
   type WantedAddManyResult,
   type WantedItem,
@@ -96,6 +97,7 @@ function inputFor(
       subjectName: name,
       state: "wanted",
       reason: "backfill",
+      reasonCode: WANTED_REASON.backfill,
       origin: "backfill",
       ...(runId === undefined ? {} : { runId }),
     };
@@ -109,6 +111,7 @@ function inputFor(
       subjectName: name,
       state: "wanted",
       reason: "backfill",
+      reasonCode: WANTED_REASON.backfill,
       origin: "backfill",
       ...(runId === undefined ? {} : { runId }),
     };

@@ -5,10 +5,14 @@ import {
   WANTED_QUALITIES,
   isWantedOrigin,
   isWantedQuality,
+  isWantedReason,
   isWantedState,
+  wantedReasonCodeOf,
   type WantedItem,
   type WantedItemInput,
   type WantedQuality,
+  type WantedReason,
+  type WantedState,
 } from "../types.js";
 import { inferWantedOrigin, wantedId } from "./identity.js";
 
@@ -23,6 +27,33 @@ export function withQuality(
 ): WantedItem {
   const { quality: _previous, ...rest } = item;
   return { ...rest, updatedAt, ...(quality === null ? {} : { quality }) };
+}
+
+export function withStateChange(
+  current: WantedItem,
+  state: WantedState,
+  reason: string | null,
+  reasonCode: WantedReason | null | undefined,
+  updatedAt: string,
+): WantedItem {
+  if (reasonCode !== undefined && reasonCode !== null && !isWantedReason(reasonCode)) {
+    throw new TypeError(`reasonCode is not a wanted reason: ${String(reasonCode)}`);
+  }
+  const nextReason = reason === null ? current.reason : reason;
+  const nextReasonCode =
+    reasonCode !== undefined
+      ? reasonCode
+      : reason === null
+        ? (current.reasonCode ?? null)
+        : wantedReasonCodeOf(reason);
+  const { reasonCode: _previous, ...rest } = current;
+  return {
+    ...rest,
+    state,
+    reason: nextReason,
+    ...(nextReasonCode === null ? {} : { reasonCode: nextReasonCode }),
+    updatedAt,
+  };
 }
 
 /**
@@ -42,6 +73,11 @@ export function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
   const state = input.state ?? "wanted";
   if (!isWantedState(state)) throw new TypeError(`state is not a wanted state: ${String(state)}`);
   const reason = optionalText(input.reason, "reason");
+  if (input.reasonCode !== undefined && input.reasonCode !== null && !isWantedReason(input.reasonCode)) {
+    throw new TypeError(`reasonCode is not a wanted reason: ${String(input.reasonCode)}`);
+  }
+  const reasonCode =
+    input.reasonCode === undefined ? wantedReasonCodeOf(reason) : input.reasonCode;
   const runId = optionalText(input.runId, "runId");
   if (input.origin !== undefined && !isWantedOrigin(input.origin)) {
     throw new TypeError(`origin must be one of ${WANTED_ORIGINS.join(", ")}`);
@@ -69,6 +105,7 @@ export function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
     runId,
     origin,
     ...(quality === undefined ? {} : { quality }),
+    ...(reasonCode === null ? {} : { reasonCode }),
     ...(releaseDate === null ? {} : { releaseDate }),
   };
 }

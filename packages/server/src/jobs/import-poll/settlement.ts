@@ -5,6 +5,7 @@
  */
 
 import {
+  WANTED_REASON,
   catalogKeyOf,
   effectiveSettings,
   enqueueMusicEnrichment,
@@ -48,7 +49,13 @@ export async function settleImported(
       discoveryWanted ??= { wantedId: item.id, runId: item.runId };
     }
     try {
-      store.setState(item.id, "imported", `imported by grab ${grabId}`, "job:import-poll");
+      store.setState(
+        item.id,
+        "imported",
+        `imported by grab ${grabId}`,
+        "job:import-poll",
+        WANTED_REASON["imported-by-grab"],
+      );
       wantedId ??= item.id;
     } catch (error) {
       context.log.warn("a wanted item could not be marked imported", {

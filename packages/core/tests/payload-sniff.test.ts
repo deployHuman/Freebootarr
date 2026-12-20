@@ -10,7 +10,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import type { HttpResponse } from "../src/http/index.js";
 import { looksLikeNzb, looksLikeTorrent } from "../src/indexers/payload.js";
+import { resolveDownloadPayload } from "../src/indexers/torznab/download.js";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -29,5 +31,32 @@ test("an nzb needs a declaration or the root element, not a mention of nzb", () 
     looksLikeNzb(bytes("<html><body>No nzb here, honest</body></html>")),
     false,
     "the rule the two adapters disagreed about: a mention is not a document",
+  );
+});
+
+test("torznab download resolution identifies payloads with the same sniffers", async () => {
+  const base = new URL("https://indexer.example/");
+  const reply = (payload: Uint8Array): Promise<HttpResponse> =>
+    Promise.resolve({
+      status: 200,
+      headers: new Headers(),
+      bytes: payload,
+      text: () => new TextDecoder().decode(payload),
+      json: () => JSON.parse(new TextDecoder().decode(payload)) as unknown,
+    });
+  const resolve = (downloadUrl: string, payload: Uint8Array) =>
+    resolveDownloadPayload({
+      name: "test-indexer",
+      downloadUrl,
+      base,
+      get: () => reply(payload),
+    });
+
+  assert.equal((await resolve("dl", bytes("d8:announce39:http://tracker.example/announcee"))).kind, "torrent");
+  assert.equal((await resolve("dl", bytes("<nzb>"))).kind, "nzb");
+  assert.equal((await resolve("magnet:?xt=urn:btih:abc", new Uint8Array())).kind, "magnet");
+  await assert.rejects(
+    resolve("dl", bytes("<html><body>No nzb here, honest</body></html>")),
+    /neither a torrent nor an nzb/,
   );
 });

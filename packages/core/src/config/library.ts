@@ -258,6 +258,22 @@ export const library = Object.freeze({
       "count",
     ),
   ),
+  enrichBatchLimit: num(
+    null,
+    25,
+    1,
+    10_000,
+    "Albums one enrichment pass claims when the configured write limit is unset or zero.",
+    "count",
+  ),
+  enrichBatchLimitMax: num(
+    null,
+    50,
+    1,
+    10_000,
+    "Ceiling on albums one enrichment pass may claim, whatever the configured write limit.",
+    "count",
+  ),
   enrichMaxAttempts: hiddenFromSettings(
     num(
       "library.enrich_max_attempts",

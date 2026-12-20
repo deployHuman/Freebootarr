@@ -29,7 +29,15 @@ import {
   type CachedArtwork,
 } from "@freebootarr/core";
 
-import { HttpError, isRecord, readJson, requireMethod, send } from "./http.js";
+import {
+  HttpError,
+  bodyRecordOrEmpty,
+  dryRunOf,
+  isRecord,
+  readJson,
+  requireMethod,
+  send,
+} from "./http.js";
 
 export interface ArtworkFetchReport {
   readonly dryRun: boolean;
@@ -138,16 +146,17 @@ export async function handleArtworkCache(
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
     if (body !== null && !isRecord(body)) throw new HttpError(400, "the body must be an object or empty");
+    const raw = bodyRecordOrEmpty(body);
     const settings = effectiveSettings();
     const limit = numberOr(
-      isRecord(body) ? body.limit : undefined,
+      raw.limit,
       settings.artwork.max_per_run,
       1,
       settings.artwork.max_per_run,
     );
     // A backfill writes cache files, so it previews unless the caller says
     // otherwise — the same default the import planner and prune use.
-    const dryRun = isRecord(body) ? body.dryRun !== false : true;
+    const dryRun = dryRunOf(raw);
     send(response, 200, await deps.fetchMissing({ limit, dryRun }));
     return true;
   }
@@ -158,7 +167,7 @@ export async function handleArtworkCache(
     if (body !== null && !isRecord(body)) throw new HttpError(400, "the body must be an object or empty");
     // A prune is destructive, so only an explicit `dryRun: false` applies it;
     // the same default the import planner uses.
-    const dryRun = isRecord(body) ? body.dryRun !== false : true;
+    const dryRun = dryRunOf(bodyRecordOrEmpty(body));
     send(response, 200, await deps.prune({ dryRun }));
     return true;
   }

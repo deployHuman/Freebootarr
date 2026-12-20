@@ -16,7 +16,14 @@ import { placeImport, type PlaceOperations } from "./place.js";
 import type { ImportMode, ImportRefusal, ImportRequest, ImportResult } from "./types.js";
 
 export * from "./types.js";
-export { MEDIA_EXTENSIONS, SIDECARS, isMediaPath, isVideoPath, isWithinRoot } from "./guard.js";
+export {
+  MEDIA_EXTENSIONS,
+  SIDECARS,
+  isMediaPath,
+  isVideoPath,
+  isWithinRoot,
+  subjectExpectationOf,
+} from "./guard.js";
 export * from "./unpack.js";
 export * from "./tool.js";
 export * from "./archive-policy.js";

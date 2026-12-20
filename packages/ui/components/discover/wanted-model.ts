@@ -5,9 +5,12 @@ import { formatRelative } from "../ui";
 import { coverImage, type MediaTile } from "../media-collection/MediaCollection";
 import {
   WANTED_QUALITY_BEST,
+  WANTED_REASON,
+  isWantedReason,
   type WantedBulkRefusal,
   type WantedDomain,
   type WantedItem,
+  type WantedReason,
   type WantedState,
 } from "./wanted-types";
 
@@ -112,26 +115,30 @@ export const WANTED_STATE_HELP: Record<WantedState, string> = {
   ignored: "Paused — not being searched or downloaded.",
 };
 
-/** Turn stored reason codes into a sentence a person can act on. */
-export function wantedReasonText(item: Pick<WantedItem, "reason">): string | null {
+const WANTED_REASON_TEXT = {
+  [WANTED_REASON.discover]: "Added from Discover.",
+  [WANTED_REASON.backfill]: "Added by the library backfill.",
+  [WANTED_REASON["forward-tracking"]]:
+    "Added automatically by series tracking: a season after the latest season in your library.",
+  [WANTED_REASON["missing-season"]]:
+    "Added automatically by series tracking: a season missing from your library.",
+  [WANTED_REASON["missing-episode"]]:
+    "Added automatically by series tracking: an aired episode missing from a season you already have.",
+  [WANTED_REASON["imported-by-grab"]]: "Imported from a completed download.",
+  [WANTED_REASON["grabbed-by"]]: "Grabbed by the acquisition job.",
+  [WANTED_REASON["grab-failed"]]: "The last download did not finish; back in the queue.",
+  [WANTED_REASON["grab-vanished"]]: "The last download did not finish; back in the queue.",
+  [WANTED_REASON.manual]: "Added manually.",
+} as const satisfies Readonly<Record<WantedReason, string>>;
+
+/** Turn a stored reason code into a sentence a person can act on. */
+export function wantedReasonText(
+  item: Pick<WantedItem, "reason" | "reasonCode">,
+): string | null {
+  const code = item.reasonCode;
+  if (isWantedReason(code)) return WANTED_REASON_TEXT[code];
   const reason = item.reason?.trim() ?? "";
   if (reason === "") return null;
-  if (reason === "forward tracking") {
-    return "Added automatically by series tracking: a season after the latest season in your library.";
-  }
-  if (reason === "missing season") {
-    return "Added automatically by series tracking: a season missing from your library.";
-  }
-  if (reason === "missing episode") {
-    return "Added automatically by series tracking: an aired episode missing from a season you already have.";
-  }
-  if (reason === "wanted from Discover") return "Added from Discover.";
-  if (reason === "backfill") return "Added by the library backfill.";
-  if (reason.startsWith("imported by grab")) return "Imported from a completed download.";
-  if (reason.startsWith("grabbed by")) return "Grabbed by the acquisition job.";
-  if (reason.startsWith("grab failed") || reason.startsWith("grab vanished")) {
-    return "The last download did not finish; back in the queue.";
-  }
   return reason;
 }
 

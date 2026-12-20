@@ -11,6 +11,38 @@ export const WANTED_STATE = {
   ignored: "ignored",
 } as const satisfies Readonly<Record<WantedState, WantedState>>;
 
+export type WantedReason =
+  | "discover"
+  | "backfill"
+  | "forward-tracking"
+  | "missing-season"
+  | "missing-episode"
+  | "imported-by-grab"
+  | "grabbed-by"
+  | "grab-failed"
+  | "grab-vanished"
+  | "manual";
+
+/** The UI's mirror of the core wanted reason codes. */
+export const WANTED_REASON = {
+  discover: "discover",
+  backfill: "backfill",
+  "forward-tracking": "forward-tracking",
+  "missing-season": "missing-season",
+  "missing-episode": "missing-episode",
+  "imported-by-grab": "imported-by-grab",
+  "grabbed-by": "grabbed-by",
+  "grab-failed": "grab-failed",
+  "grab-vanished": "grab-vanished",
+  manual: "manual",
+} as const satisfies Readonly<Record<WantedReason, WantedReason>>;
+
+const WANTED_REASON_VALUES: ReadonlySet<string> = new Set(Object.values(WANTED_REASON));
+
+export function isWantedReason(value: unknown): value is WantedReason {
+  return typeof value === "string" && WANTED_REASON_VALUES.has(value);
+}
+
 export const ACTIVE_WANTED_STATES: readonly WantedState[] = [
   WANTED_STATE.wanted,
   WANTED_STATE.found,
@@ -81,6 +113,8 @@ export interface WantedItem {
   subjectName: string;
   state: WantedState;
   reason: string | null;
+  /** Stable reason code; absent on old rows that only carried `reason`. */
+  reasonCode?: string | null;
   createdAt: string;
   updatedAt: string;
   runId: string | null;

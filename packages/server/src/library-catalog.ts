@@ -32,6 +32,8 @@ import {
 } from "@freebootarr/core";
 import {
   HttpError,
+  bodyRecordOrEmpty,
+  dryRunOf,
   isRecord,
   listPageBounds,
   optionalQueryText,
@@ -158,8 +160,8 @@ export async function handleLibraryCatalog(
   if (path === "/api/library/backfill") {
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
-    const dryRun = raw.dryRun !== false;
+    const raw = bodyRecordOrEmpty(body);
+    const dryRun = dryRunOf(raw);
     const mediaType = optionalMediaTypeValue(raw.mediaType);
     const offset = optionalEnrichOffset(raw.offset);
     const maxLimit =

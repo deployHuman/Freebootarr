@@ -114,6 +114,71 @@ export function isWantedOrigin(value: unknown): value is WantedOrigin {
 }
 
 /**
+ * Why a wanted item last entered or changed state. The stored `reason` stays
+ * the human sentence; this is the stable code the wire and the dashboard map
+ * to labels without parsing prose.
+ */
+export const WANTED_REASONS = [
+  "discover",
+  "backfill",
+  "forward-tracking",
+  "missing-season",
+  "missing-episode",
+  "imported-by-grab",
+  "grabbed-by",
+  "grab-failed",
+  "grab-vanished",
+  "manual",
+] as const;
+export type WantedReason = (typeof WANTED_REASONS)[number];
+
+export const WANTED_REASON = {
+  discover: "discover",
+  backfill: "backfill",
+  "forward-tracking": "forward-tracking",
+  "missing-season": "missing-season",
+  "missing-episode": "missing-episode",
+  "imported-by-grab": "imported-by-grab",
+  "grabbed-by": "grabbed-by",
+  "grab-failed": "grab-failed",
+  "grab-vanished": "grab-vanished",
+  manual: "manual",
+} as const satisfies Readonly<Record<WantedReason, WantedReason>>;
+
+const WANTED_REASON_SET: ReadonlySet<string> = new Set(WANTED_REASONS);
+
+export function isWantedReason(value: unknown): value is WantedReason {
+  return typeof value === "string" && WANTED_REASON_SET.has(value);
+}
+
+const LEGACY_WANTED_REASON_EXACT: Readonly<Record<string, WantedReason>> = {
+  "wanted from Discover": WANTED_REASON.discover,
+  backfill: WANTED_REASON.backfill,
+  "forward tracking": WANTED_REASON["forward-tracking"],
+  "missing season": WANTED_REASON["missing-season"],
+  "missing episode": WANTED_REASON["missing-episode"],
+};
+
+const LEGACY_WANTED_REASON_PREFIXES: readonly (readonly [string, WantedReason])[] = [
+  ["imported by grab", WANTED_REASON["imported-by-grab"]],
+  ["grabbed by", WANTED_REASON["grabbed-by"]],
+  ["grab failed", WANTED_REASON["grab-failed"]],
+  ["grab vanished", WANTED_REASON["grab-vanished"]],
+];
+
+/** Recover the stable code for an item stored before `reasonCode` existed. */
+export function wantedReasonCodeOf(reason: string | null): WantedReason | null {
+  const text = reason?.trim() ?? "";
+  if (text === "") return null;
+  const exact = LEGACY_WANTED_REASON_EXACT[text];
+  if (exact !== undefined) return exact;
+  for (const [prefix, code] of LEGACY_WANTED_REASON_PREFIXES) {
+    if (text.startsWith(prefix)) return code;
+  }
+  return null;
+}
+
+/**
  * The person's taste, resolved once per run.
  *
  * `preferredGenres` is the *active* map: weighted entries and extras at 1.0,
@@ -229,6 +294,8 @@ export interface WantedItem {
   readonly subjectName: string;
   readonly state: WantedState;
   readonly reason: string | null;
+  /** Stable reason code; absent on old stored rows that only carried `reason`. */
+  readonly reasonCode?: WantedReason | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly runId: string | null;
@@ -248,6 +315,7 @@ export interface WantedItemInput {
   readonly subjectName: string;
   readonly state?: WantedState;
   readonly reason?: string | null;
+  readonly reasonCode?: WantedReason | null;
   readonly runId?: string | null;
   /** Defaults from `runId`: null is manual, `backfill-…` is backfill, else discovery. */
   readonly origin?: WantedOrigin;

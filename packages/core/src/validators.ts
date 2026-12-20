@@ -22,10 +22,18 @@ export function requireTrimmedText(value: unknown, field: string): string {
   return value.trim();
 }
 
-/** An optional string (`undefined`/`null` → `null`), or a `TypeError` naming the field. */
-export function optionalText(value: unknown, field: string): string | null {
+/**
+ * An optional string (`undefined`/`null` → `null`), or a `TypeError` naming the
+ * field. A caller whose document spells absence as `null` may override the
+ * refusal wording.
+ */
+export function optionalText(
+  value: unknown,
+  field: string,
+  message: string = `${field} must be a string`,
+): string | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== "string") throw new TypeError(`${field} must be a string`);
+  if (typeof value !== "string") throw new TypeError(message);
   return value;
 }
 
@@ -39,9 +47,22 @@ export function requireIdentifier(value: unknown, field: string): string {
   return value;
 }
 
+/** True when the value is a whole number of at least one. */
+export function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1;
+}
+
 /** A whole number of at least one, or a `TypeError` naming the field. */
 export function requirePositiveInteger(value: unknown, field: string): number {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+  if (!isPositiveInteger(value)) {
+    throw new TypeError(`${field} must be a positive integer`);
+  }
+  return value;
+}
+
+/** A positive integer within the safe-integer range, or a `TypeError` naming the field. */
+export function requirePositiveSafeInteger(value: unknown, field: string): number {
+  if (!isPositiveInteger(value) || !Number.isSafeInteger(value)) {
     throw new TypeError(`${field} must be a positive integer`);
   }
   return value;

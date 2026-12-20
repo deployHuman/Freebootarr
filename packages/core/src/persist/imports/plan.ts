@@ -6,12 +6,8 @@ import type {
 import { isRecord } from "../../json.js";
 import { nonEmptyText } from "../fields.js";
 
-export function positiveInteger(value: unknown, field: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 1) {
-    throw new TypeError(`${field} must be a positive integer`);
-  }
-  return value as number;
-}
+// Decision ids are stored as SQLite integers, so the safe-integer bound applies.
+export { requirePositiveSafeInteger as positiveInteger } from "../../validators.js";
 
 export function isPlacedAs(value: unknown): value is PlacementResult["how"] {
   return value === "link" || value === "copy" || value === "move";

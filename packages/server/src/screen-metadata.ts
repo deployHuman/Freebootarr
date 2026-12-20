@@ -11,40 +11,52 @@
 
 import {
   CONFIG,
-  CoverArtArchive,
-  TmdbProvider,
   catalogIdentityOf,
-  createScreenMetadataService,
   effectiveSettings,
-  insertMetadataCandidates,
   libraryRootFor,
   loggerFor,
-  mediaMetadataLayout,
   readEpisodeLocalMetadata,
   readMovieLocalMetadata,
   readMusicLocalMetadata,
   readSeriesLocalMetadata,
-  refreshMetadata,
-  refreshSubjectsFromGroups,
   selectCatalogGroups,
-  selectSubjectMetadataByKey,
-  writeLibraryMetadata,
-  writeSubjectAlias,
-  writeSubjectMetadata,
   type LocalMetadataOptions,
   type MetadataRefreshLocalReaders,
   type MetadataRefreshReport,
-  type MetadataRefreshSubject,
   type MetadataWriteReport,
   type MediaType,
 } from "@freebootarr/core";
 
-import { metadataProviderSource } from "./metadata-deps.js";
 import {
-  filesForGroup,
-  libraryMetadataWriteDeps,
+  createLibraryMetadataComposition,
   type LibraryMetadataComposition,
 } from "./library-metadata.js";
+
+type RefreshComposition = Pick<LibraryMetadataComposition, "refresh"> & {
+  readonly refreshKeys?: LibraryMetadataComposition["refreshKeys"];
+};
+
+type WriteComposition = Pick<LibraryMetadataComposition, "write"> & {
+  readonly writeKeys?: LibraryMetadataComposition["writeKeys"];
+};
+
+function refreshKeys(
+  composition: RefreshComposition,
+  options: Parameters<LibraryMetadataComposition["refreshKeys"]>[0],
+): Promise<MetadataRefreshReport> {
+  return composition.refreshKeys === undefined
+    ? composition.refresh(options)
+    : composition.refreshKeys(options);
+}
+
+function writeKeys(
+  composition: WriteComposition,
+  options: Parameters<LibraryMetadataComposition["writeKeys"]>[0],
+): Promise<MetadataWriteReport> {
+  return composition.writeKeys === undefined
+    ? composition.write(options)
+    : composition.writeKeys(options);
+}
 
 export interface ScreenEnrichSummary {
   readonly catalogKey: string;
@@ -56,10 +68,7 @@ export interface ScreenEnrichOptions {
   readonly actor?: string;
   readonly now?: () => string;
   /** Use the app's composition (injected providers) rather than the process default. */
-  readonly composition?: {
-    refresh: LibraryMetadataComposition["refresh"];
-    write: LibraryMetadataComposition["write"];
-  };
+  readonly composition?: RefreshComposition & WriteComposition;
 }
 
 /**
@@ -79,74 +88,62 @@ export async function enrichScreenSubject(
   }
   if (identity.mediaType === "music") return null;
   const mediaType: MediaType = identity.mediaType;
-  if (options.composition !== undefined) {
-    const refreshed = await options.composition.refresh({
-      dryRun: false,
-      force: true,
-      limit: 1,
-      matchFloor: CONFIG.library.metadataMatchFloor.default,
-      mediaType,
-      catalogKeys: [catalogKey],
-    });
-    if (refreshed.scanned === 0) return null;
-    const written =
-      effectiveSettings().library.write_metadata === true
-        ? await options.composition.write({
-            dryRun: false,
-            confirm: true,
-            catalogKeys: [catalogKey],
-            limit: 1,
-            includeArtwork: true,
-            actor: options.actor ?? "job:import-poll",
-          })
-        : null;
-    return { catalogKey, refreshed, written };
+  let composition: RefreshComposition & WriteComposition;
+  if (options.composition === undefined) {
+    const created = createLibraryMetadataComposition(
+      options.now === undefined ? {} : { now: options.now },
+    );
+    // The process-default path answers null when no TMDB provider is
+    // configured; an injected composition keeps its own provider state.
+    if (created.screen() === null) return null;
+    const groups = selectCatalogGroups(mediaType, catalogKey).filter(
+      (group) => group.fileCount > 0,
+    );
+    if (groups.length === 0) return null;
+    composition = created;
+  } else {
+    composition = options.composition;
   }
-  const source = metadataProviderSource();
-  const tmdb = source.providers.get("tmdb");
-  if (!(tmdb instanceof TmdbProvider)) return null;
-  const screen = createScreenMetadataService({ tmdb });
-  const groups = selectCatalogGroups(mediaType, catalogKey).filter(
-    (group) => group.fileCount > 0,
-  );
-  if (groups.length === 0) return null;
-  const subjects: MetadataRefreshSubject[] = refreshSubjectsFromGroups(
-    groups,
-    filesForGroup,
-    1,
-    { catalogKeys: [catalogKey] },
-  );
-  if (subjects.length === 0) return null;
-  const now = options.now ?? (() => new Date().toISOString());
-  const refreshed = await refreshMetadata(
-    {
-      subjects: () => subjects,
-      existing: selectSubjectMetadataByKey,
-      write: writeSubjectMetadata,
-      addAlias: writeSubjectAlias,
-      addCandidates: insertMetadataCandidates,
-      screen,
-      coverArt: null,
-      fanart: source.fanarttv,
-      now,
-    },
-    {
-      dryRun: false,
-      force: true,
-      limit: 1,
-      matchFloor: CONFIG.library.metadataMatchFloor.default,
-      mediaType,
-      catalogKeys: [catalogKey],
-      includeEpisodes: mediaMetadataLayout("tv", effectiveSettings()) === "plex",
-    },
-  );
-  const written = await writeScreenSubject(catalogKey, options);
+  const refreshed = await refreshKeys(composition, {
+    dryRun: false,
+    force: true,
+    limit: 1,
+    matchFloor: CONFIG.library.metadataMatchFloor.default,
+    mediaType,
+    catalogKeys: [catalogKey],
+  });
+  if (refreshed.scanned === 0) return null;
+  const written =
+    effectiveSettings().library.write_metadata === true
+      ? await writeKeys(composition, {
+          dryRun: false,
+          confirm: true,
+          catalogKeys: [catalogKey],
+          limit: 1,
+          includeArtwork: true,
+          actor: options.actor ?? "job:import-poll",
+        })
+      : null;
   return { catalogKey, refreshed, written };
 }
 
 export interface MusicRefreshOptions {
   readonly now?: () => string;
-  readonly composition?: Pick<LibraryMetadataComposition, "refresh">;
+  readonly composition?: RefreshComposition;
+}
+
+function musicLocalReaders(): MetadataRefreshLocalReaders {
+  // The local readers already bound how much they read; the configured root
+  // is what also bounds *where* they may follow a path before a sidecar path
+  // is recorded for the artwork route to serve.
+  const root = libraryRootFor("music", effectiveSettings()).trim();
+  const rootOptions: LocalMetadataOptions | undefined = root === "" ? undefined : { root };
+  return {
+    movie: (file) => readMovieLocalMetadata(file, rootOptions),
+    episode: (file) => readEpisodeLocalMetadata(file, rootOptions),
+    series: (directory) => readSeriesLocalMetadata(directory, rootOptions),
+    music: (directory) => readMusicLocalMetadata(directory, rootOptions),
+  };
 }
 
 /**
@@ -166,58 +163,30 @@ export async function refreshMusicSubject(
     return null;
   }
   if (identity.mediaType !== "music") return null;
-  if (options.composition !== undefined) {
-    const refreshed = await options.composition.refresh({
-      dryRun: false,
-      force: true,
-      limit: 1,
-      matchFloor: CONFIG.library.metadataMatchFloor.default,
-      mediaType: "music",
-      catalogKeys: [catalogKey],
+  let composition: RefreshComposition;
+  if (options.composition === undefined) {
+    const groups = selectCatalogGroups("music", catalogKey).filter(
+      (group) => group.fileCount > 0,
+    );
+    if (groups.length === 0) return null;
+    composition = createLibraryMetadataComposition({
+      // Music has no screen provider or Fanart.tv lookup; the local readers and
+      // Cover Art Archive are the whole refresh.
+      metadata: { fanarttv: null },
+      ...(options.now === undefined ? {} : { now: options.now }),
+      local: musicLocalReaders(),
     });
-    return refreshed.scanned === 0 ? null : refreshed;
+  } else {
+    composition = options.composition;
   }
-  const groups = selectCatalogGroups("music", catalogKey).filter(
-    (group) => group.fileCount > 0,
-  );
-  if (groups.length === 0) return null;
-  const subjects = refreshSubjectsFromGroups(groups, filesForGroup, 1, {
+  const refreshed = await refreshKeys(composition, {
+    dryRun: false,
+    force: true,
+    limit: 1,
+    matchFloor: CONFIG.library.metadataMatchFloor.default,
+    mediaType: "music",
     catalogKeys: [catalogKey],
   });
-  if (subjects.length === 0) return null;
-  // The local readers already bound how much they read; the configured root
-  // is what also bounds *where* they may follow a path before a sidecar path
-  // is recorded for the artwork route to serve.
-  const root = libraryRootFor("music", effectiveSettings()).trim();
-  const rootOptions: LocalMetadataOptions | undefined = root === "" ? undefined : { root };
-  const local: MetadataRefreshLocalReaders = {
-    movie: (file) => readMovieLocalMetadata(file, rootOptions),
-    episode: (file) => readEpisodeLocalMetadata(file, rootOptions),
-    series: (directory) => readSeriesLocalMetadata(directory, rootOptions),
-    music: (directory) => readMusicLocalMetadata(directory, rootOptions),
-  };
-  const refreshed = await refreshMetadata(
-    {
-      subjects: () => subjects,
-      existing: selectSubjectMetadataByKey,
-      write: writeSubjectMetadata,
-      addAlias: writeSubjectAlias,
-      addCandidates: insertMetadataCandidates,
-      screen: null,
-      coverArt: new CoverArtArchive(),
-      fanart: null,
-      local,
-      now: options.now ?? (() => new Date().toISOString()),
-    },
-    {
-      dryRun: false,
-      force: true,
-      limit: 1,
-      matchFloor: CONFIG.library.metadataMatchFloor.default,
-      mediaType: "music",
-      catalogKeys: [catalogKey],
-    },
-  );
   return refreshed.scanned === 0 ? null : refreshed;
 }
 
@@ -238,17 +207,15 @@ export async function writeScreenSubject(
     (group) => group.fileCount > 0,
   );
   if (groups.length === 0) return null;
-  return writeLibraryMetadata(
-    libraryMetadataWriteDeps(),
-    {
-      dryRun: false,
-      confirm: true,
-      catalogKeys: [catalogKey],
-      limit: 1,
-      includeArtwork: true,
-      actor: options.actor ?? "job:import-poll",
-    },
-  );
+  const composition = options.composition ?? createLibraryMetadataComposition();
+  return writeKeys(composition, {
+    dryRun: false,
+    confirm: true,
+    catalogKeys: [catalogKey],
+    limit: 1,
+    includeArtwork: true,
+    actor: options.actor ?? "job:import-poll",
+  });
 }
 
 /** Targeted writes after a scan or adopt found new screen titles. */
@@ -257,7 +224,13 @@ export async function writeScreenSubjects(
   options: ScreenEnrichOptions = {},
 ): Promise<void> {
   for (const catalogKey of new Set(catalogKeys)) {
-    if (catalogKey.startsWith("music:")) continue;
+    let identity: ReturnType<typeof catalogIdentityOf>;
+    try {
+      identity = catalogIdentityOf(catalogKey);
+    } catch {
+      continue;
+    }
+    if (identity.mediaType === "music") continue;
     try {
       await writeScreenSubject(catalogKey, options);
     } catch (error) {

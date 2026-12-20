@@ -15,6 +15,7 @@ import {
   TokenStore,
   acceptMetadataCandidate,
   acquisitionEnabled,
+  catalogIdentityOf,
   catalogKeyOf,
   catalogKeyOfWanted,
   createPolicies,
@@ -114,6 +115,15 @@ export interface AppDeps {
   subtitleDeps: SubtitleDeps;
   setupDeps: SetupDeps;
   securityDeps: SecurityDeps;
+}
+
+function isMusicCatalogKey(catalogKey: string): boolean {
+  try {
+    return catalogIdentityOf(catalogKey).mediaType === "music";
+  } catch {
+    // Keys come from catalogKeyOf; a malformed one keeps the older prefix test.
+    return catalogKey.startsWith("music:");
+  }
 }
 
 export function composeApp(options: AppOptions): AppDeps {
@@ -325,6 +335,7 @@ export function composeApp(options: AppOptions): AppDeps {
       writeScreenSubjects(input.catalogKeys, {
         actor: input.actor,
         now: () => input.at,
+        composition: libraryMetadata,
       }),
   };
   const libraryAdopt: LibraryAdoptDeps =
@@ -339,7 +350,7 @@ export function composeApp(options: AppOptions): AppDeps {
             item.entry.subjectKind,
             item.entry.subjectId,
           );
-          return key.startsWith("music:") ? [] : [key];
+          return isMusicCatalogKey(key) ? [] : [key];
         });
         for (const key of new Set(screenKeys)) {
           await enrichScreenSubject(key, { actor: "library-adopt", composition: libraryMetadata });

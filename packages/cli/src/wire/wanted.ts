@@ -34,6 +34,7 @@ export interface WantedItemView {
   subjectName: string;
   state: string;
   reason: string | null;
+  reasonCode?: string | null;
   createdAt: string;
   updatedAt: string;
   runId: string | null;
@@ -54,6 +55,8 @@ export interface WantedCandidateGrabResponse {
     overrideRequired: boolean;
     gate: string | null;
     reason: string | null;
+    reasonCode: string | null;
+    reasonSource: string | null;
     grabbed: { grabId: string; state: string; clientId: string | null; clientItemId?: string | null } | null;
     inClient: boolean;
   };

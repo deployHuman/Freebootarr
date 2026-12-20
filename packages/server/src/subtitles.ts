@@ -9,6 +9,7 @@
 
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  CONFIG,
   fetchSubtitles,
   getSubtitleRunView,
   listSubtitleRunsView,
@@ -21,10 +22,12 @@ import {
 } from "@freebootarr/core";
 import {
   HttpError,
+  bodyRecordOrEmpty,
   integerParam,
-  isRecord,
+  optionalBoolean,
   queryValue,
   readJson,
+  requireApplyConfirmation,
   requireMethod,
   send,
 } from "./http.js";
@@ -52,13 +55,6 @@ function serviceOptions(deps: SubtitleDeps): Parameters<typeof fetchSubtitles>[1
     ...(deps.readSettings === undefined ? {} : { readSettings: deps.readSettings }),
     ...(deps.now === undefined ? {} : { now: deps.now }),
   };
-}
-
-function parseBoolean(raw: Record<string, unknown>, field: string): boolean | undefined {
-  const value = raw[field];
-  if (value === undefined) return undefined;
-  if (typeof value !== "boolean") throw new HttpError(400, `${field} must be true or false`);
-  return value;
 }
 
 function parseStringArray(raw: Record<string, unknown>, field: string): string[] | undefined {
@@ -115,7 +111,7 @@ export async function handleSubtitles(
     if (!requireMethod(request, response, ["POST"])) return true;
     const providerId = decodeURIComponent(probeMatch[1] ?? "");
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
+    const raw = bodyRecordOrEmpty(body);
     if (raw.key !== undefined && (typeof raw.key !== "string" || raw.key.trim().length === 0)) {
       throw new HttpError(400, "key must be a non-empty string");
     }
@@ -169,19 +165,19 @@ export async function handleSubtitles(
   if (path === "/api/subtitles/fetch") {
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
-    const dryRun = parseBoolean(raw, "dryRun") ?? true;
-    const confirm = parseBoolean(raw, "confirm") ?? false;
-    if (!dryRun && !confirm) {
-      throw new HttpError(400, "applying a subtitle fetch requires confirm: true");
-    }
+    const raw = bodyRecordOrEmpty(body);
+    const dryRun = optionalBoolean(raw.dryRun, "dryRun", "dryRun must be true or false") ?? true;
+    requireApplyConfirmation(raw, dryRun, {
+      message: "applying a subtitle fetch requires confirm: true",
+    });
     const catalogKeys = parseStringArray(raw, "catalogKeys");
     const mediaPaths = parseStringArray(raw, "mediaPaths");
     const languages = parseStringArray(raw, "languages");
     const mediaType = parseMediaType(raw.mediaType);
     const limit = raw.limit === undefined ? undefined : Number(raw.limit);
-    if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 500)) {
-      throw new HttpError(400, "limit must be an integer between 1 and 500");
+    const maxLimit = CONFIG.subtitles.listLimitMax.default;
+    if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > maxLimit)) {
+      throw new HttpError(400, `limit must be an integer between 1 and ${maxLimit}`);
     }
     const offset = raw.offset === undefined ? undefined : Number(raw.offset);
     if (offset !== undefined && (!Number.isInteger(offset) || offset < 0)) {
@@ -211,8 +207,11 @@ export async function handleSubtitles(
 
   if (path === "/api/subtitles/runs") {
     if (!requireMethod(request, response, ["GET"])) return true;
-    const limit = integerParam(url, "limit") ?? 50;
-    if (limit < 1 || limit > 500) throw new HttpError(400, "limit must be between 1 and 500");
+    const limit = integerParam(url, "limit") ?? CONFIG.subtitles.listLimitDefault.default;
+    const maxLimit = CONFIG.subtitles.listLimitMax.default;
+    if (limit < 1 || limit > maxLimit) {
+      throw new HttpError(400, `limit must be between 1 and ${maxLimit}`);
+    }
     send(response, 200, { runs: listSubtitleRunsView(limit) });
     return true;
   }
@@ -230,10 +229,9 @@ export async function handleSubtitles(
   if (undoPath !== null) {
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
-    const dryRun = parseBoolean(raw, "dryRun") ?? true;
-    const confirm = parseBoolean(raw, "confirm") ?? false;
-    if (!dryRun && !confirm) throw new HttpError(400, "undoing requires confirm: true");
+    const raw = bodyRecordOrEmpty(body);
+    const dryRun = optionalBoolean(raw.dryRun, "dryRun", "dryRun must be true or false") ?? true;
+    requireApplyConfirmation(raw, dryRun, { message: "undoing requires confirm: true" });
     const report = await undoSubtitleRun(decodeURIComponent(undoPath[1] ?? ""), {
       dryRun,
       actor,

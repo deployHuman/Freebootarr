@@ -18,6 +18,7 @@ import { parseReleaseName, type QualitySource, type QualityResolution } from "..
 import { displaySafe } from "../text/names.js";
 import { episodeCoordinatesFromFile } from "./episode-files.js";
 import { LOCAL_NFO_MAX_BYTES, readBoundedTextFile } from "./local-metadata.js";
+import { splitTrailingYear } from "./naming.js";
 
 const MOVIE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".mkv",
@@ -182,9 +183,9 @@ export function tvNameFacts(file: string, fallbackSeries: string): TvNameFacts {
   const rawTitle = displaySafe(release.title);
   // A TV release name (`Show.2024.S01E01`) leaves the year in the title, unlike
   // a film's parsed year field; split it off so the folder template can use it.
-  const titleYear = /\s+((?:19|20)\d{2})$/.exec(rawTitle);
-  const title = titleYear === null ? rawTitle : rawTitle.slice(0, titleYear.index).trim();
-  const year = release.year ?? (titleYear === null ? null : Number(titleYear[1]));
+  const titleYear = splitTrailingYear(rawTitle);
+  const title = titleYear.title;
+  const year = release.year ?? titleYear.year;
   const season = release.seasons[0] ?? folderCoordinates?.seasonNumber ?? null;
   const episode = release.episodes[0] ?? folderCoordinates?.episodeNumber ?? null;
   const episodes =

@@ -10,7 +10,7 @@
 import { createConnection } from "node:net";
 
 import { CONFIG } from "../config/index.js";
-import { readCappedText } from "../http/index.js";
+import { boundedProbeHttp } from "../http/index.js";
 import type { PortState } from "./backends/types.js";
 import { BODY_PREFIX_BYTES } from "./types.js";
 import type { ProbeObservation } from "./types.js";
@@ -73,55 +73,30 @@ export const defaultProbeHttp = async (
   timeoutMs: number,
   signal?: AbortSignal,
   request: { readonly method: "GET" | "POST"; readonly body?: string } = { method: "GET" },
-): Promise<ProbeObservation> => {
-  signal?.throwIfAborted();
-  const controller = new AbortController();
-  const onAbort = (): void => controller.abort();
-  signal?.addEventListener("abort", onAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, {
-      method: request.method,
-      redirect: "manual",
-      signal: controller.signal,
-      headers: {
-        accept: "application/json, text/html;q=0.9, */*;q=0.1",
-        ...(request.body === undefined
-          ? {}
-          : { "content-type": "application/json; charset=utf-8" }),
-      },
-      ...(request.body === undefined ? {} : { body: request.body }),
-    });
-    // A prefix, not the body: the shared reader cancels the stream at the cap
-    // instead of allocating whatever a stranger decides to send. The label
-    // carries no URL, because a probe path may hold a query string.
-    const text = await readCappedText(response, BODY_PREFIX_BYTES, "discovery probe");
-    const headers: Record<string, string> = {};
-    for (const name of [
+): Promise<ProbeObservation> =>
+  boundedProbeHttp({
+    url,
+    timeoutMs,
+    method: request.method,
+    headers: {
+      accept: "application/json, text/html;q=0.9, */*;q=0.1",
+      ...(request.body === undefined
+        ? {}
+        : { "content-type": "application/json; charset=utf-8" }),
+    },
+    ...(request.body === undefined ? {} : { body: request.body }),
+    maxBytes: BODY_PREFIX_BYTES,
+    label: "discovery probe",
+    captureHeaders: [
       "server",
       "x-transmission-session-id",
       "www-authenticate",
       "content-type",
       "location",
-    ]) {
-      const value = response.headers.get(name);
-      if (value !== null) headers[name] = value;
-    }
-    return { open: true, status: response.status, body: text, headers };
-  } catch (error) {
-    // The controller aborts for two different reasons. A caller abort must not
-    // be reported as a timeout; the scan is ending, not the host answering.
-    signal?.throwIfAborted();
-    const code =
-      typeof error === "object" && error !== null && "name" in error
-        ? String((error as { name?: unknown }).name)
-        : "";
-    return { open: false, failure: code === "AbortError" ? "timeout" : "unreachable" };
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", onAbort);
-  }
-};
+    ],
+    bodyReadFailure: "fail",
+    signal,
+  });
 
 /**
  * Frame an SCGI request.

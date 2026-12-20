@@ -940,8 +940,8 @@ test("a rejecting quality gate wins over a deferred policy validation", () => {
   const merged = combineValidation(
     {
       outcome: "deferred",
-      gate: "policy_defer",
-      reasons: [{ code: "policy_defer", severity: "defer", message: "wait", source: "test:policy" }],
+      gate: "delay_not_elapsed",
+      reasons: [{ code: "delay_not_elapsed", severity: "defer", message: "wait", source: "test:policy" }],
     },
     [
       {
