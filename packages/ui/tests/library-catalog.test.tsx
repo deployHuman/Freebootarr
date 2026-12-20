@@ -578,6 +578,141 @@ test("bulk policy applies to every checked title without restoring a selection c
   assertNoForbiddenText();
 });
 
+const MISSING_FILM: CatalogTitleRow = {
+  ...MATRIX,
+  catalogKey: "movie:movie:tmdb:550",
+  subjectId: "tmdb:550",
+  name: "Missing Film",
+  sortName: "Missing Film",
+  status: "missing",
+  tracking: "owned",
+  fileCount: 0,
+  totalBytes: 0,
+  qualityLabels: [],
+  wantedCount: 0,
+  year: 2000,
+  poster: null,
+  lastAddedAt: null,
+};
+
+const MISSING_SHOW: CatalogTitleRow = {
+  ...MATRIX,
+  catalogKey: "tv:series:tvdb:81189",
+  mediaType: "tv",
+  subjectKind: "series",
+  subjectId: "tvdb:81189",
+  name: "Missing Show",
+  sortName: "Missing Show",
+  status: "missing",
+  tracking: "owned",
+  fileCount: 0,
+  totalBytes: 0,
+  qualityLabels: [],
+  wantedCount: 0,
+  year: 2008,
+  poster: null,
+  lastAddedAt: null,
+};
+
+function policyResponse(body: unknown): Response {
+  const update = body as { tracking?: string; favourite?: boolean };
+  return json({
+    policy: {
+      catalogKey: "x",
+      mediaType: "movie",
+      subjectKind: "movie",
+      subjectId: "x",
+      tracking: update.tracking ?? "owned",
+      favourite: update.favourite ?? false,
+      priority: 0,
+      origin: "manual",
+      reason: null,
+      createdAt: "2026-12-11T12:00:00.000Z",
+      updatedAt: "2026-12-11T12:00:00.000Z",
+      updatedBy: "tester",
+    },
+    before: null,
+  });
+}
+
+test("Library cards expose the title's next step and quick policy actions", async () => {
+  const patches: FetchCall[] = [];
+  stub = installFetch(route((call) => {
+    if (call.method === "PATCH" && call.url.startsWith("/api/library/policy/")) {
+      patches.push(call);
+      return policyResponse(call.body);
+    }
+    if (call.url.startsWith("/api/library/catalog?")) {
+      return json(catalogBody([MATRIX, ABBEY, MISSING_FILM, MISSING_SHOW]));
+    }
+    return null;
+  }));
+
+  render(<LibraryPage />);
+  await screen.findByRole("button", { name: "Open The Matrix" });
+
+  const viewWanted = screen.getByRole("link", { name: "View Abbey Road in Wanted" });
+  assert.equal(
+    viewWanted.getAttribute("href"),
+    "/discover?view=wanted&media=music&title=music%3Arelease-group%3Arg-abbey",
+  );
+
+  const heart = screen.getByRole("button", { name: "Favourite The Matrix" });
+  assert.equal(heart.getAttribute("aria-pressed"), "false");
+  fireEvent.click(heart);
+  assert.ok(await screen.findByText("The Matrix is now a favourite."));
+  await waitFor(() => assert.deepEqual(patches[0]?.body, { favourite: true }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Track Missing Film" }));
+  assert.ok(await screen.findByText("Missing Film: tracking set to Wanted."));
+  await waitFor(() => assert.deepEqual(patches[1]?.body, { tracking: "all" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Follow Missing Show" }));
+  assert.ok(await screen.findByText("Missing Show: tracking set to Forward."));
+  await waitFor(() => assert.deepEqual(patches[2]?.body, { tracking: "future" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Abbey Road" }));
+  assert.ok(await screen.findByRole("menuitem", { name: "Fix match" }));
+  assert.ok(
+    screen.getByRole("menuitem", { name: "Wanted — add a missing release to Wanted (current)" }),
+  );
+  assertNoForbiddenText();
+});
+
+test("selection mode hides the card overlay actions", async () => {
+  stub = installFetch(route((call) => {
+    if (call.url.startsWith("/api/library/catalog?")) return json(catalogBody([MATRIX]));
+    return null;
+  }));
+
+  render(<LibraryPage />);
+  await screen.findByRole("button", { name: "Open The Matrix" });
+  assert.ok(screen.getByRole("button", { name: "Favourite The Matrix" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Select" }));
+  assert.equal(screen.queryByRole("button", { name: "Favourite The Matrix" }), null);
+
+  fireEvent.click(screen.getByRole("button", { name: "Done selecting" }));
+  assert.ok(await screen.findByRole("button", { name: "Favourite The Matrix" }));
+});
+
+test("a review-only title offers Fix match as its centre action", async () => {
+  const reviewTitle: CatalogTitleRow = { ...MATRIX, metadataState: "review" };
+  stub = installFetch(route((call) => {
+    if (call.url.startsWith("/api/library/review?")) {
+      return json({ candidates: [CANDIDATE], page: { limit: 50, offset: 0, returned: 1 } });
+    }
+    if (call.url.startsWith("/api/library/catalog?")) return json(catalogBody([reviewTitle]));
+    return null;
+  }));
+
+  render(<LibraryPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Fix match for The Matrix" }));
+
+  assert.ok(await screen.findByRole("button", { name: "Use this match" }));
+  assert.equal(new URLSearchParams(window.location.search).get("match"), MATRIX.catalogKey);
+});
+
 test("a refused policy route is reported, not presented as saved", async () => {
   stub = installFetch(route((call) => {
     if (call.url === "/api/library/catalog/movie%3Amovie%3Atmdb%3A603") {

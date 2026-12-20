@@ -402,6 +402,25 @@ a.brand:hover { text-decoration: none; }
 .button.danger { color: var(--red); border-color: #4a2126; background: transparent; }
 .button.small { padding: 4px 9px; font-size: 12px; }
 
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+.icon-button svg { display: block; width: 18px; height: 18px; }
+.icon-button:hover:not(:disabled), .icon-button:focus-visible { background: var(--surface-3); }
+.icon-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.icon-button[aria-pressed="true"] { color: var(--amber); }
+
 .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .toolbar .field { min-width: 130px; }
 

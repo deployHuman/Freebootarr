@@ -21,7 +21,7 @@ export function BrowseDetailDrawer({
   bestQuality,
   onBestQualityChange,
   isWanted,
-  action,
+  actions,
   onDismiss,
   onClose,
   onAdded,
@@ -36,7 +36,7 @@ export function BrowseDetailDrawer({
   bestQuality: Set<string>;
   onBestQualityChange: (id: string, checked: boolean) => void;
   isWanted: (tile: BrowseTile) => boolean;
-  action: (tile: BrowseTile, fromDetail?: boolean) => ReactNode;
+  actions: (tile: BrowseTile) => ReactNode;
   onDismiss: (tile: Extract<BrowseTile, { kind: "screen" }>) => void;
   onClose: () => void;
   onAdded: (tile: BrowseTile) => void;
@@ -84,7 +84,7 @@ export function BrowseDetailDrawer({
             </label>
           )}
           <div className="toolbar">
-            {action(detailTile, true)}
+            {actions(detailTile)}
             {detailTile.kind === "screen" && !isWanted(detailTile) && (
               <Button small variant="ghost" onClick={() => onDismiss(detailTile)} disabled={busy}>Not interested</Button>
             )}

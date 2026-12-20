@@ -18,10 +18,10 @@ In sidebar order, with secondary routes noted. **State** is the matrix status
 | `/dashboard` | Read-only Overview: windowed totals for downloads, releases, music discovery, imported size, log issues and library size; a 30-day activity chart; per-media cards; mapped folders with disk space; log and job health; and the latest events. `Today`, `7 days` and `30 days` switch the summary window; the evaluator is gone | ready |
 | `/setup` | Secondary, linked from Settings → Settings tools: first-run/restartable wizard with discovered apps, external lookups, server-side folder browsing and selection with the media switches, a download client, and a site | ready |
 | `/taste` | Music Profile with searchable genres, saved and blocked artists, and a last-run recommendation shelf. Favourites reviews Jellyfin or Emby hearts across artists, movies and series. Artist drawers show MusicBrainz facts and candidate drawers show the source evidence. | ready |
-| `/discover` | One workspace: Browse TMDB shelves and title search or the latest music recommendations; switch in place to Wanted for artwork, scoped selection, bulk previews, and manual tools. Both views support Grid/List and a detail drawer. Link directly to Wanted with `?view=wanted` | ready |
+| `/discover` | One workspace: Browse TMDB shelves and title search or the latest music recommendations; switch in place to Wanted for artwork, scoped selection, bulk previews, and manual tools. Both views support Grid/List and a detail drawer. Grid cards reveal Want/View Wanted and the rest of the actions over the artwork on hover or keyboard focus; List keeps the same actions inline. Link directly to Wanted with `?view=wanted` | ready |
 | `/downloads` | Every tracked grab — active, finished, imported or failed — merged newest first with its release title, state, client, search and state filter, expandable attempt chain, and deep links via `?q=<grabId>`; the **In client** view (`?view=clients&client=…`) lists every torrent each configured or legacy qBittorrent client holds, including finished and seeding, with search and state filtering | ready |
 | `/events` | The append-only feed, filtered by class, type, media and decision outcome/gate/reason/release key, with expandable explanation cards; also the notification webhook with a test send | ready |
-| `/library` | The title catalog: posters, filters, bulk policy and a detail drawer over the placement ledger | ready |
+| `/library` | The title catalog: posters, filters, bulk policy, card actions on hover or keyboard focus (View Wanted, Track, Fix match, favourite and tracking menu) and a detail drawer over the placement ledger | ready |
 | `/library?panel=scan` | Scan and add existing files; browse history, organise and repair tags explicitly | ready |
 | `/library?panel=matches` / `?panel=music-enrichment` / `?panel=unmatched` | Needs attention: suggested metadata matches grouped by title, music enrichment review/failed/partial rows with candidates and unmatched files, or unidentified files from a scan | ready |
 | `/library?panel=tools` | File ledger, metadata refresh, Music enrichment (queue and revert MP3/FLAC tags and album sidecars), reversible artwork/NFO writes, and previewing missing tracked items before adding them to Wanted | ready |
@@ -67,6 +67,7 @@ them. There is exactly one place to change a vocabulary.
 ```
 app/            one directory per route, all client components
 components/     Shell (nav + topbar), Brand (mark + lockup), ui primitives, dashboard/ (Overview chart and formatting)
+components/media-collection/  shared poster grid/list tiles, selection, drawers and the hover action overlay
 lib/api.ts      the only place that knows where the API lives
 lib/types.ts    the wire contract, written by hand
 lib/useApi.ts   fetch on mount, reload on demand

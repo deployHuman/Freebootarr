@@ -29,7 +29,7 @@ import type {
   LibraryRow,
 } from "../../lib/types";
 import { TRACKING_BY_MEDIA, patchPolicy, policyFailureText, trackingHelp } from "./CatalogPolicy";
-import { baseName, fileLabel, titleTile } from "./CatalogTile";
+import { baseName, fileLabel, titleTile, wantedHref } from "./CatalogTile";
 
 interface EpisodeFile {
   readonly file: LibraryRow;
@@ -176,9 +176,7 @@ export function CatalogTitleDrawer({
               detail.data.candidates.some((candidate) => candidate.state === "pending")) && (
               <div className="toolbar">
                 {detail.data.title.wantedCount > 0 && (
-                  <Link className="button small" href={`/discover?${new URLSearchParams({
-                    view: "wanted", media: detail.data.title.mediaType, title: detail.data.title.catalogKey,
-                  })}`}>View in Wanted</Link>
+                  <Link className="button small" href={wantedHref(detail.data.title)}>View in Wanted</Link>
                 )}
                 {(detail.data.title.metadataState === "review" ||
                   detail.data.candidates.some((candidate) => candidate.state === "pending")) && (

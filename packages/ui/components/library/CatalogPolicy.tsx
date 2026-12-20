@@ -55,6 +55,17 @@ export function trackingHelp(media: MediaType): string {
   return "Wanted lets the library backfill add a missing movie to Wanted, where acquisition searches for a release. Owned keeps the file and pursues nothing; Never hides the title from discovery. Nothing runs on a schedule for tracked movies.";
 }
 
+export function trackingOption(media: MediaType, value: CatalogTracking): TrackingOption | undefined {
+  return TRACKING_BY_MEDIA[media].find((entry) => entry.value === value);
+}
+
+/** The short verb from an option label, for status lines and button tooltips. */
+export function trackingName(media: MediaType, value: CatalogTracking): string {
+  const label = trackingOption(media, value)?.label ?? value;
+  const [name] = label.split(" — ");
+  return name ?? value;
+}
+
 export function policyFailureText(failure: unknown): string {
   if (failure instanceof ApiError && failure.status === 404) {
     return "This server does not serve the catalog policy route yet, so nothing was saved. The change can be retried once that route is deployed.";
@@ -62,9 +73,15 @@ export function policyFailureText(failure: unknown): string {
   return errorText(failure);
 }
 
+/** A partial update: the policy route keeps every field the body omits. */
+export type PolicyPatch = {
+  readonly tracking?: CatalogTracking;
+  readonly favourite?: boolean;
+};
+
 export function patchPolicy(
   catalogKey: string,
-  body: { tracking: CatalogTracking; favourite: boolean },
+  body: PolicyPatch,
 ): Promise<LibraryPolicyResponse> {
   return apiJson<LibraryPolicyResponse>(
     `/api/library/policy/${encodeURIComponent(catalogKey)}`,

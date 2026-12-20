@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { api, apiJson, errorText } from "../../lib/api";
 import type { MediaType } from "../../lib/types";
 import { refreshDiscovery } from "../../lib/media-quality";
-import { ActionMenu, Badge, Button, Empty, ErrorNote, Field, Loading, WarningNote, formatRelative, type ActionMenuItem } from "../ui";
-import { Collection, SelectionBar, type Layout } from "../media-collection/MediaCollection";
+import { Badge, Button, Empty, ErrorNote, Field, Loading, WarningNote, formatRelative, type ActionMenuItem } from "../ui";
+import { Collection, SelectionBar, TileActions, type Layout, type TileOverlay } from "../media-collection/MediaCollection";
 import styles from "./discover.module.css";
 import { useBrowseFeed, screenTile, musicTile, type BrowseTile } from "./BrowseFeed";
 import { BrowseDetailDrawer } from "./BrowseDetails";
@@ -235,18 +235,43 @@ export function Browse({
   };
 
   const isWanted = (tile: BrowseTile) => tile.badge !== undefined || saved.has(tile.id);
-  const action = (tile: BrowseTile, fromDetail = false) => isWanted(tile)
-    ? <Button small ariaLabel={`View ${tile.title} in Wanted`} onClick={() => onWanted(tile.id)}>View Wanted</Button>
-    : futureOnly.has(tile.id) ? <Badge tone="neutral">Tracking future seasons</Badge>
-    : <div style={{ display: "flex", gap: "4px", alignItems: "center", flexWrap: "wrap" }}>
-        <Button small variant="primary" ariaLabel={`Want ${tile.title}`} disabled={busy}
-          onClick={() => void want([tile], bestQuality.has(tile.id) ? "best" : undefined)}>Want</Button>
-        <ActionMenu
-          label={`More actions for ${tile.title}`}
-          items={menuItems(tile, fromDetail)}
-          onOpen={tile.kind === "screen" ? () => void loadImdb(tile) : undefined}
-        />
-      </div>;
+  const tileOverlay = (tile: BrowseTile, fromDetail = false): TileOverlay | undefined => {
+    if (futureOnly.has(tile.id)) return undefined;
+    if (isWanted(tile)) {
+      return {
+        primary: {
+          id: "view-wanted",
+          icon: "check",
+          text: "View Wanted",
+          label: `View ${tile.title} in Wanted`,
+          title: "Open this title in Wanted",
+          onClick: () => onWanted(tile.id),
+        },
+      };
+    }
+    const items = menuItems(tile, fromDetail);
+    return {
+      primary: {
+        id: "want",
+        icon: "plus",
+        text: "Want",
+        label: `Want ${tile.title}`,
+        title: tile.media === "tv"
+          ? `Want — ${(modes[tile.id] ?? defaultMode) === "all" ? "all aired seasons" : "latest season + future"}`
+          : "Add to Wanted",
+        disabled: busy,
+        onClick: () => void want([tile], bestQuality.has(tile.id) ? "best" : undefined),
+      },
+      menu: items.length === 0 ? undefined : {
+        label: `More actions for ${tile.title}`,
+        items,
+        onOpen: tile.kind === "screen" ? () => void loadImdb(tile) : undefined,
+      },
+    };
+  };
+  const displayTiles = tiles.map((tile) => futureOnly.has(tile.id) && tile.badge === undefined
+    ? { ...tile, badge: { label: "Tracking future seasons", tone: "neutral" } }
+    : tile);
   const detailTile = detail === null ? null : tiles.find((tile) => tile.id === detail.id) ?? detail;
   const screenError = currentFeed.error;
   const loadingNow = media === "music"
@@ -379,11 +404,11 @@ export function Browse({
         </Empty>
       ) : (
         <Collection label={media === "music" ? "Music recommendations" : term === "" ? heading : "Search results"}
-          tiles={tiles} layout={layout} onOpen={setDetail}
+          tiles={displayTiles} layout={layout} onOpen={setDetail}
           select={!selecting ? undefined : (tile) => isWanted(tile) || futureOnly.has(tile.id) ? null : ({
             checked: selected.has(tile.id), disabled: busy, onToggle: () => toggle(tile.id),
           })}
-          action={selecting ? undefined : (tile) => action(tile)} />
+          overlay={selecting ? undefined : (tile) => tileOverlay(tile)} />
       )}
       {media !== "music" && !loadingNow && !isSearching && currentFeed.cards.length > 0 && (
         <div className={styles.more}>
@@ -420,7 +445,12 @@ export function Browse({
           bestQuality={bestQuality}
           onBestQualityChange={onBestQualityChange}
           isWanted={isWanted}
-          action={action}
+          actions={(tile) => {
+            const overlay = tileOverlay(tile, true);
+            return overlay === undefined
+              ? <Badge tone="neutral">Tracking future seasons</Badge>
+              : <TileActions overlay={overlay} />;
+          }}
           onDismiss={(tile) => {
             void dismiss(tile);
           }}
