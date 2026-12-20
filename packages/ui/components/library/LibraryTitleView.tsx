@@ -100,32 +100,40 @@ function episodeLabel(season: number | null, episode: number | null): string | n
 }
 
 function FileRow({
-  file, episode, onOpen,
+  file, episode, expanded, onToggle,
 }: {
   file: LibraryRow;
   episode?: string | null;
-  onOpen: () => void;
+  expanded: boolean;
+  onToggle: () => void;
 }) {
   const name = baseName(file.path);
   return (
-    <li className={styles.titleFileRow}>
-      {episode !== null && episode !== undefined && (
-        <span className={styles.titleFileEpisode}>{episode}</span>
-      )}
+    <li className={styles.titleFileItem} data-open={expanded ? "true" : undefined}>
       <button
         type="button"
-        className={styles.titleFileMain}
-        onClick={onOpen}
+        className={styles.titleFileRow}
+        onClick={onToggle}
+        aria-expanded={expanded}
         aria-label={name}
         title={file.path}
       >
+        {episode !== null && episode !== undefined && (
+          <span className={styles.titleFileEpisode}>{episode}</span>
+        )}
         <span className={styles.titleFileName}>{name}</span>
+        <span className={styles.titleFileSize}>{formatGroupBytes(file.sizeBytes)}</span>
+        <span className={styles.titleFileQuality}>
+          {file.quality === null ? "Unrated" : file.quality.label}
+        </span>
+        <span className={styles.titleFileOrigin}>{FILE_ORIGIN_LABEL[file.origin]}</span>
+        <span className={styles.titleFileChevron} aria-hidden="true">{expanded ? "▾" : "▸"}</span>
       </button>
-      <span className={styles.titleFileSize}>{formatGroupBytes(file.sizeBytes)}</span>
-      <span className={styles.titleFileQuality}>
-        {file.quality === null ? "Unrated" : file.quality.label}
-      </span>
-      <span className={styles.titleFileOrigin}>{FILE_ORIGIN_LABEL[file.origin]}</span>
+      {expanded && (
+        <div className={styles.titleFileDetails}>
+          <FileDetails id={file.id} />
+        </div>
+      )}
     </li>
   );
 }
@@ -144,6 +152,7 @@ export function LibraryTitleView({
   const [tracking, setTracking] = useState<CatalogTracking | null>(null);
   const [favourite, setFavourite] = useState<boolean | null>(null);
   const [fileId, setFileId] = useState<number | null>(null);
+  const toggleFile = (id: number) => setFileId((current) => current === id ? null : id);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -336,20 +345,14 @@ export function LibraryTitleView({
       )}
 
       <TitleSection
-        title={fileId === null ? "Files" : "File details"}
-        action={fileId !== null ? (
-          <Button small variant="ghost" onClick={() => setFileId(null)}>Back to title</Button>
-        ) : data.files.length > 0 ? (
+        title="Files"
+        action={data.files.length > 0 ? (
           <Badge tone="neutral">
             {data.files.length} {data.files.length === 1 ? "file" : "files"}
           </Badge>
         ) : undefined}
       >
-        {fileId !== null ? (
-          <div className={styles.titlePanel}>
-            <FileDetails key={fileId} id={fileId} />
-          </div>
-        ) : data.files.length === 0 ? (
+        {data.files.length === 0 ? (
           <div className={styles.titlePanel}>
             <p className={styles.titlePanelHelp}>No local files yet.</p>
           </div>
@@ -373,7 +376,8 @@ export function LibraryTitleView({
                       key={file.id}
                       file={file}
                       episode={episodeLabel(group.season, episode)}
-                      onOpen={() => setFileId(file.id)}
+                      expanded={fileId === file.id}
+                      onToggle={() => toggleFile(file.id)}
                     />
                   ))}
                 </ul>
@@ -383,7 +387,12 @@ export function LibraryTitleView({
         ) : (
           <ul className={styles.titleFileList}>
             {data.files.map((file) => (
-              <FileRow key={file.id} file={file} onOpen={() => setFileId(file.id)} />
+              <FileRow
+                key={file.id}
+                file={file}
+                expanded={fileId === file.id}
+                onToggle={() => toggleFile(file.id)}
+              />
             ))}
           </ul>
         )}
