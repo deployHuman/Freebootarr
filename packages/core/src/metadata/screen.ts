@@ -37,6 +37,14 @@ export {
   mapScreenTitle,
   screenDetailsFromTitle,
 } from "./screen/title.js";
+export {
+  screenTitleFacts,
+} from "./screen/facts.js";
+export type {
+  ScreenCastFact,
+  ScreenSeasonFact,
+  ScreenTitleFacts,
+} from "./screen/facts.js";
 export type {
   ScreenArtwork,
   ScreenArtworkKind,

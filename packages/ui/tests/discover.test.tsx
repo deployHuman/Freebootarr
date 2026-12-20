@@ -117,6 +117,109 @@ function mediaBody(enabled: string[] = ["movie", "tv", "music"]): Record<string,
   return { media: [], enabled, count: enabled.length };
 }
 
+function detailsBody(catalogKey: string | null): Record<string, unknown> {
+  const key = catalogKey ?? "movie:movie:tmdb:603";
+  if (key.startsWith("tv:")) {
+    return {
+      catalogKey: key,
+      mediaType: "tv",
+      provider: "tmdb",
+      providerId: "1399",
+      subjectKind: "series",
+      subjectId: "tmdb:1399",
+      title: "Game of Thrones",
+      originalTitle: "Game of Thrones",
+      year: 2011,
+      overview: "Noble houses vie for the throne.",
+      genres: ["Drama", "Sci-Fi & Fantasy"],
+      runtimeMinutes: 54,
+      state: "new",
+      posterPath: "/1399-poster.jpg",
+      backdropPath: "/1399-backdrop.jpg",
+      logoPath: "/1399-logo.png",
+      backdrops: ["/1399-backdrop.jpg"],
+      logos: ["/1399-logo.png"],
+      cast: [{ id: "1", name: "Emilia Clarke", character: "Daenerys Targaryen", order: 0, profilePath: "/emilia.jpg" }],
+      seasons: [{
+        seasonNumber: 1, name: "Season 1", overview: "Winter is coming.",
+        airDate: "2011-04-17", episodeCount: 10, posterPath: "/s1.jpg",
+      }],
+      collection: null,
+      tagline: "Winter is coming.",
+      certification: "TV-MA",
+      releaseDate: "2011-04-17",
+      endDate: "2019-05-19",
+      status: "Ended",
+      homepage: null,
+      countries: ["United States of America"],
+      studios: ["HBO"],
+      directors: [],
+      writers: [],
+      creators: ["David Benioff", "D. B. Weiss"],
+      keywords: ["fantasy"],
+      imdbId: "tt0944947",
+      tmdbId: "1399",
+      tvdbId: "121361",
+      recommendations: [card({
+        id: "tv:series:tmdb:94997",
+        mediaType: "tv",
+        subjectKind: "series",
+        providerId: "94997",
+        subjectId: "tmdb:94997",
+        catalogKey: "tv:series:tmdb:94997",
+        title: "House of the Dragon",
+        originalTitle: "House of the Dragon",
+        year: 2022,
+        posterPath: "/hotd.jpg",
+        state: "wanted",
+      })],
+      ratings: [{ source: "IMDb", value: 9.2, scale: 10 }],
+      ratingsWarning: null,
+    };
+  }
+  return {
+    catalogKey: key,
+    mediaType: "movie",
+    provider: "tmdb",
+    providerId: "603",
+    subjectKind: "movie",
+    subjectId: "tmdb:603",
+    title: "The Matrix",
+    originalTitle: "The Matrix",
+    year: 1999,
+    overview: "A hacker learns the truth.",
+    genres: ["Action"],
+    runtimeMinutes: 136,
+    state: "new",
+    posterPath: "/matrix.jpg",
+    backdropPath: "/603-backdrop.jpg",
+    logoPath: null,
+    backdrops: ["/603-backdrop.jpg"],
+    logos: [],
+    cast: [{ id: "2", name: "Keanu Reeves", character: "Neo", order: 0, profilePath: "/keanu.jpg" }],
+    seasons: [],
+    collection: null,
+    tagline: "Welcome to the Real World.",
+    certification: "R",
+    releaseDate: "1999-03-31",
+    endDate: null,
+    status: "Released",
+    homepage: null,
+    countries: ["United States of America"],
+    studios: ["Warner Bros."],
+    directors: ["Lana Wachowski", "Lilly Wachowski"],
+    writers: ["Lana Wachowski"],
+    creators: [],
+    keywords: ["cyberpunk"],
+    imdbId: "tt0133093",
+    tmdbId: "603",
+    tvdbId: null,
+    recommendations: [],
+    ratings: [{ source: "TMDB", value: 7.5, scale: 10 }],
+    ratingsWarning: null,
+  };
+}
+
 function baseHandler(respond: (call: FetchCall) => Response | Promise<Response> | null) {
   return (call: FetchCall): Response | Promise<Response> => {
     if (call.url === "/api/overview") return json(overviewFixture());
@@ -170,13 +273,7 @@ function baseHandler(respond: (call: FetchCall) => Response | Promise<Response> 
       });
     }
     if (url.pathname === "/api/discover/details") {
-      return json({
-        catalogKey: url.searchParams.get("catalogKey"),
-        title: "Game of Thrones", year: 2011, overview: "Noble houses vie for the throne.",
-        genres: ["Drama", "Sci-Fi & Fantasy"], runtimeMinutes: 54,
-        cast: [{ name: "Emilia Clarke", character: "Daenerys Targaryen" }],
-        imdbId: "tt0944947", ratings: [{ source: "IMDb", value: 9.2, scale: 10 }], ratingsWarning: null,
-      });
+      return json(detailsBody(url.searchParams.get("catalogKey")));
     }
     throw new Error(`unexpected fetch: ${call.method} ${call.url}`);
   };
@@ -224,18 +321,27 @@ test("the workspace switches media and shows music picks without starting a run"
   assert.ok(calls.some((call) => call.url.startsWith("/api/discover?media=tv")));
   assert.equal(calls.some((call) => call.url.startsWith("/api/discover/details")), false);
   fireEvent.click(screen.getByRole("button", { name: "Open Game of Thrones" }));
-  const drawer = within(screen.getByRole("dialog"));
-  assert.ok(drawer.getByLabelText("Season mode for Game of Thrones"));
-  assert.ok(await drawer.findByText("Daenerys Targaryen"));
-  assert.ok(drawer.getByText("Sci-Fi & Fantasy"));
-  assert.ok(drawer.getByText("9.2 / 10"));
-  assert.equal(drawer.getByRole("link", { name: "View on IMDb" }).getAttribute("href"), "https://www.imdb.com/title/tt0944947/");
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  assert.ok(await screen.findByLabelText("Season mode for Game of Thrones"));
+  assert.ok(await screen.findByText("Daenerys Targaryen"));
+  assert.ok(screen.getByText("Sci-Fi & Fantasy"));
+  assert.ok(screen.getByText("9.2 / 10"));
+  assert.equal(screen.getByRole("link", { name: "View on IMDb" }).getAttribute("href"), "https://www.imdb.com/title/tt0944947/");
+  assert.ok(document.querySelector('img[src="https://image.tmdb.org/t/p/w1280/1399-backdrop.jpg"]'));
+  assert.ok(document.querySelector('img[src="https://image.tmdb.org/t/p/w500/1399-logo.png"]'));
+  assert.ok(document.querySelector('img[src="https://image.tmdb.org/t/p/h632/emilia.jpg"]'));
+  assert.ok(document.querySelector('img[src="https://image.tmdb.org/t/p/w342/s1.jpg"]'));
+  assert.ok(screen.getByRole("button", { name: "Use backdrop 1 as the backdrop" }));
+  assert.ok(screen.getByRole("link", { name: "Logo 1" }));
+  assert.ok(screen.getByRole("heading", { name: "Seasons" }));
+  assert.ok(await screen.findByRole("heading", { name: "More like this" }));
+  assert.ok(screen.getByRole("button", { name: /House of the Dragon/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Back to Discover/ }));
 
-  fireEvent.click(tabs.getByRole("button", { name: "Music" }));
+  const tabsAgain = within(await screen.findByRole("group", { name: "Discover media" }));
+  fireEvent.click(tabsAgain.getByRole("button", { name: "Music" }));
   assert.ok(await screen.findByText("An Album"));
   fireEvent.click(screen.getByRole("button", { name: "Open An Album" }));
-  assert.ok(screen.getByText("Matched your taste for power metal."));
+  assert.ok(await screen.findByText("Matched your taste for power metal."));
   assert.ok(document.querySelector('img[src*="coverartarchive.org/release/"]'));
   assert.equal(calls.some((call) => call.method === "POST"), false);
 });
@@ -345,11 +451,10 @@ test("Want and Dismiss post the card identity, and TV sends the selected mode", 
   fireEvent.click(tabs.getByRole("button", { name: "TV" }));
   assert.ok(await screen.findByText("Game of Thrones"));
   fireEvent.click(screen.getByRole("button", { name: "Open Game of Thrones" }));
-  const drawer = within(await screen.findByRole("dialog"));
-  const mode = screen.getByLabelText<HTMLSelectElement>("Season mode for Game of Thrones");
+  const mode = await screen.findByLabelText<HTMLSelectElement>("Season mode for Game of Thrones");
   assert.equal(mode.value, "latest");
   fireEvent.change(mode, { target: { value: "all" } });
-  fireEvent.click(drawer.getByRole("button", { name: "Want Game of Thrones" }));
+  fireEvent.click(screen.getByRole("button", { name: "Want Game of Thrones" }));
   await waitFor(() => {
     assert.ok(
       calls.some(
@@ -368,10 +473,11 @@ test("Want and Dismiss post the card identity, and TV sends the selected mode", 
   );
   assert.deepEqual(tvWant?.body, { media: "tv", tmdbId: "1399", mode: "all" });
 
-  fireEvent.click(drawer.getByRole("button", { name: "Close" }));
-  fireEvent.click(tabs.getByRole("button", { name: "Movies" }));
+  fireEvent.click(screen.getByRole("button", { name: /Back to Discover/ }));
+  const tabsAgain = within(await screen.findByRole("group", { name: "Discover media" }));
+  fireEvent.click(tabsAgain.getByRole("button", { name: "Movies" }));
   fireEvent.click(await screen.findByRole("button", { name: "Open The Matrix" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Not interested" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Not interested" }));
   await waitFor(() => {
     assert.ok(calls.some((call) => call.method === "POST" && call.url === "/api/discover/dismiss"));
   });
@@ -392,7 +498,7 @@ test("the Want menu offers best quality, not interested and an IMDb link", async
   await screen.findByText("The Matrix");
   fireEvent.click(screen.getByRole("button", { name: "More actions for The Matrix" }));
   const imdb = await screen.findByRole("menuitem", { name: "Open in IMDb" });
-  assert.equal(imdb.getAttribute("href"), "https://www.imdb.com/title/tt0944947/");
+  assert.equal(imdb.getAttribute("href"), "https://www.imdb.com/title/tt0133093/");
   assert.ok(screen.getByRole("menuitem", { name: "Not interested" }));
 
   fireEvent.click(screen.getByRole("menuitem", { name: "Not interested" }));
@@ -878,24 +984,23 @@ test("availability is manual, reports below-quality releases and force-fetches f
   render(<DiscoverPage />);
   await screen.findByText("The Matrix");
   fireEvent.click(screen.getByRole("button", { name: "Open The Matrix" }));
-  const drawer = within(screen.getByRole("dialog"));
 
-  const check = await drawer.findByRole("button", { name: "Check availability" });
+  const check = await screen.findByRole("button", { name: "Check availability" });
   assert.equal(
     calls.some((call) => call.method === "POST" && call.url === "/api/discover/availability"),
     false,
-    "opening the drawer does not search sites",
+    "opening the title view does not search sites",
   );
   fireEvent.click(check);
-  assert.ok(await drawer.findByText("Below your target quality"));
-  assert.ok(drawer.getByText(/none match your settings/));
+  assert.ok(await screen.findByText("Below your target quality"));
+  assert.ok(screen.getByText(/none match your settings/));
   const checks = calls.filter((call) => call.url === "/api/discover/availability");
   assert.equal(checks.length, 1);
   assert.deepEqual(checks[0]?.body, { media: "movie", tmdbId: "603" });
 
-  fireEvent.click(await drawer.findByRole("button", { name: "Force fetch" }));
-  assert.ok(drawer.getByText(/Force fetch this release\?/));
-  fireEvent.click(drawer.getByRole("button", { name: "Confirm override & grab" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Force fetch" }));
+  assert.ok(screen.getByText(/Force fetch this release\?/));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm override & grab" }));
   await waitFor(() => {
     assert.ok(calls.some((call) => call.url === "/api/discover/fetch" && call.method === "POST"));
   });
@@ -908,6 +1013,6 @@ test("availability is manual, reports below-quality releases and force-fetches f
     confirm: true,
     dryRun: false,
   });
-  assert.ok(await drawer.findByText(/Forced fetch recorded as a manual override/));
+  assert.ok(await screen.findByText(/Forced fetch recorded as a manual override/));
   assert.ok((await screen.findAllByText(/Added The Matrix to Wanted/)).length >= 1);
 });

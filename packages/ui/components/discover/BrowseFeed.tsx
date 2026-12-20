@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "../../lib/api";
+import { DISCOVER_CARD_STATE } from "../../lib/discoverStates";
 import type {
   DiscoverBrowseResponse,
   DiscoverCardView,
@@ -56,7 +57,7 @@ export function screenTile(card: DiscoverCardView): BrowseTile {
     description: [card.year, ...card.genres.slice(0, 2), card.wantedStatus?.summary]
       .filter(Boolean)
       .join(" · "),
-    badge: card.state === "wanted" ? { label: "Wanted", tone: "approved" } : undefined,
+    badge: card.state === DISCOVER_CARD_STATE.wanted ? { label: "Wanted", tone: "approved" } : undefined,
     kind: "screen",
     card,
   };

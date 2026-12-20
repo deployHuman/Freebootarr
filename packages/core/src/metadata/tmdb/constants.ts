@@ -36,6 +36,7 @@ export const SUPPORTED_TMDB_INCLUDES: ReadonlySet<string> = new Set([
   "keywords",
   "release_dates",
   "content_ratings",
+  "recommendations",
   "videos",
 ]);
 

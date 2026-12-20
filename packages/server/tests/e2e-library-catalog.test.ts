@@ -87,6 +87,114 @@ test("the catalog groups a placement into a title and reads it back", async (t) 
   assert.equal((await callJson(app, "/api/library/catalog/not-a-key")).status, 404);
 });
 
+test("a title's cached metadata feeds the rich detail view and extra artwork kinds", async (t) => {
+  const app = await startE2eApp();
+  t.after(() => app.close());
+  seed(app);
+  const details = {
+    originalTitle: "The Matrix",
+    tagline: "Welcome to the Real World.",
+    certification: "R",
+    releaseDate: "1999-03-31",
+    endDate: null,
+    status: "Released",
+    homepage: "https://www.warnerbros.com/movies/matrix",
+    runtimeMinutes: 136,
+    rating: { value: 8.2, votes: 24000 },
+    genres: ["Action", "Science Fiction"],
+    countries: ["United States of America"],
+    studios: ["Warner Bros."],
+    directors: ["Lana Wachowski", "Lilly Wachowski"],
+    writers: ["Lana Wachowski"],
+    creators: [],
+    keywords: ["simulation"],
+    cast: [{
+      id: "2",
+      name: "Keanu Reeves",
+      character: "Neo",
+      order: 0,
+      profilePath: "/keanu.jpg",
+    }],
+    seasons: [],
+    collection: { id: "2344", name: "The Matrix Collection", overview: null },
+    imdbId: "tt0133093",
+    tvdbId: null,
+  };
+  const artworkRefs = [
+    { kind: "poster", ref: { kind: "provider", provider: "tmdb", path: "/matrix.jpg", size: "original" } },
+    { kind: "backdrop", ref: { kind: "provider", provider: "tmdb", path: "/matrix-backdrop.jpg", size: "original" } },
+    { kind: "backdrop", ref: { kind: "provider", provider: "tmdb", path: "/extra-backdrop.jpg", size: "original" } },
+    { kind: "logo", ref: { kind: "provider", provider: "tmdb", path: "/logo.png", size: "original" } },
+    { kind: "banner", ref: { kind: "provider", provider: "fanarttv", path: "https://assets.fanart.tv/fanart/movies/603/banner.jpg", size: "original" } },
+  ];
+  app.core.db()
+    .prepare(
+      `UPDATE subject_metadata
+          SET backdrop_ref_json = ?, details_json = ?, artwork_refs_json = ?
+        WHERE catalog_key = ?`,
+    )
+    .run(
+      JSON.stringify({ kind: "provider", provider: "tmdb", path: "/matrix-backdrop.jpg", size: "original" }),
+      JSON.stringify(details),
+      JSON.stringify(artworkRefs),
+      key,
+    );
+
+  const detail = await callJson(app, `/api/library/catalog/${encodeURIComponent(key)}`);
+  assert.equal(detail.status, 200);
+  const metadata = detail.body.metadata;
+  assert.equal(metadata.tagline, "Welcome to the Real World.");
+  assert.equal(metadata.certification, "R");
+  assert.equal(metadata.status, "Released");
+  assert.equal(metadata.homepage, "https://www.warnerbros.com/movies/matrix");
+  assert.equal(metadata.runtimeMinutes, 136);
+  assert.deepEqual(metadata.rating, { value: 8.2, votes: 24000 });
+  assert.deepEqual(metadata.genres, ["Action", "Science Fiction"]);
+  assert.deepEqual(metadata.directors, ["Lana Wachowski", "Lilly Wachowski"]);
+  assert.deepEqual(metadata.studios, ["Warner Bros."]);
+  assert.deepEqual(metadata.countries, ["United States of America"]);
+  assert.deepEqual(metadata.keywords, ["simulation"]);
+  assert.deepEqual(metadata.cast, [{
+    id: "2",
+    name: "Keanu Reeves",
+    character: "Neo",
+    order: 0,
+    profilePath: "/keanu.jpg",
+  }]);
+  assert.deepEqual(metadata.collection, { id: "2344", name: "The Matrix Collection", overview: null });
+  assert.equal(metadata.imdbId, "tt0133093");
+  assert.equal(metadata.tmdbId, "603");
+  assert.equal(metadata.tvdbId, null);
+  assert.deepEqual(metadata.artworkRefs, [
+    { kind: "poster", provider: "tmdb", path: "/matrix.jpg", size: "original" },
+    { kind: "backdrop", provider: "tmdb", path: "/matrix-backdrop.jpg", size: "original" },
+    { kind: "backdrop", provider: "tmdb", path: "/extra-backdrop.jpg", size: "original" },
+    { kind: "logo", provider: "tmdb", path: "/logo.png", size: "original" },
+    {
+      kind: "banner",
+      provider: "fanarttv",
+      path: "https://assets.fanart.tv/fanart/movies/603/banner.jpg",
+      size: "original",
+    },
+  ]);
+
+  const redirect = async (path: string) =>
+    fetch(`${app.base}${path}`, { redirect: "manual" });
+  const primaryBackdrop = await redirect(`/api/artwork/${encodeURIComponent(key)}/backdrop`);
+  assert.equal(primaryBackdrop.status, 302);
+  assert.equal(primaryBackdrop.headers.get("location"), "https://image.tmdb.org/t/p/original/matrix-backdrop.jpg");
+  const extraBackdrop = await redirect(`/api/artwork/${encodeURIComponent(key)}/backdrop/1`);
+  assert.equal(extraBackdrop.status, 302);
+  assert.equal(extraBackdrop.headers.get("location"), "https://image.tmdb.org/t/p/original/extra-backdrop.jpg");
+  const logo = await redirect(`/api/artwork/${encodeURIComponent(key)}/logo`);
+  assert.equal(logo.status, 302);
+  assert.equal(logo.headers.get("location"), "https://image.tmdb.org/t/p/original/logo.png");
+  const banner = await redirect(`/api/artwork/${encodeURIComponent(key)}/banner`);
+  assert.equal(banner.status, 302);
+  assert.equal(banner.headers.get("location"), "https://assets.fanart.tv/fanart/movies/603/banner.jpg");
+  assert.equal((await redirect(`/api/artwork/${encodeURIComponent(key)}/logo/4`)).status, 404);
+});
+
 test("sidecar rows stay in the ledger but not a title's files or count", async (t) => {
   const app = await startE2eApp();
   t.after(() => app.close());

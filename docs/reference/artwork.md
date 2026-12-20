@@ -1,9 +1,12 @@
 # Artwork: local first, provider as fallback
 
 The catalog stores an artwork *reference*, never image bytes in the database.
-The browser asks `/api/artwork/<catalog-key>/poster`; the route streams a cached
-blob or local file, extracts a cover from the media file, or falls back to the
-provider redirect.
+The browser asks `/api/artwork/<catalog-key>/<kind>[/<index>]` with kinds
+`poster`, `backdrop`, `logo`, `banner`, `landscape`, `clearart` and `discart`;
+the route resolves the stored primary poster/backdrop for index 0, or the
+indexed cached metadata reference for that kind, then streams a cached blob or
+local file, extracts a cover from the media file, or falls back to the provider
+redirect.
 
 ## Order
 

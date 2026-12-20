@@ -25,7 +25,6 @@ import {
   type PolicyPatch,
 } from "./library/CatalogPolicy";
 import { titleOverlay, titleTile } from "./library/CatalogTile";
-import { CatalogTitleDrawer } from "./library/CatalogTitleDrawer";
 
 type CatalogSort = "recent" | "title" | "year" | "priority" | "size";
 
@@ -46,7 +45,7 @@ const SORTS: readonly { value: CatalogSort; label: string }[] = [
 ];
 
 
-export function LibraryCollection({ media, onResetMedia, selected, setSelected, revision, onScan, onReview }: {
+export function LibraryCollection({ media, onResetMedia, selected, setSelected, revision, onScan, onReview, onOpenTitle }: {
   media: MediaScope;
   onResetMedia: () => void;
   selected: ReadonlySet<string>;
@@ -54,6 +53,7 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
   revision: number;
   onScan: () => void;
   onReview: (key: string) => void;
+  onOpenTitle: (catalogKey: string) => void;
 }) {
   const [status, setStatus] = useState<"" | CatalogStatus>("");
   const [query, setQuery] = useState("");
@@ -62,7 +62,6 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
   const [showFilters, setShowFilters] = useState(false);
   const [includeUnowned, setIncludeUnowned] = useState(false);
   const [selecting, setSelecting] = useState(false);
-  const [openTile, setOpenTile] = useState<MediaTile | null>(null);
   const [bulkTracking, setBulkTracking] = useState<CatalogTracking>("owned");
   const [bulkFavourite, setBulkFavourite] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -303,7 +302,8 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
         </Empty>
       ) : (
         <>
-          <Collection label="Library titles" tiles={rows.map(titleTile)} layout={layout} onOpen={setOpenTile}
+          <Collection label="Library titles" tiles={rows.map(titleTile)} layout={layout}
+            onOpen={(tile) => onOpenTitle(tile.id)}
             overlay={overlay}
             select={selecting ? (tile) => ({
               checked: selected.has(tile.id), disabled: busy, onToggle: () => toggleSelected(tile.id),
@@ -364,15 +364,6 @@ export function LibraryCollection({ media, onResetMedia, selected, setSelected, 
           {bulkMessage !== null && <span className="small" role="status">{bulkMessage}</span>}
           {bulkError !== null && <span className="small" role="alert" style={{ color: "var(--red)" }}>{bulkError}</span>}
         </SelectionBar>
-      )}
-
-      {openTile !== null && (
-        <CatalogTitleDrawer
-          tile={openTile}
-          onClose={() => setOpenTile(null)}
-          onChanged={feed.refresh}
-          onReview={(key) => { setOpenTile(null); onReview(key); }}
-        />
       )}
     </div>
   );

@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, apiJson, errorText } from "../../lib/api";
+import { dismissDiscoverTitle, wantDiscoverTitle } from "../../lib/discover-actions";
 import type { MediaType } from "../../lib/types";
 import { refreshDiscovery } from "../../lib/media-quality";
 import { Badge, Button, Empty, ErrorNote, Field, Loading, WarningNote, formatRelative, type ActionMenuItem } from "../ui";
-import { Collection, SelectionBar, TileActions, type Layout, type TileOverlay } from "../media-collection/MediaCollection";
+import { Collection, SelectionBar, type Layout, type TileOverlay } from "../media-collection/MediaCollection";
 import styles from "./discover.module.css";
 import { useBrowseFeed, screenTile, musicTile, type BrowseTile } from "./BrowseFeed";
-import { BrowseDetailDrawer } from "./BrowseDetails";
 import type { WantedRunReport } from "./wanted-types";
 
 export function Browse({
-  media, layout, selecting, query, sort, genre, onGenre, acquisitionOff, onWanted,
+  media, layout, selecting, query, sort, genre, onGenre, acquisitionOff, onWanted, onOpen,
 }: {
   media: MediaType;
   layout: Layout;
@@ -24,15 +24,13 @@ export function Browse({
   onGenre: (genre: number | null) => void;
   acquisitionOff: boolean;
   onWanted: (catalogKey: string) => void;
+  onOpen: (catalogKey: string) => void;
 }) {
-  const [detail, setDetail] = useState<BrowseTile | null>(null);
-  const [modes, setModes] = useState<Record<string, "latest" | "all">>({});
   const [busy, setBusy] = useState(false);
   const [running, setRunning] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [futureOnly, setFutureOnly] = useState<Set<string>>(new Set());
-  const [bestQuality, setBestQuality] = useState<Set<string>>(new Set());
   const [imdbIds, setImdbIds] = useState<Record<string, string | null>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,12 +89,10 @@ export function Browse({
             throw new Error(`Already ${result.item.state}; manage this entry in Wanted.`);
           }
         } else {
-          const mode = modeOverride ?? modes[tile.id] ?? defaultMode;
-          const result = await apiJson<{ seasons: readonly number[] }>("/api/discover/want", "POST", {
-            media: tile.card.mediaType,
-            tmdbId: tile.card.providerId,
-            ...(tile.card.mediaType === "tv" ? { mode } : {}),
-            ...(quality === "best" ? { quality } : {}),
+          const mode = modeOverride ?? defaultMode;
+          const result = await wantDiscoverTitle(tile.card.mediaType, tile.card.providerId, {
+            mode,
+            ...(quality === "best" ? { quality: "best" as const } : {}),
           });
           if (tile.card.mediaType === "tv" && mode === "all") allSeasons = true;
           if (tile.card.mediaType === "tv" && result.seasons.length === 0) tracking.add(tile.id);
@@ -110,12 +106,6 @@ export function Browse({
       setSaved((previous) => new Set([...previous, ...[...succeeded].filter((id) => !tracking.has(id))]));
       if (tracking.size > 0) setFutureOnly((previous) => new Set([...previous, ...tracking]));
       setSelected((previous) => new Set([...previous].filter((id) => !succeeded.has(id))));
-      setBestQuality((previous) => {
-        if (previous.size === 0) return previous;
-        const next = new Set(previous);
-        for (const id of succeeded) next.delete(id);
-        return next;
-      });
       setNotice(
         (group.length === 1
           ? tracking.size === 1 ? `Tracking future seasons of ${group[0]?.title}. None have aired yet.` : `Wanted ${group[0]?.title}.`
@@ -136,11 +126,7 @@ export function Browse({
     setNotice(null);
     setError(null);
     try {
-      await apiJson("/api/discover/dismiss", "POST", {
-        media: tile.card.mediaType,
-        tmdbId: tile.card.providerId,
-      });
-      setDetail(null);
+      await dismissDiscoverTitle(tile.card.mediaType, tile.card.providerId);
       setNotice(`Dismissed ${tile.title}.`);
       refreshDiscovery();
     } catch (failure) {
@@ -257,10 +243,10 @@ export function Browse({
         text: "Want",
         label: `Want ${tile.title}`,
         title: tile.media === "tv"
-          ? `Want — ${(modes[tile.id] ?? defaultMode) === "all" ? "all aired seasons" : "latest season + future"}`
+          ? `Want — ${defaultMode === "all" ? "all aired seasons" : "latest season + future"}`
           : "Add to Wanted",
         disabled: busy,
-        onClick: () => void want([tile], bestQuality.has(tile.id) ? "best" : undefined),
+        onClick: () => void want([tile]),
       },
       menu: items.length === 0 ? undefined : {
         label: `More actions for ${tile.title}`,
@@ -272,7 +258,6 @@ export function Browse({
   const displayTiles = tiles.map((tile) => futureOnly.has(tile.id) && tile.badge === undefined
     ? { ...tile, badge: { label: "Tracking future seasons", tone: "neutral" } }
     : tile);
-  const detailTile = detail === null ? null : tiles.find((tile) => tile.id === detail.id) ?? detail;
   const screenError = currentFeed.error;
   const loadingNow = media === "music"
     ? music.loading && music.data === null
@@ -288,25 +273,6 @@ export function Browse({
   const headingDescription = media === "music"
     ? null
     : term !== "" || genre !== null ? null : shelf?.description ?? null;
-
-  const onModeChange = (id: string, mode: "latest" | "all"): void => {
-    setModes((current) => ({ ...current, [id]: mode }));
-  };
-
-  const onBestQualityChange = (id: string, checked: boolean): void => {
-    setBestQuality((previous) => {
-      const next = new Set(previous);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  };
-
-  const onAdded = (tile: BrowseTile): void => {
-    setSaved((previous) => new Set([...previous, tile.id]));
-    setNotice(`Added ${tile.title} to Wanted.`);
-    refreshDiscovery();
-  };
 
   return (
     <div className="stack">
@@ -404,7 +370,7 @@ export function Browse({
         </Empty>
       ) : (
         <Collection label={media === "music" ? "Music recommendations" : term === "" ? heading : "Search results"}
-          tiles={displayTiles} layout={layout} onOpen={setDetail}
+          tiles={displayTiles} layout={layout} onOpen={(tile) => onOpen(tile.id)}
           select={!selecting ? undefined : (tile) => isWanted(tile) || futureOnly.has(tile.id) ? null : ({
             checked: selected.has(tile.id), disabled: busy, onToggle: () => toggle(tile.id),
           })}
@@ -433,31 +399,6 @@ export function Browse({
         </div>
       )}
       {media !== "music" && <p className="small muted">This product uses the TMDb API but is not endorsed or certified by TMDb.</p>}
-      {detailTile !== null && (
-        <BrowseDetailDrawer
-          tile={detailTile}
-          error={error}
-          notice={notice}
-          busy={busy}
-          defaultMode={defaultMode}
-          modes={modes}
-          onModeChange={onModeChange}
-          bestQuality={bestQuality}
-          onBestQualityChange={onBestQualityChange}
-          isWanted={isWanted}
-          actions={(tile) => {
-            const overlay = tileOverlay(tile, true);
-            return overlay === undefined
-              ? <Badge tone="neutral">Tracking future seasons</Badge>
-              : <TileActions overlay={overlay} />;
-          }}
-          onDismiss={(tile) => {
-            void dismiss(tile);
-          }}
-          onClose={() => setDetail(null)}
-          onAdded={onAdded}
-        />
-      )}
     </div>
   );
 }

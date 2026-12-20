@@ -7,7 +7,7 @@ import type { TileOverlay, TileOverlayAction, MediaTile } from "../media-collect
 import type { CatalogStatus, CatalogTitleRow, CatalogTracking, MediaType } from "../../lib/types";
 import { TRACKING_BY_MEDIA, trackingOption } from "./CatalogPolicy";
 
-const STATUS_TONE: Record<CatalogStatus, string> = {
+export const STATUS_TONE: Record<CatalogStatus, string> = {
   owned: "approved",
   partial: "deferred",
   wanted: "neutral",

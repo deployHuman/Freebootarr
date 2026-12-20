@@ -26,28 +26,17 @@ import type {
   MusicEnrichRevertReport,
 } from "../../lib/types";
 import Link from "next/link";
+import {
+  MUSIC_ENRICHMENT_STATUS_LABEL,
+  MUSIC_ENRICHMENT_STATUS_ORDER,
+  MUSIC_ENRICHMENT_STATUS_TONE,
+  MUSIC_ENRICHMENT_STATUS,
+} from "../../lib/musicEnrichmentStatus";
 
 const ENRICH_PATH = "/api/library/music/enrich";
 const REVERT_PATH = `${ENRICH_PATH}/revert`;
 const QUEUE_PATH = `${ENRICH_PATH}?order=recent&limit=50`;
 const BACKFILL_PAGE_LIMIT = 500;
-
-const STATUS_ORDER = ["pending", "running", "review", "done", "failed", "skipped"] as const;
-const STATUS_LABEL: Record<(typeof STATUS_ORDER)[number], string> = {
-  pending: "queued",
-  running: "running",
-  review: "needs attention",
-  done: "done",
-  failed: "failed",
-  skipped: "skipped",
-};
-
-function statusTone(status: string): "approved" | "rejected" | "deferred" | "neutral" {
-  if (status === "done") return "approved";
-  if (status === "failed") return "rejected";
-  if (status === "review" || status === "pending" || status === "running") return "deferred";
-  return "neutral";
-}
 
 function RevertPlan({
   plan,
@@ -251,7 +240,9 @@ export function MusicEnrichmentPanel({ onChanged }: { onChanged: () => void }) {
   const data = queue.data;
   const counts = data?.counts;
   const rows = data?.rows ?? [];
-  const tracked = counts === undefined ? 0 : STATUS_ORDER.reduce((sum, status) => sum + counts[status], 0);
+  const tracked = counts === undefined
+    ? 0
+    : MUSIC_ENRICHMENT_STATUS_ORDER.reduce((sum, status) => sum + counts[status], 0);
 
   return (
     <div className="stack">
@@ -281,10 +272,10 @@ export function MusicEnrichmentPanel({ onChanged }: { onChanged: () => void }) {
           <div className="chip-row">
             <span className="chip">albums with files · {data.albums}</span>
             <span className="chip">not queued · {data.untracked}</span>
-            {STATUS_ORDER.map((status) =>
+            {MUSIC_ENRICHMENT_STATUS_ORDER.map((status) =>
               counts !== undefined && counts[status] > 0 ? (
                 <span className="chip" key={status}>
-                  {STATUS_LABEL[status]} · {counts[status]}
+                  {MUSIC_ENRICHMENT_STATUS_LABEL[status]} · {counts[status]}
                 </span>
               ) : null,
             )}
@@ -373,14 +364,18 @@ export function MusicEnrichmentPanel({ onChanged }: { onChanged: () => void }) {
                     <tr key={row.catalogKey}>
                       <td className="mono small">{row.catalogKey}</td>
                       <td>
-                        <Badge tone={statusTone(row.status)}>{STATUS_LABEL[row.status]}</Badge>
+                        <Badge tone={MUSIC_ENRICHMENT_STATUS_TONE[row.status]}>
+                          {MUSIC_ENRICHMENT_STATUS_LABEL[row.status]}
+                        </Badge>
                       </td>
                       <td className="mono small">{row.attempts}</td>
                       <td className="mono small">{row.releaseMbid ?? "—"}</td>
                       <td className="small muted">{row.lastError ?? "—"}</td>
                       <td className="small nowrap">{formatDate(row.updatedAt)}</td>
                       <td>
-                        {row.runId !== null && row.status !== "pending" && row.status !== "running" ? (
+                        {row.runId !== null
+                          && row.status !== MUSIC_ENRICHMENT_STATUS.pending
+                          && row.status !== MUSIC_ENRICHMENT_STATUS.running ? (
                           <Button
                             small
                             variant="ghost"

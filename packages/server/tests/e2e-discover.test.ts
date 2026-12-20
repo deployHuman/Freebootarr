@@ -63,8 +63,26 @@ function movieDetails(id: number, title: string) {
     genres: [{ id: 28, name: "Action" }],
     ...(id === 603 ? {
       runtime: 136,
+      tagline: "Welcome to the Real World.",
+      status: "Released",
+      homepage: "https://www.warnerbros.com/movies/matrix",
+      production_companies: [{ id: 1, name: "Warner Bros." }],
+      production_countries: [{ iso_3166_1: "US", name: "United States of America" }],
+      release_dates: {
+        results: [{ iso_3166_1: "US", release_dates: [{ certification: "R" }] }],
+      },
       external_ids: { imdb_id: "tt0133093" },
-      credits: { cast: [{ name: "Keanu Reeves", character: "Neo" }] },
+      credits: {
+        cast: [{ id: 2, name: "Keanu Reeves", character: "Neo", order: 0, profile_path: "/keanu.jpg" }],
+        crew: [{ name: "Lana Wachowski", job: "Director" }],
+      },
+      images: {
+        backdrops: [{ file_path: "/matrix-extra-backdrop.jpg" }],
+        logos: [{ file_path: "/matrix-logo.png" }],
+      },
+      recommendations: {
+        results: [movie(604, "Owned Film")],
+      },
     } : {}),
   };
 }
@@ -75,7 +93,9 @@ function tvDetails(id: number, name: string, seasons: readonly number[]) {
     genres: [{ id: 18, name: "Drama" }],
     ...(id === 1399 ? {
       external_ids: { imdb_id: "tt0944947" },
-      credits: { cast: [{ name: "Emilia Clarke", character: "Daenerys Targaryen" }] },
+      credits: {
+        cast: [{ id: 1, name: "Emilia Clarke", character: "Daenerys Targaryen", order: 0, profile_path: "/emilia.jpg" }],
+      },
     } : {}),
     seasons: seasons.map((season) => ({
       season_number: season,
@@ -567,7 +587,13 @@ test("TV Want defaults to the latest aired season, supports all, and follows the
   const title = await callJson(app, `/api/discover/details?catalogKey=${encodeURIComponent(presentation.body.items[0].catalogKey)}`);
   assert.equal(title.status, 200);
   assert.equal(title.body.imdbId, "tt0944947");
-  assert.deepEqual(title.body.cast, [{ name: "Emilia Clarke", character: "Daenerys Targaryen" }]);
+  assert.deepEqual(title.body.cast, [{
+    id: "1",
+    name: "Emilia Clarke",
+    character: "Daenerys Targaryen",
+    order: 0,
+    profilePath: "/emilia.jpg",
+  }]);
 
   app.core.writeSettings([{ key: "discover.tv_want", value: "all" }], "test");
   const fromSetting = await postJson(app, "/api/discover/want", {
@@ -684,12 +710,35 @@ test("title details use a live operator OMDb key, keep ratings separate and surv
   t.after(() => app.close());
   const publicDetails = await callJson(app, titlePath);
   assert.equal(publicDetails.status, 200);
-  assert.deepEqual(publicDetails.body.cast, [{ name: "Keanu Reeves", character: "Neo" }]);
+  assert.deepEqual(publicDetails.body.cast, [{
+    id: "2",
+    name: "Keanu Reeves",
+    character: "Neo",
+    order: 0,
+    profilePath: "/keanu.jpg",
+  }]);
   assert.deepEqual(publicDetails.body.genres, ["Action"]);
   assert.equal(publicDetails.body.imdbId, "tt0133093");
+  assert.equal(publicDetails.body.tagline, "Welcome to the Real World.");
+  assert.equal(publicDetails.body.certification, "R");
+  assert.equal(publicDetails.body.status, "Released");
+  assert.equal(publicDetails.body.homepage, "https://www.warnerbros.com/movies/matrix");
+  assert.deepEqual(publicDetails.body.directors, ["Lana Wachowski"]);
+  assert.deepEqual(publicDetails.body.studios, ["Warner Bros."]);
+  assert.deepEqual(publicDetails.body.countries, ["United States of America"]);
+  assert.equal(publicDetails.body.backdropPath, "/603-backdrop.jpg");
+  assert.deepEqual(publicDetails.body.backdrops, ["/603-backdrop.jpg", "/matrix-extra-backdrop.jpg"]);
+  assert.equal(publicDetails.body.logoPath, "/matrix-logo.png");
+  assert.deepEqual(publicDetails.body.logos, ["/matrix-logo.png"]);
+  assert.deepEqual(
+    (publicDetails.body.recommendations as Array<{ catalogKey: string; title: string }>)
+      .map((entry) => [entry.catalogKey, entry.title]),
+    [["movie:movie:tmdb:604", "Owned Film"]],
+  );
   assert.deepEqual(publicDetails.body.ratings, [{ source: "TMDB", value: 7.5, scale: 10 }]);
   assert.deepEqual(keys, []);
-  assert.ok(tmdb.requests.some((url) => url.searchParams.get("append_to_response") === "credits,external_ids"));
+  assert.ok(tmdb.requests.some((url) =>
+    url.searchParams.get("append_to_response") === "credits,external_ids,images,recommendations"));
   assert.equal((await callJson(app, "/api/discover/details?catalogKey=music:release:id")).status, 400);
 
   const saveKey = async (value: string) => {

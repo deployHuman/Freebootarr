@@ -1,17 +1,21 @@
 import type { ServerResponse } from "node:http";
 import {
   catalogIdentityOf,
+  DISCOVER_CARD_STATE,
+  discoverStateOf,
   discoverTitleFacts,
   isImdbTitleId,
   mapScreenTitle,
   ProviderError,
   ScreenMetadataService,
   selectSubjectAliases,
+  TMDB_PROVIDER_ID,
   type ScreenRating,
 } from "@freebootarr/core";
 import { HttpError, queryValue, send } from "../http.js";
 import { callProvider } from "../provider-http.js";
 import { requireProvider, type DiscoverDeps } from "./deps.js";
+import { stateSnapshot, wantedCardStatuses, withCardStatus } from "./state.js";
 
 export async function handleDetails(response: ServerResponse, url: URL, deps: DiscoverDeps): Promise<void> {
   const key = queryValue(url, "catalogKey");
@@ -51,7 +55,12 @@ export async function handleDetails(response: ServerResponse, url: URL, deps: Di
   }
   const detailId = tmdbId;
   const details = await callProvider(async () => {
-    const raw = await tmdb.screenDetails(kind, detailId, ["credits", "external_ids"]);
+    const raw = await tmdb.screenDetails(kind, detailId, [
+      "credits",
+      "external_ids",
+      "images",
+      "recommendations",
+    ]);
     const title = mapScreenTitle(kind, raw);
     return { title, ...discoverTitleFacts(title) };
   });
@@ -68,8 +77,60 @@ export async function handleDetails(response: ServerResponse, url: URL, deps: Di
       ratingsWarning = error.message;
     }
   }
-  const { title, year, overview, genres, runtimeMinutes } = details.title;
+  const mediaType = kind === "series" ? "tv" : "movie";
+  const subjectKind = kind === "series" ? "series" : "movie";
+  const snapshot = stateSnapshot(deps);
+  const state = discoverStateOf(
+    { catalogKey: key, provider: TMDB_PROVIDER_ID, providerId: tmdbId, subjectKind },
+    snapshot,
+  );
+  const statuses = await wantedCardStatuses(deps);
+  const wantedStatus = statuses.get(key);
+  const recommendations = details.recommendations
+    .filter((card) => card.catalogKey !== key)
+    .map((card) => withCardStatus({ ...card, state: discoverStateOf(card, snapshot) }, statuses))
+    .filter((card) => card.state !== DISCOVER_CARD_STATE.dismissed);
+  const { title, originalTitle, year, overview, genres, runtimeMinutes } = details.title;
   send(response, 200, {
-    catalogKey: key, title, year, overview, genres, runtimeMinutes, cast: details.cast, imdbId, ratings, ratingsWarning,
+    catalogKey: key,
+    mediaType,
+    provider: TMDB_PROVIDER_ID,
+    providerId: tmdbId,
+    subjectKind,
+    subjectId: `tmdb:${tmdbId}`,
+    title,
+    originalTitle,
+    year,
+    overview,
+    genres,
+    runtimeMinutes,
+    state,
+    ...(state === DISCOVER_CARD_STATE.wanted && wantedStatus !== undefined ? { wantedStatus } : {}),
+    recommendations,
+    cast: details.cast,
+    seasons: details.seasons,
+    collection: details.collection,
+    tagline: details.tagline,
+    certification: details.certification,
+    releaseDate: details.releaseDate,
+    endDate: details.endDate,
+    status: details.status,
+    homepage: details.homepage,
+    countries: details.countries,
+    studios: details.studios,
+    directors: details.directors,
+    writers: details.writers,
+    creators: details.creators,
+    keywords: details.keywords,
+    posterPath: details.posterPath,
+    backdropPath: details.backdropPath,
+    logoPath: details.logoPath,
+    backdrops: details.backdrops,
+    logos: details.logos,
+    imdbId,
+    tmdbId: details.tmdbId,
+    tvdbId: details.tvdbId,
+    ratings,
+    ratingsWarning,
   });
 }

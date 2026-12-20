@@ -47,6 +47,7 @@ import {
 } from "./http.js";
 import type { LibraryCatalogDeps } from "./library-catalog-deps.js";
 import { handleLibraryCatalogArtwork } from "./library-catalog-artwork.js";
+import { libraryTitleMetadata } from "./library-catalog-detail.js";
 import { handleLibraryCatalogMetadata } from "./library-catalog-metadata.js";
 import { handleLibraryCatalogMusic } from "./library-catalog-music.js";
 import {
@@ -118,6 +119,7 @@ export async function handleLibraryCatalog(
       title,
       files: deps.filesFor(title),
       candidates,
+      metadata: libraryTitleMetadata(deps.metadataByKey(catalogKey)),
       musicEnrichment:
         enrichment === null
           ? null
