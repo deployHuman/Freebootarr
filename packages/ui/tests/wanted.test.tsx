@@ -709,6 +709,7 @@ test("Wanted shows one TV cover, but keeps selection and details at the season l
             subjectId: "tmdb:1399:s1",
             subjectName: "A Show S1",
             reason: "forward tracking",
+            reasonCode: "forward-tracking",
           },
           {
             ...series,
@@ -717,6 +718,7 @@ test("Wanted shows one TV cover, but keeps selection and details at the season l
             subjectId: "tmdb:1399:s2",
             subjectName: "A Show S2",
             reason: "missing season",
+            reasonCode: "missing-season",
           },
         ],
       });
@@ -942,6 +944,7 @@ test("a card with an existing finished download says so instead of only showing 
     subjectName: "Ebenezer (2026)",
     state: "wanted",
     reason: "wanted from Discover",
+    reasonCode: "discover",
     status: {
       phase: "import-blocked",
       summary:

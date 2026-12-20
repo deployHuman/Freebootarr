@@ -12,6 +12,7 @@ import {
   dryRunOf,
   HttpError,
   isRecord,
+  requireApplyConfirmation,
   requireText,
   send,
 } from "../http.js";
@@ -43,11 +44,10 @@ export async function handleFetch(
   }
   const quality = qualityFrom(body);
   const dryRun = dryRunOf(body);
-  if (!dryRun && body.confirm !== true) {
-    throw new HttpError(400, "fetch applies a send; send confirm: true with dryRun: false", {
-      code: "confirm-required",
-    });
-  }
+  requireApplyConfirmation(body, dryRun, {
+    message: "fetch applies a send; send confirm: true with dryRun: false",
+    code: "confirm-required",
+  });
   if (!isRecord(body.candidate)) {
     throw new HttpError(400, "candidate must be an object", { field: "candidate" });
   }

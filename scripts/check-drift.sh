@@ -1085,7 +1085,8 @@ const remoteContractListBounds = [
   ["packages/server/src/compat.ts", "DEFAULT_PAGE_SIZE", "the /api/v3 default page size the compat surface emulates for *arr clients"],
 ];
 const listBoundShape = (name) =>
-  /(MAX|DEFAULT)_LIMIT$/.test(name) || /^(MAX|DEFAULT)_(PAGE_SIZE|ROWS)$/.test(name);
+  /(?:^|_)(?:MAX|DEFAULT)(?:_[A-Z0-9]+)*_LIMIT$/.test(name) ||
+  /^(?:MAX|DEFAULT)_(?:[A-Z0-9]+_)*(?:PAGE_SIZE|ROWS)$/.test(name);
 const listBoundHits = [];
 const excludedRemoteBounds = [];
 for (const file of sourceFiles) {

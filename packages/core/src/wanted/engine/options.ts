@@ -8,8 +8,6 @@
 import { requireText } from "../../validators.js";
 import type { CandidateSource, RunDiscoveryOptions, WantedDomain } from "../types.js";
 
-export const DEFAULT_SOURCE_LIMIT = 25;
-
 export function positiveInteger(value: unknown, field: string, fallback: number): number {
   if (value === undefined) return fallback;
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {

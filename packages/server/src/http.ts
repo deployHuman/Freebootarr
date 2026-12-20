@@ -175,6 +175,49 @@ export function dryRunOf(
 }
 
 /**
+ * One optional boolean field from a request body. `undefined` means the field
+ * is absent by default; only the integration routes pass `nullAsAbsent` because
+ * their form model uses `null` to clear a field. Anything else is a 400 naming
+ * the field.
+ */
+export function optionalBoolean(
+  value: unknown,
+  field: string,
+  message?: string,
+  options: { readonly nullAsAbsent?: boolean } = {},
+): boolean | undefined {
+  if (value === undefined || (value === null && options.nullAsAbsent === true)) return undefined;
+  if (typeof value === "boolean") return value;
+  throw new HttpError(400, message ?? `${field} must be a boolean`);
+}
+
+/** A request body that may be absent, as an object; a non-object becomes `{}`. */
+export function bodyRecordOrEmpty(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
+/**
+ * The apply gate shared by routes with a preview/apply pair: `confirm` is a
+ * boolean when present, and an apply needs `confirm: true`.
+ */
+export function requireApplyConfirmation(
+  body: Record<string, unknown>,
+  dryRun: boolean,
+  options: { message: string; code?: string },
+): void {
+  if (body.confirm !== undefined && typeof body.confirm !== "boolean") {
+    throw new HttpError(400, "confirm must be true or false");
+  }
+  if (!dryRun && body.confirm !== true) {
+    throw new HttpError(
+      400,
+      options.message,
+      options.code === undefined ? undefined : { code: options.code },
+    );
+  }
+}
+
+/**
  * The page a list route serves, from the shared list bounds.
  *
  * Every collection route used to spell this clamp itself; three copies is how

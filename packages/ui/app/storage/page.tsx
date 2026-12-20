@@ -6,6 +6,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { api, errorText } from "../../lib/api";
+import { plural } from "../../lib/text";
 import { invalidateApi, useApi } from "../../lib/useApi";
 import { Shell } from "../../components/Shell";
 import {
@@ -70,10 +71,6 @@ function lastSeenAge(iso: string): string {
   if (hours < 24) return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
   const days = Math.round(hours / 24);
   return days === 1 ? "1 day ago" : `${days} days ago`;
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 const NO_SERVICE_FINDINGS: readonly ScanCandidate[] = [];

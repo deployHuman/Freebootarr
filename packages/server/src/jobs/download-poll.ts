@@ -4,6 +4,7 @@
  */
 
 import {
+  WANTED_REASON,
   getDecision,
   messageOf,
   type DownloadState,
@@ -77,9 +78,11 @@ function requeueEndedGrabs(
     const reason = grab.state === "vanished"
       ? "grab vanished from the client; back in the queue"
       : `grab failed (${grab.endReason ?? "failed"}); back in the queue`;
+    const reasonCode =
+      grab.state === "vanished" ? WANTED_REASON["grab-vanished"] : WANTED_REASON["grab-failed"];
     for (const item of items) {
       try {
-        wantedStore.setState(item.id, "wanted", reason, "job:download-poll");
+        wantedStore.setState(item.id, "wanted", reason, "job:download-poll", reasonCode);
         requeued += 1;
         context.log.info("wanted item returned to wanted after its grab ended", {
           wantedId: item.id,

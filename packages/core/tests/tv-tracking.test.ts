@@ -97,6 +97,7 @@ test("future starts after the latest owned season and pursues only the new seaso
       subjectName: "The Simpsons S35",
       state: "wanted",
       reason: "forward tracking",
+      reasonCode: "forward-tracking",
       runId: null,
       origin: "tracking",
       at: NOW,

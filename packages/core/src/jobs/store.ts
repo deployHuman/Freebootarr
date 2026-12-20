@@ -41,7 +41,7 @@ import {
   type JobRun,
   type JobSummary,
 } from "./types.js";
-import { requireText } from "../validators.js";
+import { optionalText, requireText } from "../validators.js";
 
 const FILE_VERSION = 1;
 
@@ -100,10 +100,9 @@ export interface JobRunStoreOptions {
   readonly clock?: () => number;
 }
 
-function optionalText(value: unknown, field: string): string | null {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== "string") throw new TypeError(`${field} must be a string or null`);
-  return value;
+// Stored documents spell absence as `null`, so the refusal names both shapes.
+function optionalDocumentText(value: unknown, field: string): string | null {
+  return optionalText(value, field, `${field} must be a string or null`);
 }
 
 function parseSummary(value: unknown, field: string): JobSummary | null {
@@ -129,10 +128,10 @@ function parseRun(value: unknown, index: number): JobRun {
     id: requireText(raw.id, `runs[${index}].id`),
     jobId: requireText(raw.jobId, `runs[${index}].jobId`),
     startedAt: requireText(raw.startedAt, `runs[${index}].startedAt`),
-    finishedAt: optionalText(raw.finishedAt, `runs[${index}].finishedAt`),
+    finishedAt: optionalDocumentText(raw.finishedAt, `runs[${index}].finishedAt`),
     status: raw.status,
     durationMs: raw.durationMs,
-    error: optionalText(raw.error, `runs[${index}].error`),
+    error: optionalDocumentText(raw.error, `runs[${index}].error`),
     summary: parseSummary(raw.summary, `runs[${index}].summary`),
   };
 }
@@ -154,8 +153,8 @@ function requireDueAt(value: unknown): number {
 
 function parseDue(value: unknown, field: string): JobDue {
   if (!isRecord(value)) throw new TypeError(`${field} must be an object`);
-  const claimedAt = optionalText(value.claimedAt, `${field}.claimedAt`);
-  const runId = optionalText(value.runId, `${field}.runId`);
+  const claimedAt = optionalDocumentText(value.claimedAt, `${field}.claimedAt`);
+  const runId = optionalDocumentText(value.runId, `${field}.runId`);
   if ((claimedAt === null) !== (runId === null)) {
     throw new TypeError(`${field} must carry both claimedAt and runId, or neither`);
   }

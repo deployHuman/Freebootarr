@@ -85,6 +85,22 @@ export const subtitles = Object.freeze({
       "count",
     ),
   ),
+  listLimitDefault: num(
+    null,
+    50,
+    1,
+    10_000,
+    "Default number of subtitle runs one list request returns.",
+    "count",
+  ),
+  listLimitMax: num(
+    null,
+    500,
+    1,
+    10_000,
+    "Hard ceiling on one subtitle run list request; a larger request is refused.",
+    "count",
+  ),
   minScore: hiddenFromSettings(
     num(
       "subtitles.min_score",

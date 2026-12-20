@@ -30,6 +30,7 @@ import {
   type PolicyKind,
 } from "./manifest.js";
 import { recordField, rejectUnknownFields } from "./fields.js";
+import { isPositiveInteger } from "../validators.js";
 
 /** The largest single message either side may send, in UTF-8 bytes. */
 export const MAX_MESSAGE_BYTES = 256 * 1024;
@@ -204,7 +205,7 @@ function present(
 }
 
 function positiveInteger(value: unknown, path: string): number {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
+  if (!isPositiveInteger(value)) {
     fail(path, "must be a positive integer");
   }
   return value;

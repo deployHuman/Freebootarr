@@ -12,14 +12,17 @@ import {
   type WantedBulkReport,
   type WantedBulkSelection,
   type WantedItem,
+  type WantedReason,
   type WantedState,
 } from "../types.js";
 import type { WantedStoreContext } from "./context.js";
+import { withStateChange } from "./item.js";
 import { matching } from "./queries.js";
 
 export interface WantedBulkOptions {
   /** Default true: a bulk call previews unless the caller explicitly applies it. */
   readonly dryRun?: boolean;
+  readonly reasonCode?: WantedReason | null;
 }
 
 export class WantedBulk {
@@ -152,12 +155,7 @@ export class WantedBulk {
         }
         activeByType.set(item.mediaType, active + 1);
       }
-      const updated: WantedItem = {
-        ...item,
-        state,
-        reason: reason === null ? item.reason : reason,
-        updatedAt: at,
-      };
+      const updated = withStateChange(item, state, reason, options.reasonCode, at);
       updates.set(item.id, updated);
       changes.push({ from: item.state, item: updated });
     }

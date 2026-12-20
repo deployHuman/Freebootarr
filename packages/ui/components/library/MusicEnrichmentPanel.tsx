@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { apiJson, errorText } from "../../lib/api";
 import { SCHEDULED_TASKS_HREF } from "../../lib/jobs";
+import { plural } from "../../lib/text";
 import { invalidateApi, useApi } from "../../lib/useApi";
 import {
   Badge,
@@ -46,10 +47,6 @@ function statusTone(status: string): "approved" | "rejected" | "deferred" | "neu
   if (status === "failed") return "rejected";
   if (status === "review" || status === "pending" || status === "running") return "deferred";
   return "neutral";
-}
-
-function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 function RevertPlan({

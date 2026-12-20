@@ -17,7 +17,10 @@ import path from "node:path";
 
 import { CONFIG } from "../config/index.js";
 import { mapBounded } from "../concurrency.js";
+import type { Decision } from "../decisions.js";
 import { isUnder } from "../fs/containment.js";
+import { parseTvSubjectId, tvSeriesTitleFromSubjectName } from "../library/episodes.js";
+import { parseMovieTitleYear, splitTrailingYear } from "../library/naming.js";
 import { parseReleaseName } from "../parser/index.js";
 import { foldKey, isSafePathSegment, type PathSegmentRefusal } from "../text/names.js";
 import type {
@@ -25,6 +28,7 @@ import type {
   ImportRefusal,
   ImportRefusalReport,
   ImportRequest,
+  ImportSubjectExpectation,
 } from "./types.js";
 
 export const MEDIA_EXTENSIONS = [
@@ -476,12 +480,9 @@ function subjectMismatch(
   // A TV release name (`Show.2024.S01E01`) leaves the year inside the parsed
   // title, while a film's year is its own field; compare the title without a
   // trailing year so the same series still agrees with its decision.
-  const titleYear = /\s+((?:19|20)\d{2})$/.exec(parsedTitle);
-  const parsedTitleCore =
-    titleYear === null ? parsedTitle : parsedTitle.slice(0, titleYear.index).trim();
-  const parsedYear =
-    parsed.release.year ??
-    (titleYear === null ? undefined : Number(titleYear[1]));
+  const titleYear = splitTrailingYear(parsedTitle);
+  const parsedTitleCore = titleYear.title;
+  const parsedYear = parsed.release.year ?? titleYear.year ?? undefined;
   const parsedKey = foldKey(parsedTitleCore);
   const subjectKey = foldKey(subject.title);
   const titleAgrees =
@@ -530,6 +531,59 @@ function subjectMismatch(
     message:
       `"${candidate.relativeName}" parsed as ${described} with confidence ${parsed.confidence}, ` +
       `which is not the approved subject ${expected}`,
+  };
+}
+
+/**
+ * The subject one decision approved, in the terms a file name is compared
+ * against — or null when the decision is about more than one file.
+ *
+ * A movie decision names the film. A TV decision names an episode, not the
+ * file, so it produces nothing; the one exception is a movie-shaped TV
+ * decision (`subjectKind: "movie"`), which is still one file. Music never
+ * produces an expectation here: an album's name is not a track's name, and a
+ * comparison between them would refuse every real album.
+ */
+export function subjectExpectationOf(decision: Decision): ImportSubjectExpectation | null {
+  const singleFile =
+    decision.mediaType === "movie" ||
+    (decision.mediaType === "tv" && decision.subjectKind === "movie") ||
+    (decision.mediaType === "tv" && decision.subjectKind === "episode");
+  if (!singleFile) return null;
+
+  const stated = decision.subjectName.trim();
+  if (stated.length === 0) return null;
+  const withYear = parseMovieTitleYear(stated, {
+    allowBareYear: false,
+    allowAttachedYear: true,
+    minYear: 0,
+    maxYear: 9999,
+  });
+  const title = (withYear === null ? stated : withYear.title).trim();
+  if (title.length === 0) return null;
+  const year = withYear === null ? undefined : withYear.year ?? undefined;
+
+  const tv = decision.mediaType === "tv" ? parseTvSubjectId(decision.subjectId) : null;
+  // A series title is what an episode comparison needs; `tvIdentify` appends
+  // the coordinates to the name ("Show S01E02"), so the shared helper strips
+  // that suffix while keeping the full string as the fallback.
+  const episodeTitle = tv === null ? title : tvSeriesTitleFromSubjectName(title) || title;
+
+  const sizeBytes = decision.release?.sizeBytes ?? undefined;
+  return {
+    title: episodeTitle,
+    ...(year === undefined ? {} : { year }),
+    ...(tv?.seasonNumber !== null && tv?.seasonNumber !== undefined
+      ? { season: tv.seasonNumber }
+      : {}),
+    ...(tv !== null && tv.seasonNumber !== null
+      ? { episodes: [...tv.episodes] }
+      : {}),
+    ...(tv?.seasonPack === true ? { seasonPack: true } : {}),
+    ...(tv?.absolute !== null && tv?.absolute !== undefined
+      ? { absolute: tv.absolute }
+      : {}),
+    ...(sizeBytes === undefined || sizeBytes === null || sizeBytes <= 0 ? {} : { sizeBytes }),
   };
 }
 

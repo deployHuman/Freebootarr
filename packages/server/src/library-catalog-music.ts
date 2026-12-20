@@ -33,10 +33,12 @@ import {
 } from "@freebootarr/core";
 import {
   HttpError,
-  isRecord,
+  bodyRecordOrEmpty,
   listPageBounds,
+  optionalBoolean,
   queryValue,
   readJson,
+  requireApplyConfirmation,
   requireMethod,
   send,
 } from "./http.js";
@@ -76,14 +78,11 @@ export async function handleLibraryCatalogMusic(
   if (path === "/api/library/music/enrich/revert") {
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
+    const raw = bodyRecordOrEmpty(body);
     const catalogKey = optionalEnrichString(raw.catalogKey, "catalogKey");
     if (catalogKey === undefined) throw new HttpError(400, "catalogKey is required");
     const runId = optionalEnrichString(raw.runId, "runId");
-    if (raw.dryRun !== undefined && typeof raw.dryRun !== "boolean") {
-      throw new HttpError(400, "dryRun must be true or false");
-    }
-    const dryRun = raw.dryRun !== false;
+    const dryRun = optionalBoolean(raw.dryRun, "dryRun", "dryRun must be true or false") ?? true;
     try {
       const report = await revertMusicEnrichment({
         catalogKey,
@@ -147,10 +146,12 @@ export async function handleLibraryCatalogMusic(
         throw new HttpError(400, "attention cannot be combined with status");
       }
       const bounds = listPageBounds(url);
+      const maxLimit =
+        CONFIG.library.metadataWriteLimit.max ?? CONFIG.library.metadataWriteLimit.default;
       const rows = selectMusicEnrichmentRows({
         ...(status === undefined ? {} : { status }),
         ...(attention ? { attention: true } : {}),
-        limit: Math.min(bounds.limit, 500),
+        limit: Math.min(bounds.limit, maxLimit),
         offset: bounds.offset,
         ...(order === undefined ? {} : { order }),
       });
@@ -188,21 +189,12 @@ export async function handleLibraryCatalogMusic(
     }
     if (!requireMethod(request, response, ["POST"])) return true;
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
-    const dryRun = raw.dryRun !== false;
-    if (raw.dryRun !== undefined && typeof raw.dryRun !== "boolean") {
-      throw new HttpError(400, "dryRun must be true or false");
-    }
-    if (raw.confirm !== undefined && typeof raw.confirm !== "boolean") {
-      throw new HttpError(400, "confirm must be true or false");
-    }
-    if (!dryRun && raw.confirm !== true) {
-      throw new HttpError(
-        400,
-        "music enrichment applies writes; send confirm: true with dryRun: false",
-        { code: METADATA_WRITE_ERROR_CODE.confirmRequired },
-      );
-    }
+    const raw = bodyRecordOrEmpty(body);
+    const dryRun = optionalBoolean(raw.dryRun, "dryRun", "dryRun must be true or false") ?? true;
+    requireApplyConfirmation(raw, dryRun, {
+      message: "music enrichment applies writes; send confirm: true with dryRun: false",
+      code: METADATA_WRITE_ERROR_CODE.confirmRequired,
+    });
     const mode = raw.mode === undefined ? "album" : optionalEnrichString(raw.mode, "mode");
     if (mode !== "album" && mode !== "backfill") {
       throw new HttpError(400, 'mode must be "album" or "backfill"');
@@ -280,7 +272,8 @@ export async function handleLibraryCatalogMusic(
       throw new HttpError(400, "requeue must be true or false");
     }
     const keys = optionalCatalogKeys(raw.catalogKeys);
-    const maxLimit = Math.min(CONFIG.library.metadataWriteLimit.max ?? 500, 500);
+    const maxLimit =
+      CONFIG.library.metadataWriteLimit.max ?? CONFIG.library.metadataWriteLimit.default;
     const limit = optionalEnrichLimit(raw.limit, maxLimit);
     const offset = optionalEnrichOffset(raw.offset);
     const matching = deps

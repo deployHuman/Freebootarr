@@ -27,6 +27,7 @@ import {
 import { parseReleaseName } from "../parser/index.js";
 import { foldKey } from "../text/index.js";
 import { parseTvSubjectId, tvSeriesTitleFromSubjectName } from "../library/episodes.js";
+import { parseMovieTitleYear } from "../library/naming.js";
 
 const MUSIC_LOSSLESS_CATEGORY = 311;
 
@@ -204,19 +205,15 @@ export function movieSearchQueryOf(subjectName: string, subjectId = ""): MovieWa
   if (trimmed.length === 0) return null;
   let title = trimmed;
   let year: number | null = null;
-  const match = /^(.*?)\s*\((\d{4})\)\s*$/.exec(trimmed) ?? /^(.*?)\s+(\d{4})\s*$/.exec(trimmed);
-  if (match !== null) {
-    const parsedTitle = (match[1] ?? "").trim();
-    const parsedYear = Number(match[2]);
-    if (
-      parsedTitle.length > 0 &&
-      Number.isInteger(parsedYear) &&
-      parsedYear >= 1870 &&
-      parsedYear <= 2100
-    ) {
-      title = parsedTitle;
-      year = parsedYear;
-    }
+  const match = parseMovieTitleYear(trimmed, {
+    allowBareYear: true,
+    allowAttachedYear: true,
+    minYear: 1870,
+    maxYear: 2100,
+  });
+  if (match !== null && match.title.length > 0 && match.year !== null) {
+    title = match.title;
+    year = match.year;
   }
   if (title.length === 0) return null;
   const provider = /^(tmdb|imdb):(.+)$/i.exec(subjectId.trim());

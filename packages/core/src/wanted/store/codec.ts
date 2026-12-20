@@ -3,10 +3,13 @@ import { optionalText, requireText } from "../../validators.js";
 import {
   isWantedOrigin,
   isWantedQuality,
+  isWantedReason,
   isWantedState,
+  wantedReasonCodeOf,
   type WantedItem,
   type WantedOrigin,
   type WantedQuality,
+  type WantedReason,
 } from "../types.js";
 import { inferWantedOrigin, wantedId } from "./identity.js";
 
@@ -39,6 +42,15 @@ function parseItem(value: unknown, index: number): WantedItem {
   } else {
     throw new TypeError(`items[${index}].origin is not a wanted origin`);
   }
+  const reason = optionalText(raw.reason, `items[${index}].reason`);
+  let reasonCode: WantedReason | null;
+  if (raw.reasonCode === undefined || raw.reasonCode === null) {
+    reasonCode = wantedReasonCodeOf(reason);
+  } else if (isWantedReason(raw.reasonCode)) {
+    reasonCode = raw.reasonCode;
+  } else {
+    throw new TypeError(`items[${index}].reasonCode is not a wanted reason`);
+  }
   const item: WantedItem = {
     id: requireText(raw.id, `items[${index}].id`),
     domainId: requireText(raw.domainId, `items[${index}].domainId`),
@@ -47,7 +59,7 @@ function parseItem(value: unknown, index: number): WantedItem {
     subjectId: requireText(raw.subjectId, `items[${index}].subjectId`),
     subjectName: requireText(raw.subjectName, `items[${index}].subjectName`),
     state,
-    reason: optionalText(raw.reason, `items[${index}].reason`),
+    reason,
     createdAt: requireText(raw.createdAt, `items[${index}].createdAt`),
     updatedAt: requireText(raw.updatedAt, `items[${index}].updatedAt`),
     runId,
@@ -69,6 +81,7 @@ function parseItem(value: unknown, index: number): WantedItem {
   return {
     ...item,
     ...(quality === undefined ? {} : { quality }),
+    ...(reasonCode === null ? {} : { reasonCode }),
     ...(releaseDate === null ? {} : { releaseDate }),
   };
 }

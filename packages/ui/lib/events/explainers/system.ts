@@ -1,4 +1,5 @@
 import { formatIecBytes } from "../../bytes";
+import { plural } from "../../text";
 import {
   EVENT_LOG_ACTION,
   EVENTS_ACTION,
@@ -43,10 +44,6 @@ function recoveryKindLabel(kind: string | null): string {
   return kind === null ? "recovery copy" : wordList(kind).toLowerCase();
 }
 
-function plural(count: number, one: string, many: string): string {
-  return count === 1 ? one : many;
-}
-
 function recordNumber(record: Record<string, unknown> | null, key: string): number | null {
   return record === null ? null : asNumber(record[key]);
 }
@@ -82,7 +79,7 @@ export const explainSystem: EventExplainer = (event, payload, eventClass) => {
       subclass: "Recovery · copies pruned",
       title: `Recovery copies pruned: ${removedCount} removed`,
       explanation:
-        `The recovery cleanup deleted ${removedCount} expired ${plural(removedCount, "backup copy", "backup copies")}${retentionText}${freedText}, ` +
+        `The recovery cleanup deleted ${plural(removedCount, "expired backup copy", "expired backup copies")}${retentionText}${freedText}, ` +
         `kept ${keptCount} and refused ${refusedCount}. A copy is only removed when its library target still exists; ` +
         "unreadable copies or failed removals are refused. Manage copies and recovery retention under Settings → Recovery.",
       facts: facts.toArray(),
@@ -139,8 +136,8 @@ export const explainSystem: EventExplainer = (event, payload, eventClass) => {
     const countTitle =
       created === null && set === null
         ? ""
-        : `: ${created ?? 0} ${plural(created ?? 0, "provider row", "provider rows")} created` +
-          (set === null ? "" : `, ${set} ${plural(set, "setting", "settings")} set`);
+        : `: ${plural(created ?? 0, "provider row", "provider rows")} created` +
+          (set === null ? "" : `, ${plural(set, "setting", "settings")} set`);
     return {
       classId: eventClass.id,
       classLabel: eventClass.label,

@@ -6,14 +6,7 @@
  */
 
 import { displaySafe } from "../../text/names.js";
-
-const NAMED_ENTITIES: Readonly<Record<string, string>> = Object.freeze({
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-});
+import { decodeEntities as decodeSharedEntities } from "../../text/index.js";
 
 const CDATA_OPEN = "<![CDATA[";
 const CDATA_CLOSE = "]]>";
@@ -27,21 +20,7 @@ function escapeRegExp(value: string): string {
 }
 
 function decodeEntities(value: string): string {
-  return value.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]*);/g, (whole, reference: string) => {
-    if (reference.startsWith("#x") || reference.startsWith("#X")) {
-      const code = Number.parseInt(reference.slice(2), 16);
-      return isCodePoint(code) ? String.fromCodePoint(code) : whole;
-    }
-    if (reference.startsWith("#")) {
-      const code = Number.parseInt(reference.slice(1), 10);
-      return isCodePoint(code) ? String.fromCodePoint(code) : whole;
-    }
-    return NAMED_ENTITIES[reference.toLowerCase()] ?? whole;
-  });
-}
-
-function isCodePoint(value: number): boolean {
-  return Number.isInteger(value) && value > 0 && value <= 0x10ffff && !(value >= 0xd800 && value <= 0xdfff);
+  return decodeSharedEntities(value, { caseInsensitive: true });
 }
 
 /** Strip one wrapping CDATA section, or decode the entities of a plain value. */

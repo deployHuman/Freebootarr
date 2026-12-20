@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import {
   CONFIG,
   appendEvent,
+  catalogIdentityOf,
   catalogKeyOf,
   effectiveSettings,
   getLibraryScanPage,
@@ -83,6 +84,15 @@ export interface AutoImportSummary {
 
 function nowIso(deps: AutoImportDeps): string {
   return (deps.now ?? (() => new Date().toISOString()))();
+}
+
+function isMusicCatalogKey(catalogKey: string): boolean {
+  try {
+    return catalogIdentityOf(catalogKey).mediaType === "music";
+  } catch {
+    // Keys come from catalogKeyOf; a malformed one keeps the older prefix test.
+    return catalogKey.startsWith("music:");
+  }
 }
 
 function pageOf(
@@ -208,7 +218,7 @@ export async function autoImportScan(
       reportError = error instanceof Error ? error.message : String(error);
     }
   }
-  const screenKeys = [...keys].filter((key) => !key.startsWith("music:"));
+  const screenKeys = [...keys].filter((key) => !isMusicCatalogKey(key));
   if (screenKeys.length > 0 && reportError === null && deps.writeScreenMedia !== undefined) {
     try {
       await deps.writeScreenMedia({

@@ -38,6 +38,22 @@ export const integrations = Object.freeze({
     "Most favourites one media-server sync reads for one user.",
     "count",
   ),
+  queueLimit: num(
+    null,
+    50,
+    1,
+    10_000,
+    "Default number of qBittorrent queue items one page returns.",
+    "count",
+  ),
+  queueLimitMax: num(
+    null,
+    500,
+    1,
+    10_000,
+    "Hard ceiling on one qBittorrent queue page; a larger request is refused.",
+    "count",
+  ),
   plexProduct: textOf(
     "integrations.plex_product",
     "Freebootarr",

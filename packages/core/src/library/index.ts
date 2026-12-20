@@ -55,6 +55,7 @@ export * from "./scan-types.js";
 export * from "./adopt.js";
 export * from "./tags.js";
 export * from "./name-facts.js";
+export * from "./naming.js";
 export * from "./episodes.js";
 export * from "./local-metadata.js";
 export * from "./artwork-cache.js";

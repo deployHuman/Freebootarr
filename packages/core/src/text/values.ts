@@ -22,9 +22,19 @@
  * knows the schema.
  */
 
+/** True when the value is a string with at least one character; whitespace counts. */
+export function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+/** True when the value is a string with something other than whitespace in it. */
+export function isNonBlankString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 /** Text with the surrounding whitespace removed; `""` when it is not text at all. */
 export function trimmedText(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
+  return isNonBlankString(value) ? value.trim() : "";
 }
 
 /** Text with the surrounding whitespace removed, or null when there is none. */

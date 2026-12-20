@@ -9,16 +9,16 @@ import {
   libraryRootFor,
   mediaQualityCutoffRank,
   mediaQualityUpgradesAllowed,
-  parseTvSubjectId,
   realPathOfNearest,
-  tvSeriesTitleFromSubjectName,
+  subjectExpectationOf,
   type CandidateAssessment,
   type Decision,
   type ImportCandidate,
   type ImportRequest,
-  type ImportSubjectExpectation,
   type UpgradeIntent,
 } from "@freebootarr/core";
+
+export { subjectExpectationOf };
 
 /**
  * The candidate the approving decision judged, rebuilt for `decideUpgrade`.
@@ -52,54 +52,6 @@ function candidateFromDecision(decision: Decision): CandidateAssessment | null {
             components: decision.components ?? {},
           },
     validation: { outcome: "approved", gate: null, reasons: [] },
-  };
-}
-
-/**
- * The subject one decision approved, in the terms a file name is compared
- * against — or null when the decision is about more than one file.
- *
- * A movie decision names the film. A TV decision names an episode, not the
- * file, so it produces nothing; the one exception is a movie-shaped TV
- * decision (`subjectKind: "movie"`), which is still one file. Music never
- * produces an expectation here: an album's name is not a track's name, and a
- * comparison between them would refuse every real album.
- */
-export function subjectExpectationOf(decision: Decision): ImportSubjectExpectation | null {
-  const singleFile =
-    decision.mediaType === "movie" ||
-    (decision.mediaType === "tv" && decision.subjectKind === "movie") ||
-    (decision.mediaType === "tv" && decision.subjectKind === "episode");
-  if (!singleFile) return null;
-
-  const stated = decision.subjectName.trim();
-  if (stated.length === 0) return null;
-  const withYear = /^(.*?)\s*\((\d{4})\)\s*$/.exec(stated);
-  const title = (withYear === null ? stated : withYear[1] ?? "").trim();
-  if (title.length === 0) return null;
-  const year = withYear === null ? undefined : Number(withYear[2]);
-
-  const tv = decision.mediaType === "tv" ? parseTvSubjectId(decision.subjectId) : null;
-  // A series title is what an episode comparison needs; `tvIdentify` appends
-  // the coordinates to the name ("Show S01E02"), so the shared helper strips
-  // that suffix while keeping the full string as the fallback.
-  const episodeTitle = tv === null ? title : tvSeriesTitleFromSubjectName(title) || title;
-
-  const sizeBytes = decision.release?.sizeBytes ?? undefined;
-  return {
-    title: episodeTitle,
-    ...(year === undefined ? {} : { year }),
-    ...(tv?.seasonNumber !== null && tv?.seasonNumber !== undefined
-      ? { season: tv.seasonNumber }
-      : {}),
-    ...(tv !== null && tv.seasonNumber !== null
-      ? { episodes: [...tv.episodes] }
-      : {}),
-    ...(tv?.seasonPack === true ? { seasonPack: true } : {}),
-    ...(tv?.absolute !== null && tv?.absolute !== undefined
-      ? { absolute: tv.absolute }
-      : {}),
-    ...(sizeBytes === undefined || sizeBytes === null || sizeBytes <= 0 ? {} : { sizeBytes }),
   };
 }
 

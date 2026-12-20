@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { sizeLabel } from "../../lib/bytes";
+import { rejectionLabel } from "../../lib/gates";
 import type { WantedAcquireCandidatePreview } from "../../lib/types";
 import { Badge, Button } from "../ui";
 import styles from "./discover.module.css";
+
+export { rejectionLabel };
 
 export function candidateKey(candidate: WantedAcquireCandidatePreview): string {
   return `${candidate.indexerId}:${candidate.guid}`;
@@ -12,32 +15,6 @@ export function candidateKey(candidate: WantedAcquireCandidatePreview): string {
 
 function siteLabel(candidate: WantedAcquireCandidatePreview): string {
   return candidate.indexerName ?? candidate.indexerId;
-}
-
-/** A short human verdict for a rejected release, with the full sentence kept as a tooltip. */
-export function rejectionLabel(candidate: WantedAcquireCandidatePreview): string {
-  const message = (candidate.reason ?? "").toLowerCase();
-  if (candidate.gate === "quality_unknown" || message.includes("quality could not be determined")) {
-    return "Quality unknown";
-  }
-  if (message.includes("quality profile floor")) return "Below quality floor";
-  if (message.includes("quality ceiling")) return "Above quality ceiling";
-  if (candidate.gate === "seeders_below_min" || message.includes("seeders")) {
-    return "Too few seeders";
-  }
-  if (message.includes("release year")) return "Wrong year";
-  if (message.includes("category family")) return "Wrong category";
-  if (message.includes("does not match")) return "Title mismatch";
-  if (candidate.gate === "already_imported" || message.includes("already_imported")) {
-    return "Already imported";
-  }
-  if (message.includes("already_grabbed")) return "Already grabbed";
-  if (candidate.gate === "blocklisted" || message.includes("blocklisted")) return "Blocklisted";
-  if (message.includes("attempts_exhausted")) return "Failed attempts exhausted";
-  const gate = candidate.gate ?? "";
-  if (gate === "") return "Rejected";
-  const words = gate.replaceAll("_", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function qualityLabel(candidate: WantedAcquireCandidatePreview): string | null {

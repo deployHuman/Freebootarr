@@ -29,6 +29,8 @@ import {
   writeSubjectAlias,
   writeSubjectMetadata,
   type CatalogGroup,
+  type MetadataRefreshDeps,
+  type MetadataRefreshLocalReaders,
   type MetadataRefreshOptions,
   type MetadataRefreshReport,
   type MetadataRefreshSubject,
@@ -122,6 +124,8 @@ export interface LibraryMetadataCompositionOptions {
   readonly metadata?: MetadataDeps;
   readonly coverArt?: { hasFront(releaseId: string): Promise<boolean> } | null;
   readonly now?: () => string;
+  /** Local metadata readers; absent leaves the core defaults. */
+  readonly local?: MetadataRefreshLocalReaders;
 }
 
 export interface SeriesEpisodeListing {
@@ -135,6 +139,10 @@ export interface LibraryMetadataComposition {
   readonly coverArt: { hasFront(releaseId: string): Promise<boolean> } | null;
   readonly screen: () => ScreenMetadataService | null;
   readonly refresh: (options: MetadataRefreshOptions) => Promise<MetadataRefreshReport>;
+  /** Refresh only these catalog keys through the same walk as `refresh`. */
+  readonly refreshKeys: (
+    options: MetadataRefreshOptions & { readonly catalogKeys: readonly string[] },
+  ) => Promise<MetadataRefreshReport>;
   /**
    * Force-refresh selected TV series. A policy-only show has no placed file, so
    * the normal group walk cannot reach it; this path builds its subject from
@@ -155,6 +163,10 @@ export interface LibraryMetadataComposition {
     readonly signal?: AbortSignal;
   }) => Promise<SeriesEpisodeListing>;
   readonly write: (options: MetadataWriteOptions) => Promise<MetadataWriteReport>;
+  /** Write only these catalog keys through the same writer as `write`. */
+  readonly writeKeys: (
+    options: MetadataWriteOptions & { readonly catalogKeys: readonly string[] },
+  ) => Promise<MetadataWriteReport>;
   /** Distinct catalog subjects a full walk would visit, for progress totals. */
   readonly subjectTotal: (mediaType?: MediaType) => number;
 }
@@ -262,57 +274,52 @@ export function createLibraryMetadataComposition(
   const screen = screenMetadataGetter(metadata);
   const now = options.now ?? (() => new Date().toISOString());
   const writeDeps = libraryMetadataWriteDeps();
+  const refreshDeps = (
+    subjects: () => readonly MetadataRefreshSubject[],
+  ): MetadataRefreshDeps => ({
+    subjects,
+    existing: selectSubjectMetadataByKey,
+    write: writeSubjectMetadata,
+    addAlias: writeSubjectAlias,
+    addCandidates: insertMetadataCandidates,
+    screen,
+    coverArt,
+    fanart: metadata.fanarttv ?? null,
+    now,
+    ...(options.local === undefined ? {} : { local: options.local }),
+  });
+  const refreshWith = (refreshOptions: MetadataRefreshOptions): Promise<MetadataRefreshReport> => {
+    const groups = selectCatalogGroups(refreshOptions.mediaType);
+    const subjects = refreshSubjectsFromGroups(
+      groups,
+      filesForGroup,
+      refreshOptions.limit,
+      {
+        ...(refreshOptions.catalogKeys === undefined
+          ? {}
+          : { catalogKeys: refreshOptions.catalogKeys }),
+        ...(refreshOptions.offset === undefined ? {} : { offset: refreshOptions.offset }),
+      },
+    );
+    return refreshMetadata(refreshDeps(() => subjects), {
+      ...refreshOptions,
+      includeEpisodes:
+        refreshOptions.includeEpisodes ??
+        mediaMetadataLayout("tv", effectiveSettings()) === "plex",
+    });
+  };
+  const writeWith = (writeOptions: MetadataWriteOptions): Promise<MetadataWriteReport> =>
+    writeLibraryMetadata(writeDeps, writeOptions);
   return {
     metadata,
     coverArt,
     screen,
-    refresh: async (refreshOptions) => {
-      const groups = selectCatalogGroups(refreshOptions.mediaType);
-      const subjects = refreshSubjectsFromGroups(
-        groups,
-        filesForGroup,
-        refreshOptions.limit,
-        {
-          ...(refreshOptions.catalogKeys === undefined
-            ? {}
-            : { catalogKeys: refreshOptions.catalogKeys }),
-          ...(refreshOptions.offset === undefined ? {} : { offset: refreshOptions.offset }),
-        },
-      );
-      return refreshMetadata(
-        {
-          subjects: () => subjects,
-          existing: selectSubjectMetadataByKey,
-          write: writeSubjectMetadata,
-          addAlias: writeSubjectAlias,
-          addCandidates: insertMetadataCandidates,
-          screen,
-          coverArt,
-          fanart: metadata.fanarttv ?? null,
-          now,
-        },
-        {
-          ...refreshOptions,
-          includeEpisodes:
-            refreshOptions.includeEpisodes ??
-            mediaMetadataLayout("tv", effectiveSettings()) === "plex",
-        },
-      );
-    },
+    refresh: refreshWith,
+    refreshKeys: refreshWith,
     refreshSeries: async (catalogKeys, refreshOptions = {}) => {
       const subjects = refreshSeriesSubjects(catalogKeys);
       return refreshMetadata(
-        {
-          subjects: () => subjects,
-          existing: selectSubjectMetadataByKey,
-          write: writeSubjectMetadata,
-          addAlias: writeSubjectAlias,
-          addCandidates: insertMetadataCandidates,
-          screen,
-          coverArt,
-          fanart: metadata.fanarttv ?? null,
-          now,
-        },
+        refreshDeps(() => subjects),
         {
           dryRun: false,
           force: true,
@@ -343,7 +350,8 @@ export function createLibraryMetadataComposition(
       }
       return { episodesBySeason, failedSeasons };
     },
-    write: (writeOptions) => writeLibraryMetadata(writeDeps, writeOptions),
+    write: writeWith,
+    writeKeys: writeWith,
     subjectTotal: (mediaType) => refreshSubjectTotal(selectCatalogGroups(mediaType)),
   };
 }

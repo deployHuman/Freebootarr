@@ -11,7 +11,7 @@ import {
 } from "@freebootarr/core";
 import {
   HttpError,
-  isRecord,
+  bodyRecordOrEmpty,
   listPageBounds,
   optionalQueryText,
   readJson,
@@ -70,7 +70,7 @@ export async function handleLibraryCatalogReview(
     const id = Number(reviewAction[1]);
     const action = reviewAction[2];
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
+    const raw = bodyRecordOrEmpty(body);
     if (action === "search") {
       const candidate = deps.candidate(id);
       if (candidate === null) throw new HttpError(404, "metadata candidate not found");
@@ -147,7 +147,7 @@ export async function handleLibraryCatalogReview(
     const state: Exclude<MetadataCandidateState, "pending"> =
       action === "accept" ? "accepted" : action === "reject" ? "rejected" : "never";
     const reason = reasonFrom(body);
-    const dryRun = isRecord(body) && body.dryRun === true;
+    const dryRun = raw.dryRun === true;
     const at = deps.now();
     if (dryRun) {
       const current = deps.candidate(id);

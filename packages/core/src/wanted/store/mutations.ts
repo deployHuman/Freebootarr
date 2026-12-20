@@ -19,10 +19,11 @@ import {
   type WantedItem,
   type WantedItemInput,
   type WantedQuality,
+  type WantedReason,
   type WantedState,
 } from "../types.js";
 import type { WantedStoreContext } from "./context.js";
-import { copy, wantedItemFrom, withQuality } from "./item.js";
+import { copy, wantedItemFrom, withQuality, withStateChange } from "./item.js";
 
 export interface WantedAddResult {
   item: WantedItem;
@@ -182,7 +183,13 @@ export class WantedMutations {
     });
   }
 
-  setState(id: string, state: WantedState, reason: string | null, actor: string): WantedItem | null {
+  setState(
+    id: string,
+    state: WantedState,
+    reason: string | null,
+    actor: string,
+    reasonCode?: WantedReason | null,
+  ): WantedItem | null {
     requireText(id, "id");
     if (!isWantedState(state)) throw new TypeError(`state is not a wanted state: ${String(state)}`);
     const actorText = requireText(actor, "actor");
@@ -211,12 +218,7 @@ export class WantedMutations {
         ]);
       }
     }
-    const updated: WantedItem = {
-      ...current,
-      state,
-      reason: reason === null ? current.reason : reason,
-      updatedAt: at,
-    };
+    const updated = withStateChange(current, state, reason, reasonCode, at);
     this.store.commit(items.map((entry, position) => (position === index ? updated : entry)));
     appendEvent({
       type: WANTED_EVENT.stateChanged,

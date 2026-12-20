@@ -32,6 +32,7 @@ import type {
   WantedItem,
   WantedItemInput,
   WantedQuality,
+  WantedReason,
   WantedState,
 } from "./types.js";
 import { WantedBulk, type WantedBulkOptions } from "./store/bulk.js";
@@ -167,8 +168,14 @@ export class WantedStore {
     return this.mutations.addMany(inputs, actor);
   }
 
-  setState(id: string, state: WantedState, reason: string | null, actor: string): WantedItem | null {
-    return this.mutations.setState(id, state, reason, actor);
+  setState(
+    id: string,
+    state: WantedState,
+    reason: string | null,
+    actor: string,
+    reasonCode?: WantedReason | null,
+  ): WantedItem | null {
+    return this.mutations.setState(id, state, reason, actor, reasonCode);
   }
 
   /**

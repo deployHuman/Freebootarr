@@ -7,26 +7,13 @@
  * rather than the `unavailable` a 404 on a feed means.
  */
 
-import { Buffer } from "node:buffer";
-
 import { CONFIG } from "../../config/index.js";
 import type { HttpResponse } from "../../http/index.js";
 import { requireText } from "../../validators.js";
-import { startsWithBytes } from "../payload.js";
+import { looksLikeNzb, looksLikeTorrent } from "../payload.js";
 import { IndexerError, type DownloadPayload } from "../types.js";
 import { invalidResponse } from "./errors.js";
 import { absoluteOrNull } from "./url.js";
-
-const NZB_SNIFF_BYTES = 64 * 1024;
-
-const TORRENT_PREFIX = new TextEncoder().encode("d8:announce");
-
-function looksLikeNzb(bytes: Uint8Array): boolean {
-  const head = Buffer.from(bytes.subarray(0, NZB_SNIFF_BYTES)).toString("latin1");
-  const start = head.replace(/^\uFEFF/, "").trimStart();
-  if (!start.startsWith("<?xml") && !start.startsWith("<nzb")) return false;
-  return /<nzb(\s|>)/.test(head);
-}
 
 export interface ResolveDownloadOptions {
   readonly name: string;
@@ -60,7 +47,7 @@ export async function resolveDownloadPayload(
   );
   const bytes = response.bytes;
 
-  if (startsWithBytes(bytes, TORRENT_PREFIX)) return { kind: "torrent", bytes };
+  if (looksLikeTorrent(bytes)) return { kind: "torrent", bytes };
   if (looksLikeNzb(bytes)) return { kind: "nzb", bytes };
 
   throw invalidResponse(

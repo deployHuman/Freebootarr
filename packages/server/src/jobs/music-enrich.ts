@@ -95,8 +95,11 @@ export function createMusicEnrichHandler(
       provider = resolved.provider;
     }
     const configuredLimit = settings.library.metadata_write_limit;
+    const unsetLimit = CONFIG.library.enrichBatchLimit.default;
+    const maxLimit = CONFIG.library.enrichBatchLimitMax.default;
     const limit =
-      options.limit ?? Math.max(1, Math.min(configuredLimit > 0 ? configuredLimit : 25, 50));
+      options.limit ??
+      Math.max(1, Math.min(configuredLimit > 0 ? configuredLimit : unsetLimit, maxLimit));
     const maxAttempts = CONFIG.library.enrichMaxAttempts.default;
     const retryBaseMs = CONFIG.library.enrichRetryBaseMs.default;
     const retryMaxMs = CONFIG.library.enrichRetryMaxMs.default;

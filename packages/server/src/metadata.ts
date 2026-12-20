@@ -27,8 +27,8 @@ import type {
 } from "@freebootarr/core";
 import {
   HttpError,
+  bodyRecordOrEmpty,
   integerParam,
-  isRecord,
   queryValue,
   readJson,
   requireText,
@@ -101,7 +101,7 @@ export async function handleMetadata(
     if (method !== "POST") throw new HttpError(405, "method not allowed", { allow: "POST" });
     const providerId = probeMatch[1] ?? "";
     const body = await readJson(request);
-    const raw = isRecord(body) ? body : {};
+    const raw = bodyRecordOrEmpty(body);
     if (raw.key !== undefined && (typeof raw.key !== "string" || raw.key.trim() === "")) {
       throw new HttpError(400, "key must be a non-empty string");
     }
