@@ -12,7 +12,7 @@ authors:
     email: deployhuman@proton.me
 repository-code: "https://github.com/deployHuman/Freebootarr"
 license: AGPL-3.0-only
-version: 0.2.1
+version: 0.3.0
 date-released: 2026-12-20
 type: software
 keywords:
