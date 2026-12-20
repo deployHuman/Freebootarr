@@ -10,18 +10,23 @@
  * provider's id.
  */
 
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  acquisitionEnabled,
   appendEvent,
   cardFromScreenTitle,
   catalogIdentityOf,
+  checkDiscoverAvailability,
   catalogKeyOf,
   catalogKeyOfWanted,
   combineWantedStatuses,
   discoverAliasKey,
   discoverMetadataForTitle,
+  discoverShelfInfo,
   discoverStateOf,
   discoverTitleFacts,
+  DISCOVER_AVAILABILITY_OUTCOME,
   dismissPolicyFor,
   effectiveSettings,
   isActiveWantedState,
@@ -56,14 +61,19 @@ import {
   TmdbProvider,
   wantPolicyFor,
   wantedId,
+  wantedReleaseIsFuture,
   writeSubjectAlias,
   writeSubjectMetadata,
   writeSubjectPolicy,
   type DiscoverBrowseResult,
   type DiscoverCard,
   type DiscoverProviderStatus,
+  type DiscoverShelfPageResult,
   type DiscoverSearchResult,
   type DiscoverStateSnapshot,
+  type WantedItem,
+  type WantedItemInput,
+  type WantedQuality,
   type LocaleOption,
   type OmdbRatings,
   type ScreenRating,
@@ -77,12 +87,21 @@ import {
 } from "@freebootarr/core";
 import { wantedStatusMap } from "./wanted-status.js";
 import {
+  annotateWantedCandidates,
+  defaultAcquisitionDeps,
+  grabWantedCandidate,
+  wantedAcquireTransports,
+  type AcquisitionDeps,
+} from "./acquisition.js";
+import {
   HttpError,
+  dryRunOf,
   isRecord,
   objectBody,
   queryValue,
   readJson,
   requireMethod,
+  requireText,
   send,
 } from "./http.js";
 import { LOCAL_ACTOR } from "./auth.js";
@@ -102,6 +121,17 @@ export interface DiscoverDeps {
   readonly store: () => Pick<WantedStore, "list" | "addMany" | "get">;
   /** Test seam: an ISO timestamp clock. */
   readonly now?: () => string;
+  /**
+   * Acquisition composition for availability checks and forced fetches.
+   * A getter when the app builds Discover before acquisition; the default is
+   * the process wiring.
+   */
+  readonly acquisition?: AcquisitionDeps | (() => AcquisitionDeps);
+}
+
+function acquisitionFor(deps: DiscoverDeps): AcquisitionDeps {
+  const value = deps.acquisition;
+  return typeof value === "function" ? value() : value ?? defaultAcquisitionDeps();
 }
 
 export interface DiscoverDepsOptions {
@@ -400,27 +430,66 @@ async function handleDetails(response: ServerResponse, url: URL, deps: DiscoverD
   });
 }
 
-async function handleWant(
-  response: ServerResponse,
-  deps: DiscoverDeps,
-  body: Record<string, unknown>,
-  actor: string,
-): Promise<void> {
-  const media = mediaParam(typeof body.media === "string" ? body.media : undefined);
-  requireMediaEnabled(media);
-  const tmdb = requireProvider(deps);
-  const tmdbId = tmdbIdFrom(body.tmdbId);
-  const mode = media === "tv" ? tvWantModeFrom(body.mode) : null;
-  if (media === "movie" && body.mode !== undefined && body.mode !== null) {
-    throw new HttpError(400, "mode only applies to tv");
-  }
+interface ResolvedCardDetails {
+  readonly card: DiscoverCard;
+  readonly title: ScreenTitle;
+  readonly seasons: readonly ScreenSeason[];
+}
+
+function qualityFrom(body: Record<string, unknown>): WantedQuality | undefined {
   const rawQuality = body.quality === undefined || body.quality === null ? undefined : body.quality;
   if (rawQuality !== undefined && !isWantedQuality(rawQuality)) {
     throw new HttpError(400, 'quality must be "best" or omitted', { field: "quality" });
   }
-  const quality = rawQuality;
+  return rawQuality;
+}
 
-  const { card, title, seasons } = await resolveCardDetails(tmdb, media, tmdbId);
+interface AvailabilityPlan {
+  readonly releaseDate: string | null;
+  readonly subjects: readonly { readonly season: number | null; readonly input: WantedItemInput }[];
+}
+
+function availabilityPlan(
+  media: ScreenDiscoverMedia,
+  card: DiscoverCard,
+  seasons: readonly ScreenSeason[],
+  mode: TvWantMode,
+  quality: WantedQuality | undefined,
+  at: string,
+): AvailabilityPlan {
+  const releaseDate = card.date === "" ? null : card.date;
+  if (media === "tv") {
+    const plan = planTvWant(card, seasons, mode, at, quality);
+    return {
+      releaseDate,
+      subjects: plan.wantedItems.map((input, index) => ({
+        season: plan.seasonNumbers[index] ?? null,
+        input,
+      })),
+    };
+  }
+  return { releaseDate, subjects: [{ season: null, input: planMovieWant(card, at, quality) }] };
+}
+
+interface AppliedWant {
+  readonly card: DiscoverCard;
+  readonly items: readonly WantedItem[];
+  readonly body: Record<string, unknown>;
+}
+
+async function applyWantWithDetails(
+  deps: DiscoverDeps,
+  details: ResolvedCardDetails,
+  options: {
+    readonly media: ScreenDiscoverMedia;
+    readonly tmdbId: string;
+    readonly mode: TvWantMode | null;
+    readonly quality: WantedQuality | undefined;
+  },
+  actor: string,
+): Promise<AppliedWant> {
+  const { card, title, seasons } = details;
+  const { media, tmdbId, mode, quality } = options;
   const snapshot = stateSnapshot(deps);
   if (discoverStateOf(card, snapshot) === "owned") {
     throw new HttpError(409, `${card.title} is already in the library`, {
@@ -479,23 +548,261 @@ async function handleWant(
     },
   });
 
-  send(response, 200, {
+  return {
+    card,
+    items: added.items,
+    body: {
+      media,
+      tmdbId,
+      catalogKey: card.catalogKey,
+      title: card.title,
+      year: card.year,
+      mode,
+      tracking,
+      seasons: wantPlan?.seasonNumbers ?? [],
+      policy: writtenPolicy,
+      before: existingPolicy,
+      metadata: writtenMetadata,
+      items: added.items,
+      created: added.created,
+      createdIds: added.createdIds,
+      refused: added.refused,
+    },
+  };
+}
+
+async function handleWant(
+  response: ServerResponse,
+  deps: DiscoverDeps,
+  body: Record<string, unknown>,
+  actor: string,
+): Promise<void> {
+  const media = mediaParam(typeof body.media === "string" ? body.media : undefined);
+  requireMediaEnabled(media);
+  const tmdb = requireProvider(deps);
+  const tmdbId = tmdbIdFrom(body.tmdbId);
+  const mode = media === "tv" ? tvWantModeFrom(body.mode) : null;
+  if (media === "movie" && body.mode !== undefined && body.mode !== null) {
+    throw new HttpError(400, "mode only applies to tv");
+  }
+  const quality = qualityFrom(body);
+  const details = await resolveCardDetails(tmdb, media, tmdbId);
+  const applied = await applyWantWithDetails(deps, details, { media, tmdbId, mode, quality }, actor);
+  send(response, 200, applied.body);
+}
+
+async function handleAvailability(
+  response: ServerResponse,
+  deps: DiscoverDeps,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const media = mediaParam(typeof body.media === "string" ? body.media : undefined);
+  requireMediaEnabled(media);
+  const tmdb = requireProvider(deps);
+  const tmdbId = tmdbIdFrom(body.tmdbId);
+  const mode = media === "tv" ? tvWantModeFrom(body.mode) : null;
+  if (media === "movie" && body.mode !== undefined && body.mode !== null) {
+    throw new HttpError(400, "mode only applies to tv");
+  }
+  if (body.searchAnyway !== undefined && typeof body.searchAnyway !== "boolean") {
+    throw new HttpError(400, "searchAnyway must be a boolean", { field: "searchAnyway" });
+  }
+  const quality = qualityFrom(body);
+  const searchAnyway = body.searchAnyway === true;
+  const details = await resolveCardDetails(tmdb, media, tmdbId);
+  const settings = effectiveSettings();
+  const at = nowOf(deps);
+  const plan = availabilityPlan(
+    media,
+    details.card,
+    details.seasons,
+    mode ?? settings.discover.tv_want,
+    quality,
+    at,
+  );
+  const base = {
     media,
     tmdbId,
-    catalogKey: card.catalogKey,
-    title: card.title,
-    year: card.year,
-    mode,
-    tracking,
-    seasons: wantPlan?.seasonNumbers ?? [],
-    policy: writtenPolicy,
-    before: existingPolicy,
-    metadata: writtenMetadata,
-    items: added.items,
-    created: added.created,
-    createdIds: added.createdIds,
-    refused: added.refused,
+    catalogKey: details.card.catalogKey,
+    title: details.card.title,
+    releaseDate: plan.releaseDate,
+    generatedAt: at,
+  };
+  const released = !wantedReleaseIsFuture(plan.releaseDate, at);
+  const noAiredSeasons = media === "tv" && plan.subjects.length === 0;
+  if (!released && (media === "movie" || noAiredSeasons) && !searchAnyway) {
+    send(response, 200, {
+      ...base,
+      released: false,
+      outcome: DISCOVER_AVAILABILITY_OUTCOME["not-released"],
+      items: [],
+      note: null,
+    });
+    return;
+  }
+  if (noAiredSeasons) {
+    send(response, 200, {
+      ...base,
+      released,
+      outcome: DISCOVER_AVAILABILITY_OUTCOME.none,
+      items: [],
+      note: "No aired seasons to search yet.",
+    });
+    return;
+  }
+  const acquisition = acquisitionFor(deps);
+  const transports = wantedAcquireTransports(acquisition, { settings });
+  if (transports.indexerCount === 0) {
+    send(response, 200, {
+      ...base,
+      released,
+      outcome: DISCOVER_AVAILABILITY_OUTCOME.none,
+      items: [],
+      note: "No configured sites can be searched.",
+    });
+    return;
+  }
+  const result = await checkDiscoverAvailability({
+    items: plan.subjects,
+    settings,
+    now: at,
+    runId: randomUUID(),
+    search: (request) => transports.search(request),
   });
+  const items = await Promise.all(
+    result.items.map(async (item) => ({
+      ...item,
+      candidates: await annotateWantedCandidates(acquisition, item.candidates),
+    })),
+  );
+  send(response, 200, { ...base, released, outcome: result.outcome, items, note: null });
+}
+
+async function handleFetch(
+  response: ServerResponse,
+  deps: DiscoverDeps,
+  body: Record<string, unknown>,
+  actor: string,
+): Promise<void> {
+  const media = mediaParam(typeof body.media === "string" ? body.media : undefined);
+  requireMediaEnabled(media);
+  const tmdb = requireProvider(deps);
+  const tmdbId = tmdbIdFrom(body.tmdbId);
+  const mode = media === "tv" ? tvWantModeFrom(body.mode) : null;
+  if (media === "movie" && body.mode !== undefined && body.mode !== null) {
+    throw new HttpError(400, "mode only applies to tv");
+  }
+  const quality = qualityFrom(body);
+  const dryRun = dryRunOf(body);
+  if (!dryRun && body.confirm !== true) {
+    throw new HttpError(400, "fetch applies a send; send confirm: true with dryRun: false", {
+      code: "confirm-required",
+    });
+  }
+  if (!isRecord(body.candidate)) {
+    throw new HttpError(400, "candidate must be an object", { field: "candidate" });
+  }
+  if (body.override !== undefined && typeof body.override !== "boolean") {
+    throw new HttpError(400, "override must be a boolean", { field: "override" });
+  }
+  const candidate = {
+    indexerId: requireText(body.candidate.indexerId, "candidate.indexerId"),
+    guid: requireText(body.candidate.guid, "candidate.guid"),
+    title: requireText(body.candidate.title, "candidate.title"),
+  };
+  const settings = effectiveSettings();
+  if (!acquisitionEnabled(media, settings)) {
+    throw new HttpError(
+      403,
+      `acquisition is off for ${media}; only files already on disk are imported`,
+      { code: "acquisition-disabled", mediaType: media },
+    );
+  }
+  const details = await resolveCardDetails(tmdb, media, tmdbId);
+  const at = nowOf(deps);
+  const plan = availabilityPlan(
+    media,
+    details.card,
+    details.seasons,
+    mode ?? settings.discover.tv_want,
+    quality,
+    at,
+  );
+  let input: WantedItemInput;
+  if (media === "tv") {
+    const seasonRaw = body.season;
+    let season: number | null = null;
+    if (seasonRaw !== undefined && seasonRaw !== null) {
+      if (typeof seasonRaw !== "number" || !Number.isInteger(seasonRaw) || seasonRaw <= 0) {
+        throw new HttpError(400, "season must be a positive integer", { field: "season" });
+      }
+      season = seasonRaw;
+    }
+    const subject =
+      season === null
+        ? plan.subjects.at(-1)
+        : plan.subjects.find((entry) => entry.season === season);
+    if (subject === undefined) {
+      throw new HttpError(400, "season must be one of the aired seasons", { field: "season" });
+    }
+    input = subject.input;
+  } else {
+    const subject = plan.subjects[0];
+    if (subject === undefined) throw new HttpError(400, "the title cannot be fetched");
+    input = subject.input;
+  }
+  const acquisition = acquisitionFor(deps);
+  const wantedStore = deps.store() as unknown as WantedStore;
+  if (dryRun) {
+    const transient: WantedItem = {
+      id: wantedId(input.domainId, input.subjectId),
+      domainId: input.domainId,
+      mediaType: input.mediaType,
+      subjectKind: input.subjectKind,
+      subjectId: input.subjectId,
+      subjectName: input.subjectName,
+      state: "wanted",
+      reason: input.reason ?? null,
+      createdAt: input.at ?? at,
+      updatedAt: input.at ?? at,
+      runId: null,
+      origin: "manual",
+      ...(input.quality === undefined ? {} : { quality: input.quality }),
+      ...(input.releaseDate === undefined || input.releaseDate === null
+        ? {}
+        : { releaseDate: input.releaseDate }),
+    };
+    const outcome = await grabWantedCandidate(acquisition, {
+      wanted: transient,
+      candidate,
+      override: body.override === true,
+      dryRun: true,
+      now: at,
+      actor,
+      settings,
+      wantedStore,
+    });
+    send(response, 200, outcome);
+    return;
+  }
+  const applied = await applyWantWithDetails(deps, details, { media, tmdbId, mode, quality }, actor);
+  const wanted =
+    applied.items.find((item) => item.subjectId === input.subjectId) ??
+    wantedStore.get(wantedId(input.domainId, input.subjectId));
+  if (wanted === null) {
+    throw new HttpError(500, "the wanted item could not be created for the fetch");
+  }
+  const outcome = await grabWantedCandidate(acquisition, {
+    wanted,
+    candidate,
+    override: body.override === true,
+    dryRun: false,
+    now: at,
+    actor,
+    settings,
+    wantedStore,
+  });
+  send(response, 201, { ...outcome, wantedId: wanted.id, catalogKey: details.card.catalogKey });
 }
 
 async function handleDismiss(
@@ -599,6 +906,88 @@ async function handleBrowse(
   });
 }
 
+function pageParam(url: URL): number {
+  const raw = queryValue(url, "page");
+  if (raw === undefined || raw.trim() === "") return 1;
+  const trimmed = raw.trim();
+  if (!/^[1-9]\d{0,2}$/.test(trimmed) || Number(trimmed) > 500) {
+    throw new HttpError(400, "page must be an integer between 1 and 500");
+  }
+  return Number(trimmed);
+}
+
+async function handleShelf(
+  response: ServerResponse,
+  url: URL,
+  deps: DiscoverDeps,
+): Promise<void> {
+  const media = mediaParam(queryValue(url, "media"), "movie");
+  const shelfId = (queryValue(url, "shelf") ?? "").trim();
+  if (shelfId === "") throw new HttpError(400, "shelf is required");
+  const info = discoverShelfInfo(media, shelfId);
+  if (info === null) throw new HttpError(400, `${shelfId} is not a ${media} shelf`);
+  const page = pageParam(url);
+  const genre = genreParam(url);
+  const settings = effectiveSettings();
+  const generatedAt = nowOf(deps);
+  const baseStatus = providerStatus(deps);
+  const empty = (
+    status: DiscoverProviderStatus,
+  ): DiscoverShelfPageResult & { provider: DiscoverProviderStatus } => ({
+    media,
+    shelfId: info.id,
+    label: info.label,
+    description: info.description,
+    cards: [],
+    error: null,
+    stale: false,
+    page,
+    totalPages: 1,
+    hasMore: false,
+    genres: [],
+    selectedGenre: genre,
+    region: settings.discover.region,
+    language: settings.discover.language,
+    generatedAt,
+    provider: status,
+  });
+  if (!mediaEnabled(media)) {
+    send(
+      response,
+      200,
+      empty({
+        available: false,
+        reason: `${media} is disabled; enable media.${media}.enabled to browse ${media} discovery`,
+      }),
+    );
+    return;
+  }
+  if (!baseStatus.available) {
+    send(response, 200, empty(baseStatus));
+    return;
+  }
+  const tmdb = requireProvider(deps);
+  const service = serviceFor(tmdb, settings.discover.snapshot_ttl_ms, deps);
+  const result = await service.shelfPage({
+    media,
+    shelf: shelfId,
+    page,
+    genre,
+    region: settings.discover.region,
+    language: settings.discover.language,
+    shelfSize: settings.discover.shelf_size,
+    newSeriesDays: settings.discover.new_series_days,
+    state: stateSnapshot(deps),
+  });
+  const statuses = await wantedCardStatuses(deps);
+  send(response, 200, {
+    ...result,
+    cards: result.cards.map((card) => withCardStatus(card, statuses)),
+    generatedAt,
+    provider: baseStatus,
+  });
+}
+
 async function handleSearch(
   response: ServerResponse,
   url: URL,
@@ -610,6 +999,7 @@ async function handleSearch(
     throw new HttpError(400, "q is required");
   }
   const genre = genreParam(url);
+  const page = pageParam(url);
   const settings = effectiveSettings();
   const generatedAt = nowOf(deps);
   const baseStatus = providerStatus(deps);
@@ -623,6 +1013,9 @@ async function handleSearch(
       query: query.trim(),
       selectedGenre: genre,
       cards: [],
+      page,
+      totalPages: 1,
+      hasMore: false,
       generatedAt,
       provider: status,
     } satisfies DiscoverSearchResult & { provider: DiscoverProviderStatus });
@@ -634,6 +1027,9 @@ async function handleSearch(
       query: query.trim(),
       selectedGenre: genre,
       cards: [],
+      page,
+      totalPages: 1,
+      hasMore: false,
       generatedAt,
       provider: baseStatus,
     } satisfies DiscoverSearchResult & { provider: DiscoverProviderStatus });
@@ -645,6 +1041,7 @@ async function handleSearch(
     media,
     query,
     genre,
+    page,
     language: settings.discover.language,
     limit: settings.discover.shelf_size,
     state: stateSnapshot(deps),
@@ -768,9 +1165,29 @@ export async function handleDiscover(
     return true;
   }
 
+  if (path === "/api/discover/shelf") {
+    if (!requireMethod(request, response, ["GET"])) return true;
+    await handleShelf(response, url, deps);
+    return true;
+  }
+
   if (path === "/api/discover/search") {
     if (!requireMethod(request, response, ["GET"])) return true;
     await handleSearch(response, url, deps);
+    return true;
+  }
+
+  if (path === "/api/discover/availability") {
+    if (!requireMethod(request, response, ["POST"])) return true;
+    const body = objectBody(await readJson(request));
+    await handleAvailability(response, deps, body);
+    return true;
+  }
+
+  if (path === "/api/discover/fetch") {
+    if (!requireMethod(request, response, ["POST"])) return true;
+    const body = objectBody(await readJson(request));
+    await handleFetch(response, deps, body, actor);
     return true;
   }
 

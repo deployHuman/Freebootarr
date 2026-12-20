@@ -52,7 +52,7 @@ export const DISCOVER_SETTING_LABELS: Readonly<Record<string, string>> = Object.
   "discover.region": "Release region",
   "discover.language": "TMDB language",
   "discover.tmdb_request_interval_ms": "TMDB request spacing",
-  "discover.shelf_size": "Discover list size",
+  "discover.shelf_size": "Discover shelf preview size",
   "discover.snapshot_ttl_ms": "Shelf cache lifetime",
   "discover.tv_want": "TV Want default",
   "discover.new_series_days": "New series window",

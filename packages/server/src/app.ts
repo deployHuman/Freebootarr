@@ -549,6 +549,7 @@ export function createApp(options: AppOptions = {}): Handler {
   };
   const discover: DiscoverDeps = {
     ...discoverDepsFor({ metadata: metadataDeps, store: () => wanted.store }),
+    acquisition: () => acquisition,
     ...options.discover,
   };
   const libraryCatalog: LibraryCatalogDeps = {

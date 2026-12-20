@@ -216,6 +216,8 @@ export interface WantedItem {
   readonly origin: WantedOrigin;
   /** Absent means the media type's quality gate; `best` overrides floor and ceiling. */
   readonly quality?: WantedQuality;
+  /** Provider release date ("YYYY-MM-DD" or a shorter partial); pauses searching while future. */
+  readonly releaseDate?: string | null;
 }
 
 export interface WantedItemInput {
@@ -230,6 +232,8 @@ export interface WantedItemInput {
   /** Defaults from `runId`: null is manual, `backfill-…` is backfill, else discovery. */
   readonly origin?: WantedOrigin;
   readonly quality?: WantedQuality;
+  /** Provider release date; a future value pauses scheduled searches. */
+  readonly releaseDate?: string | null;
   /** Test seam; defaults to the store clock. */
   readonly at?: string;
 }

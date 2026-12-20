@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, apiJson, errorText } from "../../lib/api";
-import type { DiscoverBrowseResponse, DiscoverCardView, DiscoverSearchResponse, MediaType, MusicRecommendation, MusicRecommendationFeed } from "../../lib/types";
+import type { DiscoverBrowseResponse, DiscoverCardView, MediaType, MusicRecommendation, MusicRecommendationFeed } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
 import { refreshDiscovery } from "../../lib/media-quality";
 import { useDebouncedValue } from "../../lib/useDebouncedValue";
 import { ActionMenu, Badge, Button, Empty, ErrorNote, Field, Loading, WarningNote, formatRelative, type ActionMenuItem } from "../ui";
 import { Collection, SelectionBar, TitleDrawer, coverImage, type Layout, type MediaTile } from "../media-collection/MediaCollection";
 import styles from "./discover.module.css";
+import { AvailabilityPanel } from "./availability";
 import { ScreenDetails } from "./TitleDetails";
 import { STATUS_LABEL, STATUS_TONE } from "./wanted-model";
 import type { WantedRunReport } from "./wanted-types";
@@ -18,6 +19,30 @@ type BrowseTile = MediaTile & (
   | { kind: "screen"; card: DiscoverCardView }
   | { kind: "music"; pick: MusicRecommendation }
 );
+
+interface PagedFeed {
+  readonly key: string;
+  readonly cards: readonly DiscoverCardView[];
+  readonly page: number;
+  readonly totalPages: number;
+  readonly hasMore: boolean;
+  readonly loading: boolean;
+  readonly loadingMore: boolean;
+  readonly error: string | null;
+  readonly moreError: string | null;
+}
+
+const EMPTY_FEED: PagedFeed = {
+  key: "",
+  cards: [],
+  page: 1,
+  totalPages: 1,
+  hasMore: false,
+  loading: false,
+  loadingMore: false,
+  error: null,
+  moreError: null,
+};
 
 function screenTile(card: DiscoverCardView): BrowseTile {
   return {
@@ -72,29 +97,234 @@ export function Browse({
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [runErrors, setRunErrors] = useState<readonly { source: string; message: string }[]>([]);
+  const [feed, setFeed] = useState<PagedFeed>(EMPTY_FEED);
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+  const loadMoreRef = useRef<() => void>(() => {});
+  const fetchingRef = useRef(false);
   const term = useDebouncedValue(query.trim(), 300);
   const mediaQuery = `media=${media}${genre === null ? "" : `&genre=${genre}`}`;
   const shelves = useApi<DiscoverBrowseResponse>(media === "music" ? null : `/api/discover?${mediaQuery}`);
-  const search = useApi<DiscoverSearchResponse>(
-    media === "music" || term === "" ? null : `/api/discover/search?${mediaQuery}&q=${encodeURIComponent(term)}`,
-  );
   const music = useApi<MusicRecommendationFeed>(media === "music" ? "/api/discover/music" : null);
   const shelfList = shelves.data?.shelves ?? [];
   const shelf = shelfList.find((entry) => entry.id === shelfId) ?? shelfList[0];
-  const source = media === "music" ? music : term === "" ? shelves : search;
-  const provider = term !== "" ? search.data?.provider : shelves.data?.provider;
+  const activeShelfId = shelf?.id ?? "";
+  const genreName = shelves.data?.genres.find((entry) => entry.id === genre)?.name ?? null;
+  const feedKey = media === "music"
+    ? "music"
+    : term !== ""
+      ? `search|${media}|${term}|${genre ?? ""}`
+      : genre !== null
+        ? `shelf|${media}|${activeShelfId}|${genre}`
+        : `overview|${media}|${activeShelfId}`;
+  const overviewSeed: PagedFeed | null =
+    media !== "music" && term === "" && genre === null && shelf !== undefined
+      ? {
+          key: feedKey,
+          cards: shelf.cards,
+          page: shelf.page ?? 1,
+          totalPages: shelf.totalPages ?? 1,
+          hasMore: shelf.hasMore ?? false,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          moreError: null,
+        }
+      : null;
+  const currentFeed: PagedFeed = feed.key === feedKey
+    ? feed
+    : overviewSeed ?? { ...EMPTY_FEED, key: feedKey, loading: media !== "music" };
   const isSearching = media !== "music" && query.trim() !== term;
+  const defaultMode = shelves.data?.tvWantDefault ?? "latest";
+  const provider = shelves.data?.provider;
+
+  useEffect(() => {
+    if (media === "music" || term !== "" || genre !== null) return;
+    if (shelves.data === null) return;
+    const selectedShelf = shelves.data.shelves.find((entry) => entry.id === shelfId) ?? shelves.data.shelves[0];
+    if (selectedShelf === undefined) {
+      setFeed({ ...EMPTY_FEED, key: feedKey });
+      return;
+    }
+    setFeed({
+      key: feedKey,
+      cards: selectedShelf.cards,
+      page: selectedShelf.page ?? 1,
+      totalPages: selectedShelf.totalPages ?? 1,
+      hasMore: selectedShelf.hasMore ?? false,
+      loading: false,
+      loadingMore: false,
+      error: null,
+      moreError: null,
+    });
+  }, [media, term, genre, shelfId, shelves.data, feedKey]);
+
+  useEffect(() => {
+    if (media === "music" || term === "") return;
+    let cancelled = false;
+    const key = feedKey;
+    setFeed({ ...EMPTY_FEED, key, loading: true });
+    const url = `/api/discover/search?${mediaQuery}&q=${encodeURIComponent(term)}&page=1`;
+    api<{ cards: DiscoverCardView[]; page: number; totalPages: number; hasMore: boolean }>(url)
+      .then((response) => {
+        if (cancelled) return;
+        setFeed({
+          key,
+          cards: response.cards,
+          page: response.page,
+          totalPages: response.totalPages,
+          hasMore: response.hasMore,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          moreError: null,
+        });
+      })
+      .catch((failure) => {
+        if (cancelled) return;
+        setFeed({
+          ...EMPTY_FEED,
+          key,
+          error: errorText(failure),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [media, term, genre, mediaQuery, feedKey]);
+
+  useEffect(() => {
+    if (media === "music" || term !== "" || genre === null || activeShelfId === "") return;
+    let cancelled = false;
+    const key = feedKey;
+    setFeed({ ...EMPTY_FEED, key, loading: true });
+    const url =
+      `/api/discover/shelf?media=${media}&genre=${genre}` +
+      `&shelf=${encodeURIComponent(activeShelfId)}&page=1`;
+    api<{ cards: DiscoverCardView[]; page: number; totalPages: number; hasMore: boolean }>(url)
+      .then((response) => {
+        if (cancelled) return;
+        setFeed({
+          key,
+          cards: response.cards,
+          page: response.page,
+          totalPages: response.totalPages,
+          hasMore: response.hasMore,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          moreError: null,
+        });
+      })
+      .catch((failure) => {
+        if (cancelled) return;
+        setFeed({
+          ...EMPTY_FEED,
+          key,
+          error: errorText(failure),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [media, term, genre, activeShelfId, feedKey]);
+
+  const loadMore = (): void => {
+    const feedNow = currentFeed;
+    if (
+      media === "music" ||
+      feedNow.loading ||
+      feedNow.loadingMore ||
+      !feedNow.hasMore ||
+      fetchingRef.current
+    ) {
+      return;
+    }
+    if (term === "" && activeShelfId === "") return;
+    fetchingRef.current = true;
+    const key = feedNow.key;
+    const nextPage = feedNow.page + 1;
+    setFeed((previous) =>
+      previous.key === key ? { ...previous, loadingMore: true, moreError: null } : previous,
+    );
+    const url = term !== ""
+      ? `/api/discover/search?${mediaQuery}&q=${encodeURIComponent(term)}&page=${nextPage}`
+      : `/api/discover/shelf?media=${media}${genre === null ? "" : `&genre=${genre}`}` +
+        `&shelf=${encodeURIComponent(activeShelfId)}&page=${nextPage}`;
+    api<{ cards: DiscoverCardView[]; page: number; totalPages: number; hasMore: boolean }>(url)
+      .then((response) => {
+        setFeed((previous) => {
+          if (previous.key !== key) return previous;
+          const seen = new Set(previous.cards.map((card) => card.catalogKey));
+          return {
+            ...previous,
+            cards: [
+              ...previous.cards,
+              ...response.cards.filter((card) => !seen.has(card.catalogKey)),
+            ],
+            page: response.page,
+            totalPages: response.totalPages,
+            hasMore: response.hasMore,
+            loadingMore: false,
+            moreError: null,
+          };
+        });
+      })
+      .catch((failure) => {
+        setFeed((previous) =>
+          previous.key === key
+            ? { ...previous, loadingMore: false, moreError: errorText(failure) }
+            : previous,
+        );
+      })
+      .finally(() => {
+        fetchingRef.current = false;
+      });
+  };
+  loadMoreRef.current = loadMore;
+
+  useEffect(() => {
+    const node = moreRef.current;
+    if (
+      node === null ||
+      media === "music" ||
+      !currentFeed.hasMore ||
+      currentFeed.loading ||
+      currentFeed.loadingMore ||
+      currentFeed.moreError !== null ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMoreRef.current();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    media,
+    currentFeed.key,
+    currentFeed.hasMore,
+    currentFeed.loading,
+    currentFeed.loadingMore,
+    currentFeed.moreError,
+  ]);
+
+  const musicTiles = (music.data?.cards ?? [])
+    .filter((pick) => pick.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    .map(musicTile);
   const baseTiles = media === "music"
-    ? (music.data?.cards ?? []).filter((pick) => pick.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map(musicTile)
-    : isSearching ? [] : (term === "" ? shelf?.cards ?? [] : search.data?.cards ?? []).map(screenTile);
+    ? musicTiles
+    : isSearching ? [] : currentFeed.cards.map(screenTile);
   const tiles = sort === "title" ? [...baseTiles].sort((a, b) => a.title.localeCompare(b.title)) : baseTiles;
   const eligible = tiles.filter((tile) => tile.badge === undefined && !saved.has(tile.id) && !futureOnly.has(tile.id));
   const selectedTiles = eligible.filter((tile) => selected.has(tile.id));
-  const defaultMode = shelves.data?.tvWantDefault ?? "latest";
 
   useEffect(() => {
     setSelected(new Set());
-  }, [selecting, shelfId, genre, query]);
+  }, [selecting, shelfId, genre, query, term]);
 
   const toggle = (id: string) => {
     setSelected((previous) => {
@@ -288,6 +518,21 @@ export function Browse({
         />
       </div>;
   const detailTile = detail === null ? null : tiles.find((tile) => tile.id === detail.id) ?? detail;
+  const screenError = currentFeed.error;
+  const loadingNow = media === "music"
+    ? music.loading && music.data === null
+    : (shelves.loading && shelves.data === null) ||
+      (isSearching ? true : currentFeed.loading && currentFeed.cards.length === 0);
+  const heading = media === "music"
+    ? "For you"
+    : term !== ""
+      ? `Search results for “${term}”`
+      : genre !== null
+        ? `Popular in ${genreName ?? "this genre"}`
+        : shelf?.label ?? "Find something new";
+  const headingDescription = media === "music"
+    ? null
+    : term !== "" || genre !== null ? null : shelf?.description ?? null;
 
   return (
     <div className="stack">
@@ -309,11 +554,13 @@ export function Browse({
       ) : (
         <div className={styles.sectionHeading}>
           <div>
-            <h2>{term === "" ? shelf?.label ?? "Find something new" : `Search results for “${term}”`}</h2>
-            {term === "" && shelf?.description && <p className="small muted">{shelf.description}</p>}
+            <h2>{heading}</h2>
+            {headingDescription !== null && headingDescription !== "" && (
+              <p className="small muted">{headingDescription}</p>
+            )}
           </div>
           <div className="toolbar">
-            {query.trim() === "" && shelfList.length > 0 && (
+            {query.trim() === "" && term === "" && genre === null && shelfList.length > 0 && (
               <Field label="Shelf">
                 <select className="select" value={shelf?.id ?? ""} onChange={(event) => setShelfId(event.target.value)}>
                   {shelfList.map((entry) => <option value={entry.id} key={entry.id}>{entry.label}</option>)}
@@ -328,14 +575,29 @@ export function Browse({
                 </select>
               </Field>
             )}
+            {genre !== null && (
+              <span className="chip">
+                Genre: {genreName ?? `#${genre}`}{" "}
+                <button
+                  type="button"
+                  className={styles.chipClear}
+                  aria-label="Clear genre filter"
+                  onClick={() => onGenre(null)}
+                >
+                  ×
+                </button>
+              </span>
+            )}
           </div>
         </div>
       )}
       {notice !== null && <p className="small" role="status">{notice}</p>}
       {error !== null && <ErrorNote>{error}</ErrorNote>}
       {runErrors.map(({ source: name, message }) => <WarningNote key={`${name}:${message}`}>{name}: {message}</WarningNote>)}
-      {source.error !== null && <ErrorNote>{source.error}</ErrorNote>}
-      {media !== "music" && term === "" && shelf?.error && (
+      {media === "music" && music.error !== null && <ErrorNote>{music.error}</ErrorNote>}
+      {media !== "music" && screenError !== null && <ErrorNote>{screenError}</ErrorNote>}
+      {media !== "music" && shelves.error !== null && screenError === null && <ErrorNote>{shelves.error}</ErrorNote>}
+      {media !== "music" && term === "" && genre === null && shelf?.error && (
         <WarningNote>
           {shelf.stale && <Badge tone="deferred">stale</Badge>} {shelf.error}
           {shelf.stale && " Showing the last good results."}
@@ -358,21 +620,43 @@ export function Browse({
           {provider.reason}{" "}
           <Link href="/settings?scope=shared&category=providers&tab=metadata">Online lookups</Link>
         </Empty>
-      ) : isSearching || (source.loading && source.data === null) ? (
+      ) : loadingNow ? (
         <Loading label={term === "" ? "Loading discovery" : "Searching TMDB"} />
-      ) : tiles.length === 0 && source.error === null ? (
+      ) : tiles.length === 0 && ((media === "music" ? music.error : screenError) === null) ? (
         <Empty title={query.trim() !== "" ? "No matches" : media === "music" ? "No recommendations yet" : "Nothing new to show"}>
           {query.trim() !== "" ? "Try a different title or filter."
             : media === "music" ? "Find releases to refresh this list without adding anything to Wanted."
               : "Try another shelf, genre, or title search."}
         </Empty>
       ) : (
-        <Collection label={media === "music" ? "Music recommendations" : term === "" ? shelf?.label ?? "Browse" : "Search results"}
+        <Collection label={media === "music" ? "Music recommendations" : term === "" ? heading : "Search results"}
           tiles={tiles} layout={layout} onOpen={setDetail}
           select={!selecting ? undefined : (tile) => isWanted(tile) || futureOnly.has(tile.id) ? null : ({
             checked: selected.has(tile.id), disabled: busy, onToggle: () => toggle(tile.id),
           })}
           action={selecting ? undefined : (tile) => action(tile)} />
+      )}
+      {media !== "music" && !loadingNow && !isSearching && currentFeed.cards.length > 0 && (
+        <div className={styles.more}>
+          {currentFeed.moreError !== null ? (
+            <>
+              <ErrorNote>{currentFeed.moreError}</ErrorNote>
+              <Button small onClick={() => loadMore()}>Try again</Button>
+            </>
+          ) : currentFeed.hasMore ? (
+            <button
+              ref={moreRef}
+              type="button"
+              className="button small"
+              disabled={currentFeed.loadingMore}
+              onClick={() => loadMore()}
+            >
+              {currentFeed.loadingMore ? "Loading more…" : "Load more"}
+            </button>
+          ) : (
+            <span className="small faint">End of the list.</span>
+          )}
+        </div>
       )}
       {media !== "music" && <p className="small muted">This product uses the TMDb API but is not endorsed or certified by TMDb.</p>}
       {detailTile !== null && (
@@ -430,6 +714,19 @@ export function Browse({
               <Button small variant="ghost" onClick={() => void dismiss(detailTile)} disabled={busy}>Not interested</Button>
             )}
           </div>
+          {detailTile.kind === "screen" && (
+            <AvailabilityPanel
+              card={detailTile.card}
+              seasonMode={modes[detailTile.id] ?? defaultMode}
+              bestQuality={bestQuality.has(detailTile.id)}
+              onFetched={() => {
+                const id = detailTile.id;
+                setSaved((previous) => new Set([...previous, id]));
+                setNotice(`Added ${detailTile.title} to Wanted.`);
+                refreshDiscovery();
+              }}
+            />
+          )}
         </TitleDrawer>
       )}
     </div>

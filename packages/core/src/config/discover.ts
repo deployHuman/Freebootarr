@@ -38,7 +38,7 @@ export const discover = Object.freeze({
     20,
     1,
     50,
-    "Most cards one Discover shelf keeps after filtering; the same size caps music recommendations kept in Discover.",
+    "Most cards one Discover overview shelf keeps after filtering and the cap on music recommendations; paged shelf browsing reads one TMDB page (20) at a time.",
     "count",
     true,
   ),

@@ -18,5 +18,6 @@ export * from "./sources/index.js";
 export { ACQUIRE_OUTCOME } from "./acquire-types.js";
 export * from "./acquire.js";
 export * from "./status.js";
+export * from "./release.js";
 export * from "./manual-grab.js";
 export * from "./outside-match.js";

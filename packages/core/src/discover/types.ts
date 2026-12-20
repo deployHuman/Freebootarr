@@ -53,6 +53,9 @@ export interface DiscoverShelf {
   readonly cards: readonly DiscoverCard[];
   readonly error: string | null;
   readonly stale: boolean;
+  readonly page: number;
+  readonly totalPages: number;
+  readonly hasMore: boolean;
 }
 
 export interface DiscoverBrowseResult {
@@ -71,6 +74,28 @@ export interface DiscoverSearchResult {
   readonly query: string;
   readonly selectedGenre: number | null;
   readonly cards: readonly DiscoverCard[];
+  readonly page: number;
+  readonly totalPages: number;
+  readonly hasMore: boolean;
+  readonly generatedAt: string;
+}
+
+/** One paged shelf read: the cards for `page` and the pager facts around them. */
+export interface DiscoverShelfPageResult {
+  readonly media: ScreenDiscoverMedia;
+  readonly shelfId: string;
+  readonly label: string;
+  readonly description: string;
+  readonly cards: readonly DiscoverCard[];
+  readonly error: string | null;
+  readonly stale: boolean;
+  readonly page: number;
+  readonly totalPages: number;
+  readonly hasMore: boolean;
+  readonly genres: readonly DiscoverGenre[];
+  readonly selectedGenre: number | null;
+  readonly region: string;
+  readonly language: string;
   readonly generatedAt: string;
 }
 

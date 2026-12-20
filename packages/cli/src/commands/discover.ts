@@ -9,10 +9,13 @@
 
 import type { CommandDefinition, ParsedArgs } from "../command.js";
 import type {
+  DiscoverAvailabilityResponse,
   DiscoverBrowseResponse,
   DiscoverCardView,
   DiscoverDismissResponse,
+  DiscoverFetchResponse,
   DiscoverSearchResponse,
+  DiscoverShelfPageResponse,
   DiscoverTitleDetails,
   DiscoverWantResponse,
 } from "../api-types.js";
@@ -66,6 +69,41 @@ export const discoverBrowseCommand: CommandDefinition = {
   },
 };
 
+export const discoverShelfCommand: CommandDefinition = {
+  name: "discover shelf",
+  summary: "Read one page of one Discover shelf, with the pager facts the page's infinite scroll uses.",
+  mutates: false,
+  endpoint: "GET /api/discover/shelf",
+  args: [
+    { name: "--media", required: false, type: "string", description: "movie or tv" },
+    {
+      name: "--shelf",
+      required: true,
+      type: "string",
+      description: "shelf id (trending, in-cinemas, upcoming, popular, airing-today, on-the-air, new-series)",
+    },
+    { name: "--page", required: false, type: "number", description: "1..500" },
+    { name: "--genre", required: false, type: "number", description: "TMDB genre id" },
+  ],
+  example: "freebootarr discover shelf --media movie --shelf trending --page 2 --json",
+  async run({ client }, args) {
+    const payload = await client.get<DiscoverShelfPageResponse>("/api/discover/shelf", {
+      media: mediaOption(args),
+      shelf: requireOption(args, "--shelf"),
+      page: args.number("--page"),
+      genre: args.number("--genre"),
+    });
+    return {
+      data: payload,
+      table: {
+        columns: ["shelf", ...cardColumns()],
+        rows: payload.cards.map((card) => [payload.shelfId, ...cardRow(card)]),
+      },
+      quiet: payload.cards.map((card) => card.catalogKey),
+    };
+  },
+};
+
 export const discoverSearchCommand: CommandDefinition = {
   name: "discover search",
   summary: "Search TMDB for movies or TV and annotate the hits with local state.",
@@ -75,6 +113,7 @@ export const discoverSearchCommand: CommandDefinition = {
     { name: "--media", required: false, type: "string", description: "movie or tv" },
     { name: "--query", required: true, type: "string", description: "title text" },
     { name: "--genre", required: false, type: "number", description: "TMDB genre id" },
+    { name: "--page", required: false, type: "number", description: "1..500" },
   ],
   example: 'freebootarr discover search --media movie --query "The Matrix" --json',
   async run({ client }, args) {
@@ -82,6 +121,7 @@ export const discoverSearchCommand: CommandDefinition = {
       media: mediaOption(args),
       q: requireOption(args, "--query"),
       genre: args.number("--genre"),
+      page: args.number("--page"),
     });
     return {
       data: payload,
@@ -212,6 +252,174 @@ export const discoverDismissCommand: CommandDefinition = {
         ["tracking", payload.policy.tracking],
       ]),
       quiet: [payload.catalogKey],
+    };
+  },
+};
+
+export const discoverAvailabilityCommand: CommandDefinition = {
+  name: "discover availability",
+  summary:
+    "Check your sites for one Discover title. Manual and read-only: the same search and evaluation as Wanted, writes nothing.",
+  mutates: false,
+  endpoint: "POST /api/discover/availability",
+  args: [
+    { name: "--media", required: true, type: "string", description: "movie or tv" },
+    { name: "--tmdb-id", required: true, type: "string", description: "TMDB movie or series id" },
+    { name: "--mode", required: false, type: "string", description: "tv only: latest or all" },
+    { name: "--quality", required: false, type: "string", description: 'best to ignore the quality floor and ceiling' },
+    {
+      name: "--search-anyway",
+      required: false,
+      type: "boolean",
+      description: "search the sites even when the release date is in the future",
+    },
+  ],
+  example: "freebootarr discover availability --media movie --tmdb-id 603 --json",
+  async run({ client }, args) {
+    const mode = args.string("--mode");
+    const quality = args.string("--quality");
+    const payload = await client.request<DiscoverAvailabilityResponse>(
+      "POST",
+      "/api/discover/availability",
+      {
+        body: {
+          media: requireOption(args, "--media"),
+          tmdbId: requireOption(args, "--tmdb-id"),
+          ...(mode === undefined ? {} : { mode }),
+          ...(quality === undefined ? {} : { quality }),
+          ...(args.boolean("--search-anyway") === true ? { searchAnyway: true } : {}),
+        },
+      },
+    );
+    const rows = payload.items.flatMap((item) =>
+      item.candidates.length === 0
+        ? [[
+            item.season ?? "",
+            item.outcome,
+            item.subjectName,
+            "",
+            item.note ?? "",
+          ]]
+        : item.candidates.map((candidate) => [
+            item.season ?? "",
+            candidate.outcome,
+            candidate.title,
+            candidate.indexerName ?? candidate.indexerId,
+            candidate.reason ?? candidate.gate ?? "",
+          ]),
+    );
+    return {
+      data: payload,
+      text: [
+        `${payload.title}: ${payload.outcome}`,
+        payload.releaseDate === null ? null : `release ${payload.releaseDate}`,
+        payload.note === null ? null : payload.note,
+      ]
+        .filter((part): part is string => part !== null)
+        .join(" · "),
+      table: {
+        columns: ["season", "outcome", "release or subject", "site", "reason"],
+        rows:
+          rows.length > 0
+            ? rows
+            : [[
+                "",
+                payload.outcome,
+                payload.title,
+                "",
+                payload.releaseDate ?? payload.note ?? "",
+              ]],
+      },
+      quiet: payload.items.flatMap((item) =>
+        item.candidates
+          .filter((candidate) => candidate.outcome === "approved")
+          .map((candidate) => candidate.guid),
+      ),
+    };
+  },
+};
+
+export const discoverFetchCommand: CommandDefinition = {
+  name: "discover fetch",
+  summary:
+    "Add a Discover title to Wanted and send one chosen release, recording a manual override when --override is passed. Dry-run by default; --apply sends the grab.",
+  mutates: true,
+  endpoint: "POST /api/discover/fetch",
+  args: [
+    { name: "--media", required: true, type: "string", description: "movie or tv" },
+    { name: "--tmdb-id", required: true, type: "string", description: "TMDB movie or series id" },
+    { name: "--indexer", required: true, type: "string", description: "site row id of the candidate" },
+    { name: "--guid", required: true, type: "string", description: "release guid on that site" },
+    { name: "--title", required: true, type: "string", description: "release title" },
+    { name: "--season", required: false, type: "number", description: "tv only: season number to fetch" },
+    { name: "--mode", required: false, type: "string", description: "tv only: latest or all" },
+    { name: "--quality", required: false, type: "string", description: 'best to ignore the quality floor and ceiling' },
+    {
+      name: "--override",
+      required: false,
+      type: "boolean",
+      description: "fetch even when the evaluation rejects the release; records a manual override",
+    },
+    {
+      name: "--apply",
+      required: false,
+      type: "boolean",
+      description: "send the grab to the download client",
+    },
+    { name: "--dry-run", required: false, type: "boolean", description: "preview only; the default" },
+  ],
+  example:
+    'freebootarr discover fetch --media movie --tmdb-id 603 --indexer torrentleech --guid 123 --title "Movie.2026.1080p" --override --apply --json',
+  async run({ client }, args) {
+    const apply = args.boolean("--apply") === true;
+    const season = args.number("--season");
+    const mode = args.string("--mode");
+    const quality = args.string("--quality");
+    const payload = await client.request<DiscoverFetchResponse>("POST", "/api/discover/fetch", {
+      body: {
+        media: requireOption(args, "--media"),
+        tmdbId: requireOption(args, "--tmdb-id"),
+        candidate: {
+          indexerId: requireOption(args, "--indexer"),
+          guid: requireOption(args, "--guid"),
+          title: requireOption(args, "--title"),
+        },
+        override: args.boolean("--override") === true,
+        dryRun: !apply,
+        ...(season === undefined ? {} : { season }),
+        ...(mode === undefined ? {} : { mode }),
+        ...(quality === undefined ? {} : { quality }),
+        ...(apply ? { confirm: true } : {}),
+      },
+    });
+    return {
+      data: payload,
+      text: payload.dryRun
+        ? `dry run: ${payload.preview.title} · ${payload.preview.qualityLabel} · ` +
+          (payload.preview.approved
+            ? "matches settings"
+            : payload.preview.overrideRequired
+              ? `rejected (${payload.preview.reason ?? payload.preview.gate ?? "not approved"})` +
+                (payload.overrideUsed ? "; --override would fetch it" : "; pass --override to fetch anyway")
+              : "not approved")
+        : `applied: grab ${payload.grab?.id ?? ""} · state ${payload.grab?.state ?? ""}` +
+          (payload.overrideUsed ? " · manual override" : ""),
+      table: keyValues([
+        ["catalogKey", payload.catalogKey],
+        ["wantedId", payload.wantedId],
+        ["dryRun", payload.dryRun],
+        ["title", payload.preview.title],
+        ["quality", payload.preview.qualityLabel],
+        ["approved", payload.preview.approved],
+        ["overrideRequired", payload.preview.overrideRequired],
+        ["overrideUsed", payload.overrideUsed],
+        ["gate", payload.preview.gate ?? ""],
+        ["reason", payload.preview.reason ?? ""],
+        ["decisionId", payload.decisionId ?? ""],
+        ["grabId", payload.grab?.id ?? ""],
+        ["state", payload.grab?.state ?? ""],
+      ]),
+      quiet: payload.grab === null ? [] : [payload.grab.id],
     };
   },
 };

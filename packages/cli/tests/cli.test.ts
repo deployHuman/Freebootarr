@@ -1048,6 +1048,30 @@ function defaultHandler(request: CapturedRequest): FakeResult {
     };
   }
 
+  if (method === "GET" && route === "/api/discover/shelf") {
+    const page = Number(request.search.get("page") ?? "1");
+    return {
+      body: {
+        media: request.search.get("media") ?? "movie",
+        shelfId: request.search.get("shelf") ?? "trending",
+        label: "Trending movies",
+        description: "Most viewed and searched on TMDB worldwide this week.",
+        cards: [discoverCard()],
+        error: null,
+        stale: false,
+        page,
+        totalPages: 2,
+        hasMore: page < 2,
+        genres: [{ id: 28, name: "Action" }],
+        selectedGenre: null,
+        region: "",
+        language: "en-US",
+        generatedAt: "2026-12-04T10:00:00.000Z",
+        provider: { available: true, reason: null },
+      },
+    };
+  }
+
   if (method === "GET" && route === "/api/discover/search") {
     return {
       body: {
@@ -1055,8 +1079,91 @@ function defaultHandler(request: CapturedRequest): FakeResult {
         query: request.search.get("q") ?? "",
         selectedGenre: null,
         cards: [discoverCard()],
+        page: 1,
+        totalPages: 1,
+        hasMore: false,
         generatedAt: "2026-12-04T10:00:00.000Z",
         provider: { available: true, reason: null },
+      },
+    };
+  }
+
+  if (method === "POST" && route === "/api/discover/availability") {
+    const body = asRecord(request.body);
+    const media = body.media === "tv" ? "tv" : "movie";
+    return {
+      body: {
+        media,
+        tmdbId: String(body.tmdbId),
+        catalogKey: media === "tv" ? "tv:series:tmdb:1399" : "movie:movie:tmdb:603",
+        title: media === "tv" ? "Game of Thrones" : "The Matrix",
+        releaseDate: media === "tv" ? "2011-04-17" : "1999-03-31",
+        released: true,
+        outcome: "below-quality",
+        items: [{
+          season: media === "tv" ? 1 : null,
+          subjectId: media === "tv" ? "tmdb:1399:s1" : "tmdb:603",
+          subjectName: media === "tv" ? "Game of Thrones S1" : "The Matrix (1999)",
+          outcome: "below-quality",
+          considered: 1,
+          approved: 0,
+          rejected: 1,
+          deferred: 0,
+          candidates: [{
+            indexerId: "torznab-a",
+            indexerName: "Site A",
+            guid: "guid-1",
+            infoHash: null,
+            title: "The.Matrix.1999.GRP",
+            sizeBytes: 1_000_000_000,
+            seeders: 5,
+            quality: {},
+            rating: { label: "Unknown", rank: -1 },
+            outcome: "rejected",
+            gate: "quality_unknown",
+            reason: "quality could not be determined from the candidate",
+            grabbed: null,
+            inClient: false,
+          }],
+          note: null,
+        }],
+        note: null,
+        generatedAt: "2026-12-04T10:00:00.000Z",
+      },
+    };
+  }
+
+  if (method === "POST" && route === "/api/discover/fetch") {
+    const body = asRecord(request.body);
+    const applied = body.dryRun === false;
+    return {
+      status: applied ? 201 : 200,
+      body: {
+        dryRun: !applied,
+        decisionId: applied ? 7 : null,
+        overrideUsed: body.override === true,
+        preview: {
+          title: "The.Matrix.1999.GRP",
+          qualityLabel: "Unknown",
+          approved: false,
+          overrideRequired: true,
+          gate: "quality_unknown",
+          reason: "quality could not be determined from the candidate",
+          grabbed: null,
+          inClient: false,
+        },
+        grab: applied
+          ? {
+              id: "grab-1",
+              state: "downloading",
+              clientId: "client-1",
+              clientItemId: "item-1",
+              endReason: null,
+              decisionId: 7,
+            }
+          : null,
+        wantedId: "movie-1",
+        catalogKey: "movie:movie:tmdb:603",
       },
     };
   }
@@ -3869,6 +3976,20 @@ const COMMAND_ARGS: Record<string, readonly string[]> = {
   "wanted bulk": ["--action", "state", "--state", "ignored", "--id", "wanted-1"],
   "wanted remove": ["wanted-1"],
   "discover browse": [],
+  "discover shelf": ["--shelf", "trending", "--page", "2"],
+  "discover availability": ["--media", "movie", "--tmdb-id", "603"],
+  "discover fetch": [
+    "--media",
+    "movie",
+    "--tmdb-id",
+    "603",
+    "--indexer",
+    "torznab-a",
+    "--guid",
+    "guid-1",
+    "--title",
+    "The.Matrix.1999.GRP",
+  ],
   "discover details": ["--catalog-key", "movie:movie:tmdb:603"],
   "discover music": [],
   "discover search": ["--query", "Matrix"],
@@ -6103,6 +6224,45 @@ test("discover dismiss posts the media and id", async () => {
   assert.ok(post);
   assert.equal(post.path, "/api/discover/dismiss");
   assert.deepEqual(post.body, { media: "movie", tmdbId: "603" });
+});
+
+test("discover shelf, availability and fetch map their arguments to the routes", async () => {
+  const shelf = await runApi([
+    "discover", "shelf", "--media", "movie", "--shelf", "trending", "--page", "2", "--genre", "18", "--json",
+  ]);
+  assert.equal(shelf.code, 0);
+  assert.equal(requests[0]?.path, "/api/discover/shelf");
+  assert.equal(requests[0]?.search.get("shelf"), "trending");
+  assert.equal(requests[0]?.search.get("page"), "2");
+  assert.equal(requests[0]?.search.get("genre"), "18");
+
+  requests = [];
+  const availability = await runApi([
+    "discover", "availability", "--media", "movie", "--tmdb-id", "603", "--quality", "best", "--json",
+  ]);
+  assert.equal(availability.code, 0);
+  assert.equal(requests[0]?.path, "/api/discover/availability");
+  assert.deepEqual(requests[0]?.body, { media: "movie", tmdbId: "603", quality: "best" });
+
+  requests = [];
+  const fetch = await runApi([
+    "discover", "fetch", "--media", "movie", "--tmdb-id", "603",
+    "--indexer", "torznab-a", "--guid", "guid-1", "--title", "The.Matrix.1999.GRP",
+    "--override", "--apply", "--json",
+  ]);
+  assert.equal(fetch.code, 0);
+  const post = requests.find((request) => request.method === "POST");
+  assert.equal(post?.path, "/api/discover/fetch");
+  assert.deepEqual(post?.body, {
+    media: "movie",
+    tmdbId: "603",
+    candidate: { indexerId: "torznab-a", guid: "guid-1", title: "The.Matrix.1999.GRP" },
+    override: true,
+    dryRun: false,
+    confirm: true,
+  });
+  const data = asRecord(envelope(fetch.stdout).data);
+  assert.equal(asRecord(data.grab).id, "grab-1");
 });
 
 test("integrations list never shows a secret", async () => {

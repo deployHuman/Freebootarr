@@ -13,9 +13,11 @@ import type { DecisionReason } from "../decisions.js";
 import { describeGrabEndReason } from "../downloads/end-reason.js";
 import { DOWNLOAD_STATE, isDownloadedGrabState, type DownloadState } from "../downloads/types.js";
 import { WANTED_STATE, type WantedItem } from "./types.js";
+import { wantedReleaseIsFuture, wantedReleaseLabel } from "./release.js";
 
 export const WANTED_STATUS_PHASES = [
   "not-searched",
+  "not-released",
   "no-results",
   "no-qualifying",
   "search-error",
@@ -36,6 +38,7 @@ export type WantedStatusPhase = (typeof WANTED_STATUS_PHASES)[number];
 /** The status phase names as values, so code never spells a strict phase inline. */
 export const WANTED_STATUS_PHASE = {
   "not-searched": "not-searched",
+  "not-released": "not-released",
   "no-results": "no-results",
   "no-qualifying": "no-qualifying",
   "search-error": "search-error",
@@ -54,6 +57,7 @@ export const WANTED_STATUS_PHASE = {
 
 export const WANTED_STATUS_PHASE_LABELS: Readonly<Record<WantedStatusPhase, string>> = {
   "not-searched": "not searched yet",
+  "not-released": "not released yet",
   "no-results": "no results",
   "no-qualifying": "no qualifying release",
   "search-error": "search failed",
@@ -366,6 +370,15 @@ export function wantedAcquireStatusOf(input: WantedAcquireStatusInput): WantedAc
   }
 
   if (outsideMatch !== null) return { ...base, ...statusFromOutsideMatch(outsideMatch) };
+  if (item.releaseDate !== null && item.releaseDate !== undefined && wantedReleaseIsFuture(item.releaseDate, now)) {
+    return {
+      ...base,
+      phase: WANTED_STATUS_PHASE["not-released"],
+      summary: `Not released yet — expected ${wantedReleaseLabel(item.releaseDate)}.`,
+      detail: null,
+      nextRetryAt: null,
+    };
+  }
   if (attempt === null) {
     return {
       ...base,
@@ -439,6 +452,7 @@ const PHASE_PRIORITY: readonly WantedStatusPhase[] = [
   "no-qualifying",
   "no-results",
   "search-error",
+  "not-released",
   "not-searched",
   "paused",
   "imported",
