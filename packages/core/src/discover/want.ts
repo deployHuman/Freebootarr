@@ -20,7 +20,13 @@ import { airedTvSeasons } from "../library/tv-tracking.js";
 import { MOVIE_FEATURE_DOMAIN_ID } from "../wanted/domains/movie.js";
 import { TV_EPISODE_DOMAIN_ID, tvIdentify } from "../wanted/domains/tv.js";
 import { WANTED_REASON, WANTED_STATE, type WantedItemInput, type WantedQuality } from "../wanted/types.js";
-import { discoverAliasKey, type DiscoverCard, type TvWantMode, type TvWantPlan } from "./types.js";
+import {
+  DISCOVER_CARD_STATE,
+  discoverAliasKey,
+  type DiscoverCard,
+  type TvWantMode,
+  type TvWantPlan,
+} from "./types.js";
 import { discoverGenresFromRaw, discoverSubjectKind } from "./map.js";
 
 function rawNumber(raw: unknown, key: string): number | null {
@@ -67,7 +73,7 @@ export function cardFromScreenTitle(title: ScreenTitle): DiscoverCard {
     voteAverage: rawNumber(raw, "vote_average"),
     voteCount: rawNumber(raw, "vote_count"),
     originalLanguage: rawString(raw, "original_language"),
-    state: "new",
+    state: DISCOVER_CARD_STATE.new,
   };
 }
 

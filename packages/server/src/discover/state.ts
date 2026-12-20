@@ -2,6 +2,7 @@ import {
   catalogKeyOf,
   catalogKeyOfWanted,
   combineWantedStatuses,
+  DISCOVER_CARD_STATE,
   discoverAliasKey,
   effectiveSettings,
   isActiveWantedState,
@@ -94,7 +95,7 @@ export function withCardStatus<T extends { catalogKey: string; state: string }>(
   card: T,
   statuses: Map<string, DiscoverCardWantedView>,
 ): T & { wantedStatus?: DiscoverCardWantedView } {
-  if (card.state !== "wanted") return card;
+  if (card.state !== DISCOVER_CARD_STATE.wanted) return card;
   const wantedStatus = statuses.get(card.catalogKey);
   return wantedStatus === undefined ? card : { ...card, wantedStatus };
 }

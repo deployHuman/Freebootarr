@@ -38,6 +38,7 @@ import type {
 import { tryParseJsonObject } from "../json.js";
 import { messageOf } from "../errors.js";
 import { sqlPlaceholders } from "./chunks.js";
+import { isMissingTable } from "./errors.js";
 
 const log = stderrLogger("notifications");
 
@@ -97,10 +98,6 @@ export const EMPTY_CURSOR: NotificationCursorState = Object.freeze({
   lastFailure: null,
 });
 
-function isMissingTable(error: unknown): boolean {
-  return error instanceof Error && /no such table: notification_cursor/i.test(error.message);
-}
-
 /**
  * The zero cursor for a process that has never opened a database. Once the file
  * exists this is the shared `db()` connection, the same one every store uses.
@@ -154,7 +151,7 @@ export class SqlNotificationStore implements NotificationStore {
     } catch (error) {
       // A table that does not exist yet is "nothing delivered"; anything else is
       // real damage and must not be reported as a fresh cursor.
-      if (isMissingTable(error)) return EMPTY_CURSOR;
+      if (isMissingTable(error, "notification_cursor")) return EMPTY_CURSOR;
       throw error;
     }
     return toCursor(row);

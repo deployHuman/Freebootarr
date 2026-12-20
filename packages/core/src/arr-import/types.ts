@@ -48,6 +48,12 @@ export const ARR_FIELD_MASK = "********";
 /** What a setting plan item will do. `conflict` means the current value differs. */
 export const ARR_SETTING_ACTIONS = ["set", "keep", "conflict", "skip"] as const;
 export type ArrSettingAction = (typeof ARR_SETTING_ACTIONS)[number];
+export const ARR_SETTING_ACTION = {
+  set: "set",
+  keep: "keep",
+  conflict: "conflict",
+  skip: "skip",
+} as const satisfies Readonly<Record<ArrSettingAction, ArrSettingAction>>;
 
 /** What a provider plan item will do. */
 export const ARR_PROVIDER_ACTIONS = [
@@ -57,6 +63,12 @@ export const ARR_PROVIDER_ACTIONS = [
   "skip",
 ] as const;
 export type ArrProviderAction = (typeof ARR_PROVIDER_ACTIONS)[number];
+export const ARR_PROVIDER_ACTION = {
+  create: "create",
+  "create-disabled": "create-disabled",
+  already: "already",
+  skip: "skip",
+} as const satisfies Readonly<Record<ArrProviderAction, ArrProviderAction>>;
 
 /** The four checkboxes the preview and the request share. */
 export const ARR_INCLUDE_KEYS = ["roots", "mediaTypes", "clients", "indexers"] as const;
@@ -72,6 +84,14 @@ export const ARR_APPLY_RESULTS = [
   "failed",
 ] as const;
 export type ArrApplyResult = (typeof ARR_APPLY_RESULTS)[number];
+export const ARR_APPLY_RESULT = {
+  set: "set",
+  kept: "kept",
+  created: "created",
+  already: "already",
+  skipped: "skipped",
+  failed: "failed",
+} as const satisfies Readonly<Record<ArrApplyResult, ArrApplyResult>>;
 
 /** Why an import could not start or could not be understood. */
 export const ARR_ERROR_CODES = [

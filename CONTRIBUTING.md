@@ -137,6 +137,14 @@ home**. Assign and compare through it (`grab.state === DOWNLOAD_STATE.finished`,
 
 A reviewer should be able to reject an inline strict string in a comparison or
 assignment as the same kind of mistake as a second default or a second timeout.
+The strict-vocabulary check has no remaining budget: once a value has a map
+home, an inline literal fails `scripts/check-drift.sh` immediately.
+
+`scripts/check-drift.sh` is a thin wrapper over `scripts/check-drift/main.mjs`;
+each section lives in its own module under `scripts/check-drift/checks/`, and
+`scripts/check-drift/context.mjs` holds the shared read-only context (file
+lists, feature rows, settings surface) so a value is parsed once. Add a new
+check beside its section module rather than growing the shell entry point.
 
 ### DRY and SOLID shape the code, not just the strings
 
@@ -164,12 +172,13 @@ behaviour, validation, query builders, defaults, labels and UI components.
 - **Composition over inheritance.** Assemble behaviour from small pure
   functions, explicit option objects and discriminated unions instead of class
   hierarchies or boolean parameter sprawl.
-- **No god objects.** A source module stays at or below **800 lines**, and a
-  class at or below **600 lines and 25 methods** (getters and setters count;
+- **No god objects.** A source module stays at or below **700 lines**, and a
+  class at or below **500 lines and 20 methods** (getters and setters count;
   constructors do not). These are ratchets enforced by
   `scripts/check-drift.sh`: split by responsibility instead of growing a file,
-  and never raise a ceiling to make room. A legacy ceiling may only fall, and a
-  module that drops below the limit must delete its allowlist entry.
+  and never raise a ceiling to make room. The limits leave a deliberate safe
+  margin below the old 800/600/25 boundary. A legacy ceiling may only fall, and
+  a module that drops below the limit must delete its allowlist entry.
 
 A reviewer should be able to ask: *where is the one home for this rule, which
 module owns it, could a new media type or provider be added without touching

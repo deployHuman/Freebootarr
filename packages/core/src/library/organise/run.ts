@@ -7,6 +7,7 @@ import { mapBounded } from "../../concurrency.js";
 import { loggerFor } from "../../logs/root.js";
 import { effectiveSettings } from "../../settings.js";
 import { getLibraryScan, scanItemsById } from "../scan.js";
+import { SCAN_STATE } from "../scan-types.js";
 import { applyPlannedItem } from "./apply.js";
 import { planItem, stepsFor, unwritableRoots, type PlannedItem } from "./plan.js";
 import { reconcilePlannedMoves } from "./reconcile.js";
@@ -42,7 +43,7 @@ export async function organiseLibraryItems(
   }
   const scan = getLibraryScan(request.scanId);
   if (scan === null) throw new OrganiseRequestError(`no scan ${request.scanId}`);
-  if (scan.state === "running") {
+  if (scan.state === SCAN_STATE.running) {
     throw new OrganiseRequestError("the scan is still running; organise after it finishes");
   }
   const settings = options.settings ?? effectiveSettings();

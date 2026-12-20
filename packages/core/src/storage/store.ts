@@ -30,7 +30,8 @@
  */
 
 import { type DatabaseSync } from "../db.js";
-import { isRecord } from "../json.js";
+import { isRecord, tryParseJson } from "../json.js";
+import { asciiSlug } from "../text/names.js";
 import type { StorageShare } from "./scan.js";
 import { MOUNT_ENVIRONMENTS, MOUNT_STYLES } from "./mount-plan.js";
 import type { StorageDeviceInput, StorageDeviceRecord, StorageMount } from "./types.js";
@@ -306,11 +307,9 @@ function mountFrom(value: unknown, field: string, refuse: Refuse): StorageMount 
 }
 
 function parseJson(text: string, column: string, deviceId: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new StorageDeviceCorruptError(deviceId, column);
-  }
+  const parsed = tryParseJson(text);
+  if (!parsed.ok) throw new StorageDeviceCorruptError(deviceId, column);
+  return parsed.value;
 }
 
 function recordFrom(row: StorageDeviceRow): StorageDeviceRecord {
@@ -350,10 +349,7 @@ function recordFrom(row: StorageDeviceRow): StorageDeviceRecord {
 }
 
 function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  return asciiSlug(value);
 }
 
 /** `<vendor>-<name>`, or whichever half exists, or the address as the last resort. */

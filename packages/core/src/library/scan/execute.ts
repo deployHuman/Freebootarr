@@ -9,6 +9,7 @@ import type { Settings } from "../../settings/specs.js";
 import { albumFolderOf, identifyFiles, type IdentifiedFile } from "../identify.js";
 import { metadataReleaseLookup, type ReleaseLookup } from "../lookup.js";
 import { defaultAdoptionRater } from "../rating.js";
+import { SCAN_STATE } from "../scan-types.js";
 import type { LibraryScanRequest } from "../scan-types.js";
 import { walkLibraryRoot } from "../walk.js";
 import { batchesOf, partition } from "./batches.js";
@@ -88,7 +89,7 @@ export async function execute(
     if (prepared.groups.length === 0) {
       finishScan({
         id: scanId,
-        state: "failed",
+        state: SCAN_STATE.failed,
         finishedAt: nowIso(deps),
         warnings,
         reason: "no readable library roots",
@@ -169,7 +170,7 @@ export async function execute(
 
     warnings.push(...walkRefusals.warnings());
     warnings.push(...fileRefusals.warnings());
-    const state = signal.aborted ? "cancelled" : "done";
+    const state = signal.aborted ? SCAN_STATE.cancelled : SCAN_STATE.done;
     const finished = finishScan({
       id: scanId,
       state,
@@ -201,7 +202,7 @@ export async function execute(
     if (error instanceof DOMException && error.name === "AbortError") {
       finishScan({
         id: scanId,
-        state: "cancelled",
+        state: SCAN_STATE.cancelled,
         finishedAt: nowIso(deps),
         warnings,
         reason: "cancelled",
@@ -210,7 +211,7 @@ export async function execute(
     }
     finishScan({
       id: scanId,
-      state: "failed",
+      state: SCAN_STATE.failed,
       finishedAt: nowIso(deps),
       warnings,
       reason: messageOf(error),

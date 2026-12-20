@@ -23,7 +23,7 @@ import { identityMatches } from "./file-identity.js";
 import { libraryEntryFromRow } from "./index.js";
 import { getLibraryScan, scanItemsById } from "./scan.js";
 import type { LibraryEntry } from "./types.js";
-import type { LibraryScan, LibraryScanItem } from "./scan-types.js";
+import { SCAN_STATE, type LibraryScan, type LibraryScanItem } from "./scan-types.js";
 
 export const ADOPT_REFUSALS = [
   "scan-not-found",
@@ -51,6 +51,14 @@ export type AdoptItemAction =
   | "already-adopted"
   | "already-owned"
   | "refused";
+
+export const ADOPT_ITEM_ACTION = {
+  adopted: "adopted",
+  "would-adopt": "would-adopt",
+  "already-adopted": "already-adopted",
+  "already-owned": "already-owned",
+  refused: "refused",
+} as const satisfies Readonly<Record<AdoptItemAction, AdoptItemAction>>;
 
 export interface AdoptItemOutcome {
   readonly itemId: number;
@@ -98,7 +106,7 @@ function refusalOf(
     itemId: item.id,
     path: item.path,
     mediaType: item.mediaType,
-    action: "refused",
+    action: ADOPT_ITEM_ACTION.refused,
     entry: null,
     proposed: null,
     code,
@@ -211,7 +219,7 @@ export async function adoptLibraryItems(
   }
   const scan = getLibraryScan(request.scanId);
   if (scan === null) throw new LibraryAdoptRequestError(`no scan ${request.scanId}`);
-  if (scan.state === "running") {
+  if (scan.state === SCAN_STATE.running) {
     throw new LibraryAdoptRequestError("the scan is still running; adopt after it finishes");
   }
 
@@ -230,7 +238,7 @@ export async function adoptLibraryItems(
         itemId: id,
         path: "",
         mediaType: "",
-        action: "refused",
+        action: ADOPT_ITEM_ACTION.refused,
         entry: null,
         proposed: null,
         code: "item-not-in-scan",
@@ -246,7 +254,8 @@ export async function adoptLibraryItems(
         itemId: item.id,
         path: item.path,
         mediaType: item.mediaType,
-        action: entry.origin === "adopted" ? "already-adopted" : "already-owned",
+        action:
+          entry.origin === "adopted" ? ADOPT_ITEM_ACTION["already-adopted"] : ADOPT_ITEM_ACTION["already-owned"],
         entry,
         proposed: proposedOf(item),
         code: null,
@@ -275,7 +284,7 @@ export async function adoptLibraryItems(
         itemId: item.id,
         path: item.path,
         mediaType: item.mediaType,
-        action: "would-adopt",
+        action: ADOPT_ITEM_ACTION["would-adopt"],
         entry: null,
         proposed: proposedOf(item),
         code: null,
@@ -293,7 +302,7 @@ export async function adoptLibraryItems(
       itemId: item.id,
       path: item.path,
       mediaType: item.mediaType,
-      action: result.created ? "adopted" : "already-adopted",
+      action: result.created ? ADOPT_ITEM_ACTION.adopted : ADOPT_ITEM_ACTION["already-adopted"],
       entry,
       proposed: proposedOf(item),
       code: null,
@@ -325,10 +334,10 @@ export async function adoptLibraryItems(
     dryRun,
     items: outcomes,
     counts: {
-      adopted: count("adopted"),
-      wouldAdopt: count("would-adopt"),
-      alreadyOwned: count("already-adopted") + count("already-owned"),
-      refused: count("refused"),
+      adopted: count(ADOPT_ITEM_ACTION.adopted),
+      wouldAdopt: count(ADOPT_ITEM_ACTION["would-adopt"]),
+      alreadyOwned: count(ADOPT_ITEM_ACTION["already-adopted"]) + count(ADOPT_ITEM_ACTION["already-owned"]),
+      refused: count(ADOPT_ITEM_ACTION.refused),
     },
   };
 }

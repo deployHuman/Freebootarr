@@ -15,6 +15,7 @@ import {
   messageOf,
   CONFIG,
   LIBRARY_METADATA_REFRESHED_EVENT,
+  METADATA_REFRESH_RUN_STATE,
   appendEvent,
   effectiveSettings,
   recordMetadataRefreshRun,
@@ -244,7 +245,9 @@ export function createMetadataRefreshHandler(
               complete: writeOutcome.complete,
               nextOffset: writeOutcome.nextOffset,
             };
-      const state = aborted ? "cancelled" : "done";
+      const state = aborted
+        ? METADATA_REFRESH_RUN_STATE.cancelled
+        : METADATA_REFRESH_RUN_STATE.done;
       recordRefreshRun({
         id: `metadata-job-${randomUUID()}`,
         state,
@@ -299,7 +302,7 @@ export function createMetadataRefreshHandler(
       try {
         recordRefreshRun({
           id: `metadata-job-${randomUUID()}`,
-          state: "failed",
+          state: METADATA_REFRESH_RUN_STATE.failed,
           startedAt,
           finishedAt: now(),
           scope,

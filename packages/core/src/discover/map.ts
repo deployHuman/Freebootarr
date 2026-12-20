@@ -13,6 +13,7 @@ import { parseProviderDate } from "../metadata/dates.js";
 import { isImdbTitleId } from "../metadata/omdb.js";
 import type { ScreenTitle } from "../metadata/screen.js";
 import { catalogKeyOf } from "../library/catalog.js";
+import { DISCOVER_CARD_STATE } from "./types.js";
 import type {
   DiscoverCard,
   DiscoverGenre,
@@ -144,7 +145,7 @@ export function mapDiscoverCard(
     voteAverage: optionalNumber(record, "vote_average", what),
     voteCount: optionalNumber(record, "vote_count", what),
     originalLanguage: optionalString(record, "original_language", what),
-    state: "new",
+    state: DISCOVER_CARD_STATE.new,
   };
 }
 

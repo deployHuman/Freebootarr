@@ -345,7 +345,11 @@ export type WantedBulkSelection =
   | { readonly ids: readonly string[] }
   | { readonly filter: WantedFilter };
 
-export type WantedBulkAction = "state" | "delete";
+export const WANTED_BULK_ACTION = {
+  state: "state",
+  delete: "delete",
+} as const;
+export type WantedBulkAction = (typeof WANTED_BULK_ACTION)[keyof typeof WANTED_BULK_ACTION];
 
 export interface WantedBulkRefusal {
   readonly id: string;

@@ -26,6 +26,7 @@ import {
   type SubtitleFetchReport,
   type SubtitleServiceOptions,
 } from "./types.js";
+import { SUBTITLE_RUN_STATE } from "../types.js";
 
 export async function fetchSubtitles(
   options: SubtitleFetchOptions,
@@ -76,7 +77,7 @@ export async function fetchSubtitles(
     actor: options.actor,
     dryRun: false,
     startedAt,
-    summary: { state: "running" },
+    summary: { state: SUBTITLE_RUN_STATE.running },
   });
   const items: SubtitleFetchItem[] = [];
   const maxDownloads = Math.max(0, Math.trunc(options.maxDownloads ?? CONFIG.subtitles.maxPerRun.default));

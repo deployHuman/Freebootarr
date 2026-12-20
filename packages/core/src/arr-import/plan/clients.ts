@@ -10,6 +10,7 @@ import {
   ARR_CLIENT_SECRET_SOURCES,
   type ArrKindDescriptor,
 } from "../sources.js";
+import { ARR_PROVIDER_ACTION } from "../types.js";
 import type {
   ArrClientPlanItem,
   ArrNeed,
@@ -108,7 +109,7 @@ export function planDownloadClients(
     if (existing === null) takenIds.add(providerId);
 
     const reason =
-      action === "skip"
+      action === ARR_PROVIDER_ACTION.skip
         ? `the old app does not expose ${hidden.required.join(", ")}; supply it to import this client`
         : null;
     clients.push({
@@ -118,15 +119,15 @@ export function planDownloadClients(
       implementation,
       from: client.implementationName,
       settings,
-      needs: action === "already" ? [] : hidden.needs,
+      needs: action === ARR_PROVIDER_ACTION.already ? [] : hidden.needs,
       action,
       reason,
     });
-    if (action !== "already") {
+    if (action !== ARR_PROVIDER_ACTION.already) {
       needs.push(...needsFor(hidden.needs, target.secrets, itemKey, what));
     }
 
-    if (action === "create-disabled") {
+    if (action === ARR_PROVIDER_ACTION["create-disabled"]) {
       warnings.push({
         code: "client-disabled",
         message: `${what} was imported disabled because its credential could not be read`,

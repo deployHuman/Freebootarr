@@ -57,83 +57,25 @@
  * /command`, and a command either runs a discovery over the wanted engine or is
  * recorded as `aborted` with the reason.
  */
-
-import fs from "node:fs";
-import os from "node:os";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
-  EVENT_TYPE,
-  appendEvent,
-  createPolicies,
-  decisionStats,
-  effectiveSettings,
-  getLibraryEntry,
-  listLibraryEntries,
-  loggerFor,
-  mediaIndexerCategories,
-  parseTvSubjectId,
-  queryDecisions,
-  searchTiers,
-  selectCompatTitleById,
-  systemInfo,
   toHealth,
-  toHistory,
   toQualityProfile,
-  toQueue,
-  toRelease,
-  toSystemStatus,
-  TokenStore,
-  libraryStats,
-  writeCompatEpisodeMonitors,
   COMPAT_API_ROOT,
-  COMPAT_REPORTED_VERSION,
   COMPAT_SUPPORTED_ROUTES,
   COMPAT_UNSUPPORTED_ROUTES,
-  type CompatCommandStatus,
-  type CompatSystemInput,
-  type Decision,
-  type Indexer,
-  type Logger,
-  type MediaType,
-  type Policies,
-  type RootFolderResource,
-  type WantedItem,
-  type WantedItemInput,
 } from "@freebootarr/core";
-import { createAuth, type AuthGuard } from "./auth.js";
+import { requireMethod, send } from "./http.js";
+import { COMPAT_UNVERSIONED_STATUS, compatController, raterOf } from "./compat-v3-helpers.js";
 import {
-  handleCommand,
-  MemoryCommandLog,
-  releaseSearch,
-  wantedRunner,
-  type CommandLog,
-  type CompatCommandLookup,
-  type CompatCommandRunner,
-} from "./compat-commands.js";
-import {
-  allMovieResources,
-  allSeriesEntries,
-  builtEpisodes,
-  COMPAT_ACTOR,
-  createCompatMovie,
-  createCompatSeries,
-  episodeListFor,
-  isoNow,
-  movieResourceMatches,
-  seriesEntryMatches,
-} from "./compat-identity.js";
-import { rootFoldersFromSettings } from "./compat-projection.js";
-import { defaultDownloadsDeps, reportedQueue, type DownloadsDeps } from "./downloads.js";
-import {
-  HttpError,
-  integerParam,
-  objectBody,
-  readJson,
-  requireMethod,
-  send,
-} from "./http.js";
-import type { LibraryDeps } from "./library.js";
-import { defaultWantedDeps, type WantedDeps } from "./wanted.js";
+  handleCommandRoute,
+  handleEpisodeRoute,
+  handleHistoryRoute,
+  handleLibraryRoute,
+  handleQueueRoute,
+  handleReleaseRoute,
+} from "./compat-v3-handlers.js";
+import { defaultCompatDeps, statusOf, type CompatDeps } from "./compat-v3-deps.js";
 
 export {
   COMPAT_SERVER_COMMANDS,
@@ -148,313 +90,13 @@ export type {
   CompatServerCommandName,
   CompatV3CommandName,
 } from "./compat-commands.js";
-
-/** v3's own default page size, so a client that omits `pageSize` pages as it expects. */
-const DEFAULT_PAGE_SIZE = 10;
-const MAX_PAGE_SIZE = 1000;
-
-/**
- * The version this surface reports, which is not core's `COMPAT_VERSION`.
- *
- * Clients branch on the major number before the first data call: Seerr's Sonarr
- * settings test asks for `/languageprofile` while the reported major is 3 or
- * less, and fails the whole Test when that route 404s (seerr-team/seerr#602,
- * sct/overseerr#3013). Bazarr takes the 3.x branch only when the string starts
- * with `3.` and skips language profiles otherwise. The route family this
- * surface implements is still v3 (`/api/v3`); Sonarr v4 itself serves that same
- * family and reports a 4.x version on it, so `4.0.0` is both true and what
- * keeps the language-profile branch out of the handshake.
- *
- * This constant is the server's because `packages/core/src/compat/` is another
- * writer's file in this wave; the coordinator should move it beside
- * `COMPAT_VERSION` so the matrix and the reported number have one home.
- */
-
-/** The history page a client asks for, with the count it needs to page. */
-export interface CompatHistorySource {
-  page(options: { limit: number; offset: number }): {
-    readonly decisions: readonly Decision[];
-    readonly total: number;
-  };
-}
-
-/** Records acceptances and refusals; the default appends to the event stream. */
-export interface CompatAudit {
-  command(command: string, status: CompatCommandStatus, message: string | null): void;
-  refusedCommand(command: unknown): void;
-  /** A command whose parameters name a target this record does not hold. */
-  refusedTarget(command: string, target: string): void;
-}
-
-/**
- * Everything `handleCompat` needs. The five-argument form the composition calls
- * uses `defaultCompatDeps()`; a test passes its own and touches no database.
- */
-export interface CompatDeps {
-  readonly auth: AuthGuard;
-  readonly library: LibraryDeps;
-  readonly downloads: Pick<DownloadsDeps, "store">;
-  readonly policies: Policies;
-  /** The indexers a release search may ask. A thunk keeps the registry per-request. */
-  readonly indexers: readonly Indexer[] | (() => readonly Indexer[]);
-  readonly history: CompatHistorySource;
-  readonly run: CompatCommandRunner;
-  readonly commands: CommandLog;
-  readonly audit: CompatAudit;
-  readonly system: () => CompatSystemInput;
-  /**
-   * The root folders a v3 client may place a title in. The default reads
-   * `import.library_root` on every call, so a settings change is visible
-   * without a restart; a test passes its own list.
-   */
-  readonly roots: () => readonly RootFolderResource[];
-  /** The wanted list and writer; optional so an injected test can omit it. */
-  readonly wanted?: {
-    readonly list: () => readonly WantedItem[];
-    readonly add?: (input: WantedItemInput, actor: string) => unknown;
-  };
-  readonly now: () => number;
-  readonly logger: Logger;
-}
-
-export interface CompatDepsOptions {
-  readonly logger?: Logger;
-  /** Defaults to the guard the process builds from `auth.enabled` and the token store. */
-  readonly auth?: AuthGuard;
-  /** Defaults to the wanted engine's own composition, so a run is visible at `/api/wanted`. */
-  readonly wanted?: WantedDeps;
-  /** The sites a release search may ask; absent means no release search. */
-  readonly indexers?: readonly Indexer[] | (() => readonly Indexer[]);
-}
-
-function systemInput(): CompatSystemInput {
-  const info = systemInfo();
-  return {
-    schema: info.schema,
-    latestSchema: info.latestSchema,
-    pending: info.pending,
-    stateDir: info.stateDir,
-    startupPath: process.cwd(),
-    startTime: new Date(Date.now() - process.uptime() * 1000).toISOString(),
-    platform: process.platform,
-    osName: `${os.type()} ${os.arch()}`,
-    osVersion: os.release(),
-    runtimeVersion: process.version,
-    runtimeName: "node",
-    // Core reads it from the connection it already holds; the route layer never
-    // queries the database itself.
-    sqliteVersion: info.sqliteVersion ?? null,
-    // A container is the one environment fact worth reporting and it is cheap to
-    // check; a wrong `false` is indistinguishable from a host install, so it is
-    // read from the marker the runtime itself leaves.
-    docker: fs.existsSync("/.dockerenv"),
-    debug: process.env.NODE_ENV !== "production",
-    branch: null,
-    instanceName: null,
-    authentication: effectiveSettings().auth.enabled,
-  };
-}
-
-/**
- * The status document, with the reported version pinned here rather than in the
- * injected environment facts: a caller that supplies its own `system()` port
- * cannot accidentally make Seerr ask for language profiles.
- */
-function statusOf(deps: CompatDeps): ReturnType<typeof toSystemStatus> {
-  return toSystemStatus({ ...deps.system(), version: COMPAT_REPORTED_VERSION });
-}
-
-/**
- * The composition's wiring.
- *
- * Lazy and memoised: constructing the token store or the wanted registry at
- * import time would open a database while a test that never uses this function
- * is running.
- */
-function buildCompatDeps(options: CompatDepsOptions): CompatDeps {
-  const wanted = options.wanted ?? defaultWantedDeps();
-  const logger = options.logger ?? loggerFor("compat");
-  const auth =
-    options.auth ??
-    createAuth({
-      authority: new TokenStore(),
-      enabled: effectiveSettings().auth.enabled,
-      ...(options.logger === undefined ? {} : { logger: options.logger }),
-    });
-
-  const library: LibraryDeps = {
-    list: listLibraryEntries,
-    get: getLibraryEntry,
-    stats: libraryStats,
-  };
-  const lookup: CompatCommandLookup = {
-    movieSubjectId(id) {
-      const entry = library.get(id);
-      if (entry !== null && entry.mediaType === "movie") return entry.subjectId;
-      const compatTitle = selectCompatTitleById(id);
-      return compatTitle?.mediaType === "movie" ? compatTitle.subjectId : null;
-    },
-    seriesKey(id) {
-      const entry = library.get(id);
-      if (entry !== null && entry.mediaType === "tv") {
-        return parseTvSubjectId(entry.subjectId)?.seriesKey ?? entry.subjectId;
-      }
-      const compatTitle = selectCompatTitleById(id);
-      return compatTitle?.mediaType === "tv" ? compatTitle.subjectId : null;
-    },
-  };
-  return {
-    auth,
-    library,
-    downloads: defaultDownloadsDeps(),
-    policies: createPolicies(),
-    indexers: options.indexers ?? [],
-    history: {
-      page({ limit, offset }) {
-        return { decisions: queryDecisions({ limit, offset }), total: decisionStats().total };
-      },
-    },
-    run: wantedRunner(wanted, lookup),
-    wanted: {
-      list: () => wanted.store.list(),
-      add: (input, actor) => wanted.store.add(input, actor),
-    },
-    commands: new MemoryCommandLog(),
-    audit: {
-      command(command, status, message) {
-        appendEvent({
-          type: EVENT_TYPE.compatCommand,
-          actor: COMPAT_ACTOR,
-          payload: { command, status, message },
-        });
-      },
-      refusedCommand(command) {
-        // The presented name is recorded because a client that posts a wrong one
-        // is the finding; it is a command name, never a key.
-        appendEvent({
-          type: EVENT_TYPE.compatCommandRefused,
-          actor: COMPAT_ACTOR,
-          payload: { command: typeof command === "string" ? command.slice(0, 100) : null },
-        });
-      },
-      refusedTarget(command, target) {
-        // A target the client named and this record does not hold is a rejection
-        // worth tuning against; it is an id, never a key.
-        appendEvent({
-          type: EVENT_TYPE.compatCommandTargetRefused,
-          actor: COMPAT_ACTOR,
-          payload: { command, target },
-        });
-      },
-    },
-    system: () => systemInput(),
-    roots: () => rootFoldersFromSettings(effectiveSettings().import.library_root),
-    now: () => Date.now(),
-    logger,
-  };
-}
-
-/**
- * The module-level instance, because `handleCompat`'s default argument is
- * evaluated per call: building a token store and a guard on every request would
- * repeat the one startup line per request and re-read settings for a decision
- * that cannot change without a restart. Explicit options always build fresh, so
- * a test can never pick up the process-wide instance by accident.
- */
-let sharedDeps: CompatDeps | null = null;
-
-export function defaultCompatDeps(options: CompatDepsOptions = {}): CompatDeps {
-  if (
-    options.auth !== undefined ||
-    options.logger !== undefined ||
-    options.wanted !== undefined ||
-    options.indexers !== undefined
-  ) {
-    return buildCompatDeps(options);
-  }
-  sharedDeps ??= buildCompatDeps({});
-  return sharedDeps;
-}
-
-function raterOf(policy: Policies["tv"] | Policies["movie"] | Policies["music"]) {
-  const active = policy.activeRater();
-  return active === null ? null : { id: active.id, version: active.version };
-}
-
-function positivePageParam(url: URL, name: string, fallback: number, max?: number): number {
-  const value = integerParam(url, name);
-  if (value === undefined) return fallback;
-  if (value < 1) throw new HttpError(400, `${name} must be a positive integer`);
-  return max === undefined ? value : Math.min(value, max);
-}
-
-function idParam(raw: string | undefined): number {
-  if (raw === undefined || !/^\d+$/.test(raw)) {
-    throw new HttpError(400, "id must be a positive integer");
-  }
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value < 1) {
-    throw new HttpError(400, "id must be a positive integer");
-  }
-  return value;
-}
-
-function pageOf<TRecord>(
-  records: readonly TRecord[],
-  url: URL,
-): { page: number; pageSize: number; totalRecords: number; slice: readonly TRecord[] } {
-  const page = positivePageParam(url, "page", 1);
-  const pageSize = positivePageParam(url, "pageSize", DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-  const offset = (page - 1) * pageSize;
-  return {
-    page,
-    pageSize,
-    totalRecords: records.length,
-    slice: records.slice(offset, offset + pageSize),
-  };
-}
-
-/**
- * The controller names this router answers, folded once.
- *
- * A v3 client spells them the way a C# type is spelled — `/qualityProfile`,
- * `/rootfolder`, `/system/status` — and the path is case-sensitive, so a
- * lowercase literal comparison made the first data call of Seerr's Add-Server
- * handshake a 404. Every route below is selected through this list with a
- * lowercase literal, so a new controller cannot be added with a different
- * casing beside an old one; there is one spelling in the comparisons and every
- * request spelling folds into it.
- */
-const COMPAT_CONTROLLERS = Object.freeze([
-  "system",
-  "health",
-  "qualityprofile",
-  "rootfolder",
-  "tag",
-  "languageprofile",
-  "series",
-  "movie",
-  "episode",
-  "command",
-  "queue",
-  "history",
-  "release",
-] as const);
-
-type CompatController = (typeof COMPAT_CONTROLLERS)[number];
-
-function compatController(segment: string | undefined): CompatController | null {
-  // An empty path below `/api/v3` has no controller; `null` is the same answer a
-  // segment this surface does not know gets.
-  if (segment === undefined) return null;
-  const folded = segment.toLowerCase();
-  return (COMPAT_CONTROLLERS as readonly string[]).includes(folded)
-    ? (folded as CompatController)
-    : null;
-}
-
-/** Bazarr's probe asks the unversioned path before the version switch. */
-const COMPAT_UNVERSIONED_STATUS = "/api/system/status";
+export { defaultCompatDeps } from "./compat-v3-deps.js";
+export type {
+  CompatAudit,
+  CompatDeps,
+  CompatDepsOptions,
+  CompatHistorySource,
+} from "./compat-v3-deps.js";
 
 /**
  * The router. Returns true when the path was this module's, whatever the answer.
@@ -553,222 +195,27 @@ export async function handleCompat(
   }
 
   if (controller === "episode") {
-    if (segments.length === 1) {
-      if (!requireMethod(request, response, ["GET"])) return true;
-      const episodes = episodeListFor(url, deps).map((entry) => ({
-        id: entry.id,
-        seriesId: entry.seriesId,
-        tvdbId: entry.tvdbId,
-        seasonNumber: entry.seasonNumber,
-        episodeNumber: entry.episodeNumber,
-        absoluteEpisodeNumber: entry.absoluteEpisodeNumber,
-        title: entry.title,
-        airDate: entry.airDate,
-        hasFile: entry.hasFile,
-        monitored: entry.monitored,
-        episodeFileId: entry.episodeFileId,
-        unverifiedSceneNumbering: entry.unverifiedSceneNumbering,
-        sceneSeasonNumber: entry.sceneSeasonNumber,
-        sceneAbsoluteEpisodeNumber: entry.sceneAbsoluteEpisodeNumber,
-      }));
-      send(response, 200, episodes);
-      return true;
-    }
-    if (segments.length === 2 && id === "monitor") {
-      if (!requireMethod(request, response, ["PUT"])) return true;
-      const body = objectBody(await readJson(request));
-      if (!Array.isArray(body.episodeIds) || body.episodeIds.length === 0) {
-        throw new HttpError(400, "episodeIds must be a non-empty array of positive integers");
-      }
-      const ids: number[] = [];
-      for (const raw of body.episodeIds) {
-        if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 1) {
-          throw new HttpError(400, "episodeIds must be positive integers");
-        }
-        ids.push(raw);
-      }
-      if (typeof body.monitored !== "boolean") {
-        throw new HttpError(400, "monitored must be a boolean");
-      }
-      const now = builtEpisodes(deps);
-      const byId = new Map(now.map((entry) => [entry.id, entry] as const));
-      const updates = new Map<string, { episodeKey: string; monitored: boolean }[]>();
-      for (const id of ids) {
-        const found = byId.get(id);
-        if (found === undefined) throw new HttpError(404, `episode ${id} not found`);
-        const list = updates.get(found.seriesKey) ?? [];
-        list.push({ episodeKey: found.episodeKey, monitored: body.monitored });
-        updates.set(found.seriesKey, list);
-      }
-      const at = isoNow(deps);
-      for (const [seriesKey, entries] of updates) {
-        writeCompatEpisodeMonitors(seriesKey, entries, at);
-      }
-      const refreshed = builtEpisodes(deps);
-      const wanted = new Set(ids);
-      send(
-        response,
-        200,
-        refreshed
-          .filter((entry) => wanted.has(entry.id))
-          .map((entry) => ({
-            id: entry.id,
-            seriesId: entry.seriesId,
-            tvdbId: entry.tvdbId,
-            seasonNumber: entry.seasonNumber,
-            episodeNumber: entry.episodeNumber,
-            absoluteEpisodeNumber: entry.absoluteEpisodeNumber,
-            title: entry.title,
-            airDate: entry.airDate,
-            hasFile: entry.hasFile,
-            monitored: entry.monitored,
-            episodeFileId: entry.episodeFileId,
-            unverifiedSceneNumbering: entry.unverifiedSceneNumbering,
-            sceneSeasonNumber: entry.sceneSeasonNumber,
-            sceneAbsoluteEpisodeNumber: entry.sceneAbsoluteEpisodeNumber,
-          })),
-      );
-      return true;
-    }
-    if (segments.length === 2) {
-      if (!requireMethod(request, response, ["GET"])) return true;
-      const target = idParam(id);
-      const found = builtEpisodes(deps).find((entry) => entry.id === target);
-      if (found === undefined) throw new HttpError(404, "episode not found");
-      const { seriesKey: _seriesKey, episodeKey: _episodeKey, ...resource } = found;
-      send(response, 200, resource);
-      return true;
-    }
-    return false;
+    return handleEpisodeRoute(request, response, url, segments, deps);
   }
 
   if (controller === "series" || controller === "movie") {
-    const mediaType: MediaType = controller === "series" ? "tv" : "movie";
-    if (segments.length === 1) {
-      if (method === "POST") {
-        if (controller === "series") await createCompatSeries(request, response, deps);
-        else await createCompatMovie(request, response, deps);
-        return true;
-      }
-      if (!requireMethod(request, response, ["GET"])) return true;
-      const resources =
-        mediaType === "tv"
-          ? allSeriesEntries(deps)
-              .filter((entry) => seriesEntryMatches(entry, url))
-              .map((entry) => entry.resource)
-          : allMovieResources(deps).filter((resource) => movieResourceMatches(resource, url));
-      // A filter miss is `[]`, never the whole library: Seerr's scanner reads a
-      // 200 with no match as proof that the title is absent, and answering the
-      // library instead would make every match look present.
-      send(response, 200, resources);
-      return true;
-    }
-    if (segments.length === 2) {
-      if (!requireMethod(request, response, ["GET"])) return true;
-      const target = idParam(id);
-      const seriesEntry =
-        mediaType === "tv"
-          ? allSeriesEntries(deps).find(
-              (entry) => entry.resource.id === target || entry.memberIds.includes(target),
-            )
-          : undefined;
-      const resource =
-        mediaType === "tv"
-          ? seriesEntry?.resource
-          : allMovieResources(deps).find((candidate) => candidate.id === target);
-      if (resource === undefined) {
-        throw new HttpError(404, `${controller} not found`);
-      }
-      send(response, 200, resource);
-      return true;
-    }
-    return false;
+    return handleLibraryRoute(request, response, url, method, controller, segments, deps);
   }
 
   if (controller === "queue" && segments.length === 1) {
-    if (!requireMethod(request, response, ["GET"])) return true;
-    // The queue read is the store's reported set, not its ledger: active,
-    // failed and vanished rows, without the finished history.
-    const grabs = await reportedQueue(deps.downloads.store);
-    const paged = pageOf(grabs, url);
-    send(response, 200, {
-      page: paged.page,
-      pageSize: paged.pageSize,
-      // Sorting is fixed newest-first; echoing a requested key would claim we
-      // applied it.
-      sortKey: null,
-      sortDirection: null,
-      totalRecords: paged.totalRecords,
-      records: paged.slice.map((grab) => toQueue(grab)),
-    });
-    return true;
+    return handleQueueRoute(request, response, url, deps);
   }
 
   if (controller === "history" && segments.length === 1) {
-    if (!requireMethod(request, response, ["GET"])) return true;
-    const page = positivePageParam(url, "page", 1);
-    const pageSize = positivePageParam(url, "pageSize", DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    const offset = (page - 1) * pageSize;
-    const { decisions, total } = deps.history.page({ limit: pageSize, offset });
-    send(response, 200, {
-      page,
-      pageSize,
-      sortKey: null,
-      sortDirection: null,
-      totalRecords: total,
-      records: decisions.map(toHistory),
-    });
-    return true;
+    return handleHistoryRoute(request, response, url, deps);
   }
 
   if (controller === "release" && segments.length === 1) {
-    if (!requireMethod(request, response, ["GET"])) return true;
-    const { mediaType, id } = releaseSearch(url);
-    const entry = deps.library.get(id);
-    if (entry === null || entry.mediaType !== mediaType) {
-      throw new HttpError(404, `no ${mediaType} with id ${id}`);
-    }
-    const limit = integerParam(url, "limit");
-    const settings = effectiveSettings();
-    const categories = mediaIndexerCategories(mediaType, settings);
-    const common = {
-      ...(limit === undefined ? {} : { limit }),
-      ...(categories.length === 0 ? {} : { categories: [...categories] }),
-    };
-    const indexers = typeof deps.indexers === "function" ? deps.indexers() : deps.indexers;
-    const result = await searchTiers(
-      indexers,
-      mediaType === "tv"
-        ? { kind: "tv", query: entry.subjectName, ...common }
-        : { kind: "movie", query: entry.subjectName, ...common },
-      { settings },
-    );
-    send(
-      response,
-      200,
-      result.candidates.map((candidate) =>
-        toRelease(
-          candidate,
-          mediaType === "tv" ? { seriesId: id } : { movieId: id },
-        ),
-      ),
-    );
-    return true;
+    return handleReleaseRoute(request, response, url, deps);
   }
 
   if (controller === "command") {
-    if (segments.length === 1) {
-      await handleCommand(request, response, method, deps);
-      return true;
-    }
-    if (segments.length === 2) {
-      if (!requireMethod(request, response, ["GET"])) return true;
-      const record = deps.commands.get(idParam(id));
-      if (record === null) throw new HttpError(404, "command not found");
-      send(response, 200, record);
-      return true;
-    }
-    return false;
+    return handleCommandRoute(request, response, method, segments, deps);
   }
 
   // A `/api/v3/...` path this surface does not answer: the parent's 404, with

@@ -25,6 +25,8 @@ import {
   effectiveSettings,
   getLibraryScanPage,
   loggerFor,
+  METADATA_REFRESH_RUN_STATE,
+  SCAN_STATE,
   messageOf,
   type LibraryAdoptRequest,
   type LibraryAdoptResult,
@@ -35,6 +37,9 @@ import {
   type MetadataRefreshOptions,
   type MetadataRefreshReport,
 } from "@freebootarr/core";
+
+type MetadataRefreshRunState =
+  (typeof METADATA_REFRESH_RUN_STATE)[keyof typeof METADATA_REFRESH_RUN_STATE];
 
 export interface AutoImportRefreshOptions extends MetadataRefreshOptions {
   /** The subjects this import created; absent means every catalog group. */
@@ -55,7 +60,7 @@ export interface AutoImportDeps {
   }) => Promise<void>;
   readonly recordRefreshRun?: (input: {
     readonly id: string;
-    readonly state: "done" | "failed" | "cancelled";
+    readonly state: MetadataRefreshRunState;
     readonly startedAt: string;
     readonly finishedAt: string;
     readonly scope: Readonly<Record<string, unknown>>;
@@ -117,7 +122,7 @@ export async function autoImportScan(
   options: { readonly allowPartial?: boolean; readonly refreshOnline?: boolean } = {},
 ): Promise<AutoImportSummary | null> {
   if (request.autoImport !== true) return null;
-  if (scan.state !== "done" && !(options.allowPartial === true && scan.state !== "running")) {
+  if (scan.state !== SCAN_STATE.done && !(options.allowPartial === true && scan.state !== SCAN_STATE.running)) {
     return null;
   }
 
@@ -237,7 +242,10 @@ export async function autoImportScan(
   }
   deps.recordRefreshRun?.({
     id: `metadata-auto-${randomUUID()}`,
-    state: reportError === null ? "done" : "failed",
+    state:
+      reportError === null
+        ? METADATA_REFRESH_RUN_STATE.done
+        : METADATA_REFRESH_RUN_STATE.failed,
     startedAt,
     finishedAt: nowIso(deps),
     scope: {

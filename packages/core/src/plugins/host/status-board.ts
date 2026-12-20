@@ -3,6 +3,7 @@
 import { appendEvent } from "../../events/stream.js";
 import { messageOf } from "../../errors.js";
 import { PLUGIN_LOG_LEVELS, type PluginLogLevel } from "../context.js";
+import { PLUGIN_HOST_STATE } from "./types.js";
 import type { PolicyDescriptor } from "../wire.js";
 import type {
   HostTimers,
@@ -55,7 +56,7 @@ export class HostStatusBoard {
   status(id: string): PluginHostStatus {
     return this.statuses.get(id) ?? {
       id,
-      state: "stopped",
+      state: PLUGIN_HOST_STATE.stopped,
       code: null,
       reason: null,
       restarts: 0,
@@ -83,9 +84,9 @@ export class HostStatusBoard {
 
   beginRestart(id: string): boolean {
     const current = this.status(id);
-    if (current.state === "stopped" || current.state === "disabled") return false;
+    if (current.state === PLUGIN_HOST_STATE.stopped || current.state === PLUGIN_HOST_STATE.disabled) return false;
 
-    this.setStatus(id, { state: "starting", code: null, reason: null });
+    this.setStatus(id, { state: PLUGIN_HOST_STATE.starting, code: null, reason: null });
     this.statuses.set(id, {
       ...this.status(id),
       restarts: current.restarts + 1,

@@ -52,6 +52,12 @@ export interface LibraryBackfillDeps {
 }
 
 export type LibraryBackfillAction = "would-create" | "created" | "exists" | "skipped";
+export const LIBRARY_BACKFILL_ACTION = {
+  "would-create": "would-create",
+  created: "created",
+  exists: "exists",
+  skipped: "skipped",
+} as const satisfies Readonly<Record<LibraryBackfillAction, LibraryBackfillAction>>;
 
 export interface LibraryBackfillItem {
   readonly catalogKey: string;
@@ -149,7 +155,7 @@ export function runLibraryBackfill(
       policy,
       input: null,
       wantedId: null,
-      action: "skipped",
+      action: LIBRARY_BACKFILL_ACTION.skipped,
       reason,
     });
 
@@ -175,7 +181,7 @@ export function runLibraryBackfill(
         policy,
         input: null,
         wantedId: existing.id,
-        action: "exists",
+        action: LIBRARY_BACKFILL_ACTION.exists,
         reason: existing.state,
       });
       continue;
@@ -184,7 +190,13 @@ export function runLibraryBackfill(
       planned.push(skipped("already-owned"));
       continue;
     }
-    planned.push({ policy, input, wantedId: id, action: "would-create", reason: null });
+    planned.push({
+      policy,
+      input,
+      wantedId: id,
+      action: LIBRARY_BACKFILL_ACTION["would-create"],
+      reason: null,
+    });
   }
 
   const toCreate = planned.filter((entry) => entry.input !== null);
@@ -205,14 +217,14 @@ export function runLibraryBackfill(
   const items = planned.map((entry): LibraryBackfillItem => {
     let action = entry.action;
     let reason = entry.reason;
-    if (action === "would-create" && !options.dryRun) {
+    if (action === LIBRARY_BACKFILL_ACTION["would-create"] && !options.dryRun) {
       if (entry.wantedId !== null && createdIds.has(entry.wantedId)) {
-        action = "created";
+        action = LIBRARY_BACKFILL_ACTION.created;
       } else if (entry.wantedId !== null && refused.has(entry.wantedId)) {
-        action = "skipped";
+        action = LIBRARY_BACKFILL_ACTION.skipped;
         reason = refused.get(entry.wantedId) ?? "wanted-cap";
       } else {
-        action = "exists";
+        action = LIBRARY_BACKFILL_ACTION.exists;
       }
     }
     return {
@@ -234,7 +246,11 @@ export function runLibraryBackfill(
     matched: matching.length,
     wouldCreate,
     created,
-    skipped: items.filter((item) => item.action === "exists" || item.action === "skipped").length,
+    skipped: items.filter(
+      (item) =>
+        item.action === LIBRARY_BACKFILL_ACTION.exists ||
+        item.action === LIBRARY_BACKFILL_ACTION.skipped,
+    ).length,
     complete: nextOffset === null,
     nextOffset,
     items,

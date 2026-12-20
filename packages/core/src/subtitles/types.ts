@@ -11,6 +11,12 @@
 
 import type { ProviderProbeResult } from "../metadata/types.js";
 
+export const SUBTITLE_RUN_STATE = {
+  running: "running",
+  done: "done",
+  failed: "failed",
+} as const;
+export type SubtitleRunState = (typeof SUBTITLE_RUN_STATE)[keyof typeof SUBTITLE_RUN_STATE];
 export type SubtitleMediaType = "movie" | "tv";
 export type SubtitlePreference = "avoid" | "allow" | "prefer";
 

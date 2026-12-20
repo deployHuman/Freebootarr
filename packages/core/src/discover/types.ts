@@ -6,7 +6,13 @@
 
 export type ScreenDiscoverMedia = "movie" | "tv";
 export type DiscoverSubjectKind = "movie" | "series";
-export type DiscoverCardState = "new" | "owned" | "wanted" | "dismissed";
+export const DISCOVER_CARD_STATE = {
+  new: "new",
+  owned: "owned",
+  wanted: "wanted",
+  dismissed: "dismissed",
+} as const;
+export type DiscoverCardState = (typeof DISCOVER_CARD_STATE)[keyof typeof DISCOVER_CARD_STATE];
 export type TvWantMode = "latest" | "all";
 export type TvWantTracking = "future" | "all";
 

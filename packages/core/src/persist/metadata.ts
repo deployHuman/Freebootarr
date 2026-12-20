@@ -29,6 +29,7 @@ export {
 } from "./metadata/aliases.js";
 export type { SubjectAliasInput, SubjectAliasRecord } from "./metadata/aliases.js";
 export {
+  METADATA_REFRESH_RUN_STATE,
   recordMetadataRefreshRun,
   selectSubjectMetadata,
   selectSubjectMetadataByKey,
@@ -37,7 +38,10 @@ export {
   writeSubjectMetadata,
   writeSubjectPolicy,
 } from "./metadata/writes.js";
-export type { MetadataRefreshRunRecord } from "./metadata/writes.js";
+export type {
+  MetadataRefreshRunRecord,
+  MetadataRefreshRunState,
+} from "./metadata/writes.js";
 export {
   acceptMetadataCandidate,
   decideMetadataCandidate,

@@ -3,6 +3,27 @@
 export const RECOVERY_KINDS = ["tag-repair", "import-hold"] as const;
 export type RecoveryKind = (typeof RECOVERY_KINDS)[number];
 
+export const RECOVERY_ACTION = {
+  restore: "restore",
+  prune: "prune",
+} as const;
+export type RecoveryActionType = (typeof RECOVERY_ACTION)[keyof typeof RECOVERY_ACTION];
+
+export type RecoveryActionOutcome = "restored" | "pruned" | "refused" | "failed";
+export const RECOVERY_ACTION_OUTCOME = {
+  restored: "restored",
+  pruned: "pruned",
+  refused: "refused",
+  failed: "failed",
+} as const satisfies Readonly<Record<RecoveryActionOutcome, RecoveryActionOutcome>>;
+
+export type RecoveryRestoreOutcome = "planned" | "restored" | "refused";
+export const RECOVERY_RESTORE_OUTCOME = {
+  planned: "planned",
+  restored: "restored",
+  refused: "refused",
+} as const satisfies Readonly<Record<RecoveryRestoreOutcome, RecoveryRestoreOutcome>>;
+
 export interface RecoveryChange {
   readonly field: string;
   readonly before: string | null;
@@ -27,12 +48,12 @@ export interface RecoveryAction {
   readonly id: number;
   readonly at: string;
   readonly actor: string;
-  readonly action: "restore" | "prune";
+  readonly action: RecoveryActionType;
   readonly kind: RecoveryKind;
   readonly itemId: string;
   readonly fromPath: string | null;
   readonly toPath: string | null;
-  readonly outcome: "restored" | "pruned" | "refused" | "failed";
+  readonly outcome: RecoveryActionOutcome;
   readonly detail: string | null;
 }
 
@@ -55,7 +76,7 @@ export interface RecoveryRestoreResponse {
   readonly sizeBytes: number;
   readonly replacesExisting: boolean;
   readonly displacedTo: string | null;
-  readonly outcome: "planned" | "restored" | "refused";
+  readonly outcome: RecoveryRestoreOutcome;
   readonly reason: string | null;
 }
 

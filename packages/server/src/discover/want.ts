@@ -2,6 +2,7 @@ import type { ServerResponse } from "node:http";
 import {
   EVENT_TYPE,
   appendEvent,
+  DISCOVER_CARD_STATE,
   discoverMetadataForTitle,
   discoverStateOf,
   dismissPolicyFor,
@@ -46,7 +47,7 @@ export async function applyWantWithDetails(
   const { card, title, seasons } = details;
   const { media, tmdbId, mode, quality } = options;
   const snapshot = stateSnapshot(deps);
-  if (discoverStateOf(card, snapshot) === "owned") {
+  if (discoverStateOf(card, snapshot) === DISCOVER_CARD_STATE.owned) {
     throw new HttpError(409, `${card.title} is already in the library`, {
       code: "already-owned",
       catalogKey: card.catalogKey,

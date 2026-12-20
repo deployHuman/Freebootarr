@@ -5,7 +5,7 @@
 
 import https from "node:https";
 
-import { CONFIG } from "@freebootarr/core";
+import { CONFIG, tryParseJson } from "@freebootarr/core";
 import {
   HEADER_CONTENT_LENGTH,
   HEADER_CONTENT_TYPE,
@@ -125,9 +125,6 @@ export function httpsAnswer(
 }
 
 export function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
+  const parsed = tryParseJson(text);
+  return parsed.ok ? parsed.value : null;
 }

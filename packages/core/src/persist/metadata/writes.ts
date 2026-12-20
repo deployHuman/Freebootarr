@@ -12,9 +12,17 @@ import {
   type SubjectPolicyRow,
 } from "./rows.js";
 
+export const METADATA_REFRESH_RUN_STATE = {
+  done: "done",
+  failed: "failed",
+  cancelled: "cancelled",
+} as const;
+export type MetadataRefreshRunState =
+  (typeof METADATA_REFRESH_RUN_STATE)[keyof typeof METADATA_REFRESH_RUN_STATE];
+
 export interface MetadataRefreshRunRecord {
   readonly id: string;
-  readonly state: "done" | "failed" | "cancelled";
+  readonly state: MetadataRefreshRunState;
   readonly startedAt: string;
   readonly finishedAt: string;
   readonly scope: Readonly<Record<string, unknown>>;

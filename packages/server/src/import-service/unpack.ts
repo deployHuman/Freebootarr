@@ -5,6 +5,7 @@ import {
   freeBytesAt,
   isPlannableFile,
   loggerFor,
+  messageOf,
   packedRelease,
   planUnpack,
   unpackLimitsFromConfig,
@@ -197,7 +198,7 @@ export async function unpackPackedRelease(
         refusals[refusals.length - 1] = {
           path: file.sourcePath,
           code: "archive-damaged",
-          message: `the unpacked file "${file.relativeName}" could not be moved into place: ${String(error)}`,
+          message: `the unpacked file "${file.relativeName}" could not be moved into place: ${messageOf(error)}`,
         };
       }
       continue;

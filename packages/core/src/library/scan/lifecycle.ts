@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { failInterruptedScans, finishScan, insertScan } from "../../persist/library-scan.js";
-import type { LibraryScan, LibraryScanRequest } from "../scan-types.js";
+import { SCAN_STATE, type LibraryScan, type LibraryScanRequest } from "../scan-types.js";
 import { nowIso, type LibraryScanDeps } from "./deps.js";
 import { prepare, type PreparedScan } from "./discovery.js";
 import { LibraryScanBusyError } from "./errors.js";
@@ -131,10 +131,10 @@ export function cancelLibraryScan(scanId: string, deps: LibraryScanDeps = {}): b
   if (controller === undefined) return false;
   controller.abort();
   const scan = getLibraryScan(scanId);
-  if (scan !== null && scan.state === "running") {
+  if (scan !== null && scan.state === SCAN_STATE.running) {
     finishScan({
       id: scanId,
-      state: "cancelled",
+      state: SCAN_STATE.cancelled,
       finishedAt: nowIso(deps),
       warnings: scan.warnings,
       reason: "cancelled",

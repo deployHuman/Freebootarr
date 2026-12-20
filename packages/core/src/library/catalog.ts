@@ -135,6 +135,12 @@ export interface SubjectPolicyRecord {
 
 export const METADATA_CANDIDATE_STATES = ["pending", "accepted", "rejected", "never"] as const;
 export type MetadataCandidateState = (typeof METADATA_CANDIDATE_STATES)[number];
+export const METADATA_CANDIDATE_STATE = {
+  pending: "pending",
+  accepted: "accepted",
+  rejected: "rejected",
+  never: "never",
+} as const satisfies Readonly<Record<MetadataCandidateState, MetadataCandidateState>>;
 
 export const METADATA_CANDIDATE_SOURCES = ["local", "online", "manual"] as const;
 export type MetadataCandidateSource = (typeof METADATA_CANDIDATE_SOURCES)[number];

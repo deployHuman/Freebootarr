@@ -33,6 +33,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { stateDir } from "../db.js";
+import { isMissing } from "../errors.js";
 import { readJsonStoreFile } from "../fs/json-file.js";
 import { isRecord } from "../json.js";
 import {
@@ -136,14 +137,6 @@ function parseRun(value: unknown, index: number): JobRun {
   };
 }
 
-function isMissingFile(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: unknown }).code === "ENOENT"
-  );
-}
-
 function requireDueAt(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
     throw new RangeError("dueAt must be a non-negative epoch-millisecond number");
@@ -211,7 +204,7 @@ export class JobRunStore {
     try {
       text = readJsonStoreFile(this.file);
     } catch (error) {
-      if (isMissingFile(error)) return { runs: [], schedules: {} };
+      if (isMissing(error)) return { runs: [], schedules: {} };
       throw new JobStoreError(this.file, errorMessage(error));
     }
 

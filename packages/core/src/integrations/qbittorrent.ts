@@ -20,7 +20,7 @@ import {
 import type { Logger } from "../logs/logger.js";
 import { IntegrationError } from "./errors.js";
 import type { IntegrationInstanceView } from "./instance.js";
-import { isRecord } from "../json.js";
+import { isRecord, tryParseJson } from "../json.js";
 import { folderNameForCategory, joinDownloadPath } from "../downloads/folders.js";
 import { messageOf } from "../errors.js";
 
@@ -123,11 +123,9 @@ export function createQbittorrentClient(
 }
 
 function parseJson(text: string, what: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (cause) {
-    throw new IntegrationError("invalid", `${what} was not JSON`, { cause });
-  }
+  const parsed = tryParseJson(text);
+  if (!parsed.ok) throw new IntegrationError("invalid", `${what} was not JSON`);
+  return parsed.value;
 }
 
 function categoryNames(payload: unknown): string[] {

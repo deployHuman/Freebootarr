@@ -3,6 +3,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { OPERATION_OUTCOME } from "../domain.js";
 import { EVENT_TYPE } from "../events/types.js";
 import { appendEvent } from "../events/stream.js";
 import { messageOf } from "../errors.js";
@@ -32,7 +33,10 @@ import {
 import { configuredRoots } from "./shared.js";
 import { rootForTagWrite } from "./tag-repair-items.js";
 import {
+  RECOVERY_ACTION_OUTCOME,
+  RECOVERY_RESTORE_OUTCOME,
   RecoveryError,
+  type RecoveryActionOutcome,
   type RecoveryKind,
   type RecoveryRestoreRequest,
   type RecoveryRestoreResponse,
@@ -57,7 +61,7 @@ async function resolveRestoreTarget(
     const raw = id.slice("tag-repair:".length);
     if (!/^\d+$/.test(raw)) throw new RecoveryError("unknown-item", `no recovery item "${id}"`);
     const row = selectTagWrite(Number(raw));
-    if (row === null || row.outcome !== "written" || row.backup_path === null) {
+    if (row === null || row.outcome !== OPERATION_OUTCOME.written || row.backup_path === null) {
       throw new RecoveryError("unknown-item", `no recovery item "${id}"`);
     }
     const root = rootForTagWrite(row, roots);
@@ -153,7 +157,7 @@ function recordRestore(
   target: RestoreTarget,
   actor: string,
   at: string,
-  outcome: "restored" | "refused" | "failed",
+  outcome: RecoveryActionOutcome,
   detail: string | null,
 ): void {
   insertRecoveryAction({
@@ -189,7 +193,7 @@ export async function restoreRecovery(
   }
   if (sourceStat === null) {
     if (!dryRun) {
-      recordRestore(target, actor, at, "refused", "backup-missing");
+      recordRestore(target, actor, at, RECOVERY_ACTION_OUTCOME.refused, "backup-missing");
     }
     if (dryRun) {
       return {
@@ -201,7 +205,7 @@ export async function restoreRecovery(
         sizeBytes: 0,
         replacesExisting: false,
         displacedTo: null,
-        outcome: "refused",
+        outcome: RECOVERY_RESTORE_OUTCOME.refused,
         reason: "backup-missing",
       };
     }
@@ -226,12 +230,17 @@ export async function restoreRecovery(
     sizeBytes: sourceStat.size,
     replacesExisting,
     displacedTo,
-    outcome: reason === null ? (dryRun ? "planned" : "restored") : "refused",
+    outcome:
+      reason === null
+        ? dryRun
+          ? RECOVERY_RESTORE_OUTCOME.planned
+          : RECOVERY_RESTORE_OUTCOME.restored
+        : RECOVERY_RESTORE_OUTCOME.refused,
     reason,
   };
   if (reason !== null) {
     if (!dryRun) {
-      recordRestore(target, actor, at, "refused", reason);
+      recordRestore(target, actor, at, RECOVERY_ACTION_OUTCOME.refused, reason);
       throw new RecoveryError("not-restorable", `the item cannot be restored: ${reason}`);
     }
     return base;
@@ -268,11 +277,17 @@ export async function restoreRecovery(
         detail += `; the previous copy remains at ${movedToHold}: ${messageOf(rollbackError)}`;
       }
     }
-    recordRestore(target, actor, at, "failed", detail);
+    recordRestore(target, actor, at, RECOVERY_ACTION_OUTCOME.failed, detail);
     throw new RecoveryError("restore-failed", `the restore failed: ${detail}`);
   }
 
-  recordRestore(target, actor, at, "restored", displacedTo === null ? null : `previous target held at ${displacedTo}`);
+  recordRestore(
+    target,
+    actor,
+    at,
+    RECOVERY_ACTION_OUTCOME.restored,
+    displacedTo === null ? null : `previous target held at ${displacedTo}`,
+  );
   appendEvent({
     type: EVENT_TYPE.recoveryRestored,
     actor,

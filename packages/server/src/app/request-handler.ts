@@ -6,7 +6,7 @@
  */
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Logger } from "@freebootarr/core";
+import { messageOf, type Logger } from "@freebootarr/core";
 import { HttpError, isRecord, send } from "../http.js";
 import type { Handler } from "./types.js";
 
@@ -67,7 +67,7 @@ export function createRequestHandler(
         return;
       }
       log?.(
-        error instanceof Error ? (error.stack ?? error.message) : String(error),
+        error instanceof Error ? (error.stack ?? error.message) : messageOf(error),
       );
       send(response, 500, { error: { message: "internal error" } });
     });

@@ -36,6 +36,7 @@ import {
 import { stderrLogger } from "../logs/root.js";
 import { isRecord, tryParseJson } from "../json.js";
 import { messageOf } from "../errors.js";
+import { isMissingTable } from "./errors.js";
 
 const log = stderrLogger("indexer-caps");
 
@@ -67,11 +68,6 @@ interface CapsRow {
   document_json: string;
   fetched_at: number;
   last_error: string | null;
-}
-
-/** The table is absent until the migration runs; that is not a failure. */
-function isMissingTable(error: unknown): boolean {
-  return error instanceof Error && /no such table: indexer_caps/i.test(error.message);
 }
 
 /**
@@ -149,7 +145,7 @@ export class SqlCapsStore implements CapsCacheStore<IndexerCapsDocument> {
     try {
       row = database.prepare(SELECT_ROW).get(key) as CapsRow | undefined;
     } catch (error) {
-      if (!isMissingTable(error)) {
+      if (!isMissingTable(error, "indexer_caps")) {
         log.warn("capability snapshot could not be read", { key, error: messageOf(error) });
       }
       return null;
@@ -208,7 +204,7 @@ export class SqlCapsStore implements CapsCacheStore<IndexerCapsDocument> {
           entry.lastError,
         );
     } catch (error) {
-      if (!isMissingTable(error)) {
+      if (!isMissingTable(error, "indexer_caps")) {
         log.warn("capability snapshot could not be written", { key, error: messageOf(error) });
       }
     }
@@ -221,7 +217,7 @@ export class SqlCapsStore implements CapsCacheStore<IndexerCapsDocument> {
     try {
       database.prepare(DELETE_ALL).run();
     } catch (error) {
-      if (!isMissingTable(error)) {
+      if (!isMissingTable(error, "indexer_caps")) {
         log.warn("capability snapshots could not be cleared", { error: messageOf(error) });
       }
     }
@@ -231,7 +227,7 @@ export class SqlCapsStore implements CapsCacheStore<IndexerCapsDocument> {
     try {
       database.prepare(DELETE_ROW).run(key);
     } catch (error) {
-      if (!isMissingTable(error)) {
+      if (!isMissingTable(error, "indexer_caps")) {
         log.warn("unreadable capability snapshot could not be deleted", {
           key,
           error: messageOf(error),

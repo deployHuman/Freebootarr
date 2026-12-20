@@ -20,6 +20,7 @@ import {
   CONFIG,
   EVENT_TYPE,
   LIBRARY_POLICY_CHANGED_EVENT,
+  METADATA_REFRESH_RUN_STATE,
   PolicyRequestError,
   appendEvent,
   applyPolicyUpdate,
@@ -195,7 +196,7 @@ export async function handleLibraryCatalog(
       if (!dryRun) {
         deps.recordRefreshRun({
           id: runId,
-          state: "failed",
+          state: METADATA_REFRESH_RUN_STATE.failed,
           startedAt,
           finishedAt: deps.now(),
           scope,
@@ -216,7 +217,7 @@ export async function handleLibraryCatalog(
     if (!dryRun) {
       deps.recordRefreshRun({
         id: runId,
-        state: "done",
+        state: METADATA_REFRESH_RUN_STATE.done,
         startedAt,
         finishedAt: deps.now(),
         scope,

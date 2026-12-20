@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { describeError, messageOf } from "../src/errors.js";
+import { describeError, messageOf, toError } from "../src/errors.js";
 
 const hostile = {
   toString(): string {
@@ -28,6 +28,24 @@ test("messageOf stringifies non-Error values", () => {
 test("messageOf falls back when a value cannot be printed", () => {
   assert.equal(messageOf(hostile), "unknown error");
   assert.equal(messageOf(hostile, "unprintable failure"), "unprintable failure");
+});
+
+test("toError returns an Error unchanged", () => {
+  const error = new TypeError("bad type");
+  assert.equal(toError(error), error);
+});
+
+test("toError wraps a non-Error with its printable message", () => {
+  const wrapped = toError("plain failure");
+  assert.ok(wrapped instanceof Error);
+  assert.equal(wrapped.message, "plain failure");
+  assert.equal(toError(42).message, "42");
+});
+
+test("toError falls back for a hostile toString", () => {
+  const wrapped = toError(hostile);
+  assert.ok(wrapped instanceof Error);
+  assert.equal(wrapped.message, "unknown error");
 });
 
 test("describeError prefixes an Error with its name", () => {

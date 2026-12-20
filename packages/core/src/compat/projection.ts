@@ -25,9 +25,11 @@ import {
   historyEventType,
   qualityProfileIdFor,
 } from "./capabilities.js";
+import { COMPAT_QUEUE_STATE } from "./types.js";
 import type {
   CommandResource,
   CompatCommandStatus,
+  CompatQueueState,
   HealthResource,
   HistoryResource,
   MovieResource,
@@ -189,19 +191,19 @@ export function toMovie(entry: LibraryEntry, options: CompatMediaOptions = {}): 
  * field for. `cleaned` reports `imported` because the manager only cleans a grab
  * whose bytes were taken.
  */
-const QUEUE_STATE_MAP: Readonly<
-  Record<DownloadState, { state: string; status: QueueResource["trackedDownloadStatus"] }>
-> = Object.freeze({
-  sent: { state: "downloading", status: "ok" },
-  queued: { state: "downloading", status: "ok" },
-  downloading: { state: "downloading", status: "ok" },
-  stalled: { state: "downloading", status: "warning" },
-  paused: { state: "downloading", status: "warning" },
-  finished: { state: "downloaded", status: "ok" },
-  failed: { state: "failed", status: "error" },
-  vanished: { state: "failed", status: "error" },
-  cleaned: { state: "imported", status: "ok" },
-});
+const QUEUE_STATE_MAP = {
+  sent: { state: COMPAT_QUEUE_STATE.downloading, status: "ok" },
+  queued: { state: COMPAT_QUEUE_STATE.downloading, status: "ok" },
+  downloading: { state: COMPAT_QUEUE_STATE.downloading, status: "ok" },
+  stalled: { state: COMPAT_QUEUE_STATE.downloading, status: "warning" },
+  paused: { state: COMPAT_QUEUE_STATE.downloading, status: "warning" },
+  finished: { state: COMPAT_QUEUE_STATE.downloaded, status: "ok" },
+  failed: { state: COMPAT_QUEUE_STATE.failed, status: "error" },
+  vanished: { state: COMPAT_QUEUE_STATE.failed, status: "error" },
+  cleaned: { state: COMPAT_QUEUE_STATE.imported, status: "ok" },
+} as const satisfies Readonly<
+  Record<DownloadState, { state: CompatQueueState; status: QueueResource["trackedDownloadStatus"] }>
+>;
 
 /**
  * One grab becomes one queue record.

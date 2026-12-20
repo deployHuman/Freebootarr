@@ -14,6 +14,7 @@ import {
 import {
   finishMove,
   insertMove,
+  LIBRARY_MOVE_OUTCOME,
   selectMove,
   selectMovesForRun,
   selectOrganiseMoves,
@@ -73,7 +74,12 @@ export async function undoOrganiseRun(
   };
 
   for (const row of moves) {
-    if (row.outcome !== "moved" && row.outcome !== "held") continue;
+    if (
+      row.outcome !== LIBRARY_MOVE_OUTCOME.moved &&
+      row.outcome !== LIBRARY_MOVE_OUTCOME.held
+    ) {
+      continue;
+    }
     const from = row.to_path;
     const to = row.from_path;
     const fromStat = await lstatOrNullQuiet(from);

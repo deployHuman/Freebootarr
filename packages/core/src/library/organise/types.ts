@@ -31,6 +31,13 @@ export interface OrganiseRefusal {
 
 export type OrganiseStepKind = "hold" | "move" | "skip";
 export type OrganiseStepOutcome = "planned" | "moved" | "held" | "skipped" | "failed";
+export const ORGANISE_STEP_OUTCOME = {
+  planned: "planned",
+  moved: "moved",
+  held: "held",
+  skipped: "skipped",
+  failed: "failed",
+} as const satisfies Readonly<Record<OrganiseStepOutcome, OrganiseStepOutcome>>;
 
 export interface OrganiseStep {
   readonly itemId: number;

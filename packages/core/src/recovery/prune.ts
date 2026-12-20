@@ -12,6 +12,7 @@ import { insertRecoveryAction } from "../persist/index.js";
 import { effectiveSettings } from "../settings.js";
 import { collectItems } from "./collect.js";
 import { recoveryRetentionDays } from "./shared.js";
+import { RECOVERY_ACTION_OUTCOME } from "./types.js";
 import type {
   RecoveryItem,
   RecoveryPruneEntry,
@@ -119,7 +120,7 @@ export async function pruneRecovery(
           itemId: item.id,
           fromPath: item.backupPath,
           toPath: item.targetPath,
-          outcome: "refused",
+          outcome: RECOVERY_ACTION_OUTCOME.refused,
           detail: `unlink-failed: ${detail}`,
         });
         continue;
@@ -132,7 +133,7 @@ export async function pruneRecovery(
         itemId: item.id,
         fromPath: item.backupPath,
         toPath: item.targetPath,
-        outcome: "pruned",
+        outcome: RECOVERY_ACTION_OUTCOME.pruned,
         detail: "expired",
       });
     }

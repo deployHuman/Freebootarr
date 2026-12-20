@@ -11,6 +11,7 @@ import {
   MOUNT_ACCESS_MODES,
   MOUNT_ENVIRONMENTS,
   MOUNT_STYLES,
+  asciiSlug,
   type MountPlan,
   type MountPlanFile,
   type MountPlanInput,
@@ -37,10 +38,7 @@ const MOUNT_PROTOCOLS = ["smb", "nfs"] as const;
 
 function slug(value: string): string {
   const leaf = value.split(/[\\/]/).filter((part) => part.length > 0).pop() ?? value;
-  const slugged = leaf
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+  const slugged = asciiSlug(leaf);
   return slugged.length > 0 ? slugged : "media";
 }
 

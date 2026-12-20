@@ -1,5 +1,9 @@
 import { lstatOrNullQuiet } from "../../fs/lstat.js";
-import { finishMove, selectPlannedMoves } from "../../persist/library-moves.js";
+import {
+  finishMove,
+  LIBRARY_MOVE_OUTCOME,
+  selectPlannedMoves,
+} from "../../persist/library-moves.js";
 
 /**
  * Reconcile `planned` rows after a crash.
@@ -19,7 +23,12 @@ export async function reconcilePlannedMoves(): Promise<{ moved: number; failed: 
     if (toStat !== null && fromStat === null) {
       finishMove({
         id: row.id,
-        outcome: row.direction === "undo" ? "undone" : row.kind === "hold" ? "held" : "moved",
+        outcome:
+          row.direction === "undo"
+            ? LIBRARY_MOVE_OUTCOME.undone
+            : row.kind === "hold"
+              ? LIBRARY_MOVE_OUTCOME.held
+              : LIBRARY_MOVE_OUTCOME.moved,
         mechanism: null,
         reason: "reconciled after a crash: the destination exists and the source does not",
       });
@@ -28,7 +37,7 @@ export async function reconcilePlannedMoves(): Promise<{ moved: number; failed: 
     }
     finishMove({
       id: row.id,
-      outcome: "failed",
+      outcome: LIBRARY_MOVE_OUTCOME.failed,
       mechanism: null,
       reason:
         fromStat !== null && toStat !== null

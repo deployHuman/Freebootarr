@@ -20,7 +20,12 @@ import type {
   ArrIndexerPlanItem,
   ArrPlan,
 } from "./types.js";
-import { ARR_APPLY_RESULTS } from "./types.js";
+import {
+  ARR_APPLY_RESULT,
+  ARR_APPLY_RESULTS,
+  ARR_PROVIDER_ACTION,
+  ARR_SETTING_ACTION,
+} from "./types.js";
 
 /** The one port the apply needs. */
 export interface ArrImportWriter {
@@ -87,7 +92,7 @@ function clientInput(
     kind: "download-client",
     implementation: item.implementation,
     name: item.name,
-    enabled: item.action === "create",
+    enabled: item.action === ARR_PROVIDER_ACTION.create,
     settings: { ...item.settings },
     ...(secrets === undefined ? {} : { secrets }),
   };
@@ -124,7 +129,7 @@ function indexerInput(
     kind: "site",
     implementation: item.implementation,
     name: item.name,
-    enabled: item.action === "create",
+    enabled: item.action === ARR_PROVIDER_ACTION.create,
     settings,
     ...(secrets === undefined ? {} : { secrets }),
   };
@@ -151,11 +156,12 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
   const settingUpdates: SettingUpdate[] = [];
   const settingItems: { key: string; name: string; value: unknown; action: string }[] = [];
   for (const root of plan.roots) {
-    if (root.action === "set") {
+    if (root.action === ARR_SETTING_ACTION.set) {
       settingUpdates.push({ key: root.key, value: root.to, note });
       settingItems.push({ key: root.key, name: root.from, value: root.to, action: root.action });
     } else {
-      const result: ArrApplyResult = root.action === "keep" ? "kept" : "skipped";
+      const result: ArrApplyResult =
+        root.action === ARR_SETTING_ACTION.keep ? ARR_APPLY_RESULT.kept : ARR_APPLY_RESULT.skipped;
       count(counts, result);
       items.push({
         key: root.key,
@@ -163,24 +169,29 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
         result,
         providerId: null,
         detail:
-          root.action === "conflict"
+          root.action === ARR_SETTING_ACTION.conflict
             ? `left ${root.current} in place; confirm ${root.to} to replace it`
-            : root.action === "keep"
+            : root.action === ARR_SETTING_ACTION.keep
               ? "the root already held this value"
               : "no folder here matched; choose one in the Folders step",
       });
     }
   }
   for (const media of plan.mediaTypes) {
-    if (media.action === "set") {
+    if (media.action === ARR_SETTING_ACTION.set) {
       settingUpdates.push({ key: media.key, value: media.value, note });
-      settingItems.push({ key: media.key, name: media.mediaType, value: media.value, action: "set" });
+      settingItems.push({
+        key: media.key,
+        name: media.mediaType,
+        value: media.value,
+        action: ARR_SETTING_ACTION.set,
+      });
     } else {
-      count(counts, "kept");
+      count(counts, ARR_APPLY_RESULT.kept);
       items.push({
         key: media.key,
         name: media.mediaType,
-        result: "kept",
+        result: ARR_APPLY_RESULT.kept,
         providerId: null,
         detail: "the media type was already on",
       });
@@ -191,20 +202,20 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
     const written = writer.writeSettings(settingUpdates, actor);
     for (const item of settingItems) {
       if (written.ok) {
-        count(counts, "set");
+        count(counts, ARR_APPLY_RESULT.set);
         items.push({
           key: item.key,
           name: item.name,
-          result: "set",
+          result: ARR_APPLY_RESULT.set,
           providerId: null,
           detail: `set to ${String(item.value)}`,
         });
       } else {
-        count(counts, "failed");
+        count(counts, ARR_APPLY_RESULT.failed);
         items.push({
           key: item.key,
           name: item.name,
-          result: "failed",
+          result: ARR_APPLY_RESULT.failed,
           providerId: null,
           detail: written.errors[0]?.message ?? "the setting was refused",
         });
@@ -213,23 +224,23 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
   }
 
   for (const client of plan.clients) {
-    if (client.action === "already") {
-      count(counts, "already");
+    if (client.action === ARR_PROVIDER_ACTION.already) {
+      count(counts, ARR_APPLY_RESULT.already);
       items.push({
         key: client.key,
         name: client.name,
-        result: "already",
+        result: ARR_APPLY_RESULT.already,
         providerId: client.providerId,
         detail: "the same client is already here",
       });
       continue;
     }
-    if (client.action === "skip") {
-      count(counts, "skipped");
+    if (client.action === ARR_PROVIDER_ACTION.skip) {
+      count(counts, ARR_APPLY_RESULT.skipped);
       items.push({
         key: client.key,
         name: client.name,
-        result: "skipped",
+        result: ARR_APPLY_RESULT.skipped,
         providerId: null,
         detail: client.reason ?? "left out",
       });
@@ -237,23 +248,23 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
     }
     try {
       const created = writer.createProvider(clientInput(client, choices));
-      count(counts, "created");
+      count(counts, ARR_APPLY_RESULT.created);
       items.push({
         key: client.key,
         name: client.name,
-        result: "created",
+        result: ARR_APPLY_RESULT.created,
         providerId: created.id,
         detail:
-          client.action === "create-disabled"
+          client.action === ARR_PROVIDER_ACTION["create-disabled"]
             ? "created disabled; a credential is still needed"
             : "created and enabled",
       });
     } catch (error) {
-      count(counts, "failed");
+      count(counts, ARR_APPLY_RESULT.failed);
       items.push({
         key: client.key,
         name: client.name,
-        result: "failed",
+        result: ARR_APPLY_RESULT.failed,
         providerId: null,
         detail: failureMessage(error),
       });
@@ -261,23 +272,23 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
   }
 
   for (const indexer of plan.indexers) {
-    if (indexer.action === "already") {
-      count(counts, "already");
+    if (indexer.action === ARR_PROVIDER_ACTION.already) {
+      count(counts, ARR_APPLY_RESULT.already);
       items.push({
         key: indexer.key,
         name: indexer.name,
-        result: "already",
+        result: ARR_APPLY_RESULT.already,
         providerId: indexer.providerId,
         detail: "the same feed is already here",
       });
       continue;
     }
-    if (indexer.action === "skip") {
-      count(counts, "skipped");
+    if (indexer.action === ARR_PROVIDER_ACTION.skip) {
+      count(counts, ARR_APPLY_RESULT.skipped);
       items.push({
         key: indexer.key,
         name: indexer.name,
-        result: "skipped",
+        result: ARR_APPLY_RESULT.skipped,
         providerId: null,
         detail: indexer.reason ?? "left out",
       });
@@ -285,25 +296,25 @@ export function applyArrImport(options: ArrApplyOptions): ArrApplyOutcome {
     }
     try {
       const created = writer.createProvider(indexerInput(indexer, choices, sourceKey));
-      count(counts, "created");
+      count(counts, ARR_APPLY_RESULT.created);
       items.push({
         key: indexer.key,
         name: indexer.name,
-        result: "created",
+        result: ARR_APPLY_RESULT.created,
         providerId: created.id,
         detail:
-          indexer.action === "create-disabled"
+          indexer.action === ARR_PROVIDER_ACTION["create-disabled"]
             ? "created disabled; its credential is still needed"
             : indexer.viaProwlarr
               ? "created through Prowlarr's own feed"
               : "created and enabled",
       });
     } catch (error) {
-      count(counts, "failed");
+      count(counts, ARR_APPLY_RESULT.failed);
       items.push({
         key: indexer.key,
         name: indexer.name,
-        result: "failed",
+        result: ARR_APPLY_RESULT.failed,
         providerId: null,
         detail: failureMessage(error),
       });
