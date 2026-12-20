@@ -18,7 +18,8 @@
     linear-gradient(0deg, var(--bg) 0%, transparent 55%);
 }
 .heroInner { position: relative; z-index: 1; display: grid; gap: 14px; padding: 16px 18px 20px; }
-.heroBar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.heroBar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.heroControls { display: flex; align-items: center; flex-wrap: wrap; flex: 1 1 auto; gap: 8px; min-width: 0; }
 .back {
   display: inline-flex;
   align-items: center;
@@ -36,7 +37,7 @@
 .back:hover, .back:focus-visible { background: var(--surface-3); border-color: #3a4d68; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .actions :global(a.button) { text-decoration: none; }
-.status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
 
 .main {
   display: grid;

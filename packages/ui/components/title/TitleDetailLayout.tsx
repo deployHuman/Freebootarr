@@ -244,12 +244,14 @@ export function TitleDetailLayout({
         )}
         <div className={styles.heroInner}>
           <div className={styles.heroBar}>
-            <TitleBackButton onBack={onBack} label={backLabel} />
+            <div className={styles.heroControls}>
+              <TitleBackButton onBack={onBack} label={backLabel} />
+              {status !== undefined && status !== null && status !== false && (
+                <div className={styles.status}>{status}</div>
+              )}
+            </div>
             {actions !== undefined && <div className={styles.actions}>{actions}</div>}
           </div>
-          {status !== undefined && status !== null && status !== false && (
-            <div className={styles.status}>{status}</div>
-          )}
           <div className={styles.main}>
             <div className={styles.poster}>
               <TitleImage
