@@ -349,11 +349,58 @@ test("searching Downloads filters by title or grab id", async () => {
   assert.equal(screen.queryByText("Katten 2026 1080p WEB-DL"), null);
   assert.equal(window.location.search, "?q=Ebenezer");
 
-  fireEvent.change(screen.getByLabelText("Filter downloads by state"), { target: { value: "problem" } });
+  const stateFilters = within(screen.getByRole("group", { name: "Download state" }));
+  fireEvent.click(stateFilters.getByRole("button", { name: "Failed / vanished (1)" }));
   await screen.findByText("No downloads match this view");
   fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
   await screen.findByText("Katten 2026 1080p WEB-DL");
   assert.equal(screen.queryByText("Ebenezer 2026 1080p WEB-DL"), null);
+});
+
+test("a grab with an approving decision links to its library title from the title and the action", async () => {
+  const history = {
+    grabs: [{
+      id: "grab-ebenezer",
+      releaseId: "release-v1-ebenezer",
+      title: "Ebenezer 2026 1080p WEB-DL",
+      state: "finished",
+      attempts: 1,
+      clientId: "main-qbittorrent",
+      clientItemId: null,
+      createdAt: "2026-11-20T10:00:00.000Z",
+      lastSeenAt: "2026-11-20T11:00:00.000Z",
+      ageMs: 3_600_000,
+      unseenForMs: 60_000,
+      endReason: null,
+      decisionId: 42,
+      catalogKey: "movie:movie:tmdb:603",
+      mediaType: "movie",
+      outcome: "finished",
+      chain: [],
+    }],
+    counts: { total: 1, byState: { finished: 1 } },
+    returned: 1,
+    generatedAt: GENERATED_AT,
+    note: "",
+  };
+  stub = installFetch((call) => {
+    if (call.url === "/api/providers?kind=download-client") {
+      return json({ providers: [PROVIDER], count: 1 });
+    }
+    if (call.url === "/api/integrations") return json({ instances: [] });
+    if (call.url === `/api/qbit/${encodeURIComponent("provider:main-qbittorrent")}/queue?limit=500`) {
+      return json({ total: 0, byState: {}, items: [] });
+    }
+    if (call.url.startsWith("/api/downloads/history")) return json(history);
+    return handler(call);
+  });
+
+  render(<DownloadsPage />);
+  const title = await screen.findByRole("link", { name: "Ebenezer 2026 1080p WEB-DL" });
+  assert.equal(title.getAttribute("href"), "/library?detail=movie%3Amovie%3Atmdb%3A603&media=movie");
+  const action = screen.getByRole("link", { name: "Open Ebenezer 2026 1080p WEB-DL in Library" });
+  assert.equal(action.getAttribute("href"), "/library?detail=movie%3Amovie%3Atmdb%3A603&media=movie");
+  assertNoForbiddenText();
 });
 
 test("a client download link prefills the in-client search and filters the client queue", async () => {
