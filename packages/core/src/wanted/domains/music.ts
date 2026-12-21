@@ -139,14 +139,16 @@ function excludedGenreValidator(taste: DiscoveryTaste): Validator<MusicReleaseCa
 }
 
 /**
- * The deployed relevance gates: no tags is not the same as no match.
+ * Genre evidence against the taste.
  *
- * A fresh release usually arrives without genres; MusicBrainz has nothing to
- * compare, so the old job recorded `no_tags` and moved on. Tags that match no
- * preferred genre are `genre_relevance`. A chart placing is its own
- * justification and bypasses both, which is why a chart album can be admitted
- * without a tag lookup. When the operator has cleared the taste map there is no
- * preference to miss, so neither gate applies.
+ * Tags that are known must match at least one preferred genre: an album
+ * tagged "polka" is not what a metal taste asked for. A release with no tags
+ * is not rejected — genre tags are evidence, not a prerequisite, because the
+ * providers that supply them (MusicBrainz artist tags, release tags) are
+ * rate-limited and often unavailable. Without tags the release is scored on
+ * the signals its source gave; a chart placing is its own justification and
+ * bypasses the gate as before. When the operator has cleared the taste map
+ * there is no preference to miss, so the gate does not apply.
  */
 function genreEvidenceValidator(taste: DiscoveryTaste): Validator<MusicReleaseCandidate> {
   const hasTaste = Object.values(taste.preferredGenres).some(
@@ -159,24 +161,12 @@ function genreEvidenceValidator(taste: DiscoveryTaste): Validator<MusicReleaseCa
     validate(candidate: MusicReleaseCandidate) {
       if (!hasTaste) return [];
       if ((candidate.chart ?? 0) > 0) return [];
-      // A tag gate needs an artist to look tags up for. An indexer RSS row has
-      // no MBID yet; rejecting it for missing tags would reject every feed item
-      // before the identity path has had a chance to resolve it.
-      if (normaliseMbid(candidate.artistId).length === 0) return [];
       const genres: string[] = [];
       for (const raw of candidate.genres ?? []) {
         const genre = normaliseGenre(raw);
         if (genre.length > 0) genres.push(genre);
       }
-      if (genres.length === 0) {
-        return [
-          {
-            code: GATE.noTags,
-            severity: "reject",
-            message: "no genre tags to compare with the taste",
-          },
-        ];
-      }
+      if (genres.length === 0) return [];
       const matched = genres.some((genre) => genreWeightFor(genre, taste.preferredGenres) > 0);
       if (matched) return [];
       return [

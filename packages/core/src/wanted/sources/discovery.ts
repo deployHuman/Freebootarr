@@ -31,9 +31,10 @@ import {
 import { createFreshSource } from "./fresh.js";
 import { createMusicBrainzReleaseSource } from "./releases.js";
 import {
-  fetchArtistGenres,
   fetchPopularity,
+  musicBrainzArtistGenreSource,
   normaliseArtistName,
+  type ArtistGenreSource,
   type GenreCache,
   type SignalsOptions,
 } from "./signals.js";
@@ -48,6 +49,11 @@ export interface MusicDiscoveryOptions {
   readonly paceMs?: number;
   /** Radio source registry; tests can inject fake sources without a network. */
   readonly radio?: RadioRegistry;
+  /**
+   * Artist genre tags. Defaults to MusicBrainz; another provider implements
+   * `ArtistGenreSource` and is selected here without touching the run.
+   */
+  readonly genreSource?: ArtistGenreSource;
   readonly ownership?: MusicDomainOptions["ownership"];
 }
 
@@ -166,6 +172,7 @@ export function createMusicDiscoverySources(
       ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
       userAgent,
     });
+  const genreSource = options.genreSource ?? musicBrainzArtistGenreSource;
 
   let genreCache: GenreCache = { tags: {} };
   let radioHistory: RadioHistory = { radio: {} };
@@ -275,18 +282,22 @@ export function createMusicDiscoverySources(
     let genres: ReadonlyMap<string, readonly string[]> = new Map();
     if (wanted.length > 0) {
       try {
-        const result = await fetchArtistGenres(wanted, genreCache, {
-          userAgent,
-          ttlDays: cfg.tagCacheDays,
-          breaker: cfg.tagLookupBreaker,
-          paceMs: options.paceMs ?? CONFIG.provider.requestIntervalMs.default,
-          ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
-          ...(options.now === undefined ? {} : { now: options.now }),
-        });
+        const result = await genreSource.fetch(
+          wanted.map((id) => ({ artistId: id, artist: byArtist.get(id)?.artist ?? "" })),
+          genreCache,
+          {
+            userAgent,
+            ttlDays: cfg.tagCacheDays,
+            breaker: cfg.tagLookupBreaker,
+            paceMs: options.paceMs ?? CONFIG.provider.requestIntervalMs.default,
+            ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+            ...(options.now === undefined ? {} : { now: options.now }),
+          },
+        );
         genreCache = result.cache;
         genres = result.genres;
       } catch {
-        // A degraded MusicBrainz costs tags, not the run; the chart and source
+        // A degraded tag source costs tags, not the run; the chart and source
         // evidence still score the candidates.
       }
     }

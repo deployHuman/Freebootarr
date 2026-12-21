@@ -56,9 +56,9 @@ before(async () => {
   ({ recordDecisions, queryDecisions, scoreComponents } = await import("../src/decisions.js"));
   ({ listEvents } = await import("../src/events/index.js"));
   ({ closeDb } = await import("../src/db.js"));
-  // These cases exercise the engine, not the taste. The default map would make
-  // every genre-less fixture a no_tags rejection, so the file starts with no
-  // preference at all; the taste gates have their own suite.
+  // These cases exercise the engine, not the taste. The default map would
+  // reject every fixture whose known tags match no preferred genre, so the file
+  // starts with no preference at all; the taste gates have their own suite.
   const { writeSettings } = await import("../src/settings.js");
   const written = writeSettings([{ key: "preferred_genres", value: {} }], "test:wanted");
   if (!written.ok) throw new Error(JSON.stringify(written.errors));

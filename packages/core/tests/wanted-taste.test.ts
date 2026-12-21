@@ -308,7 +308,7 @@ test("an extra genre counts at weight 1.0 while an unmatched genre is rejected",
   assert.equal(zero?.gate, "genre_relevance");
 });
 
-test("no tags and no match are different gates; a chart placing bypasses both", async () => {
+test("known tags that match nothing are rejected; missing tags score on other signals", async () => {
   resetTaste();
   write([{ key: "preferred_genres", value: { metal: 4 } }]);
 
@@ -342,17 +342,19 @@ test("no tags and no match are different gates; a chart placing bypasses both", 
   const unknown = rows.get("rel-unknown-genre");
   const charted = rows.get("rel-charted-no-genres");
 
-  // The deployed generator recorded these separately: nothing to compare, then
-  // tags that compare to nothing.
-  assert.equal(missing?.outcome, "rejected");
-  assert.equal(missing?.gate, "no_tags");
+  // Tag evidence is a bonus, not a prerequisite: a release without tags is
+  // scored on its own signals instead of rejected for the provider's silence.
+  assert.equal(missing?.outcome, "published");
+  assert.equal(missing?.gate, null);
+  assert.equal(missing?.components?.relevance, 0.42);
+  // Tags that are known and match nothing still fail the taste.
   assert.equal(unknown?.outcome, "rejected");
   assert.equal(unknown?.gate, "genre_relevance");
   // A ranked chart is its own justification.
   assert.equal(charted?.outcome, "published");
   assert.equal(charted?.components?.relevance, 0.42);
-  assert.equal(report.published, 1);
-  assert.equal(report.rejected, 2);
+  assert.equal(report.published, 2);
+  assert.equal(report.rejected, 1);
 });
 
 test("the source receives the taste lists and a seed does not bypass the floor", async () => {
@@ -459,12 +461,11 @@ test("settings written through the store decide the run's outcomes end to end", 
   });
 
   assert.equal(report.considered, 5);
-  assert.equal(report.rejected, 3);
-  assert.equal(report.published, 2);
+  assert.equal(report.rejected, 2);
+  assert.equal(report.published, 3);
   assert.deepEqual(report.byGate, {
     blocked_subject: 1,
     genre_relevance: 1,
-    no_tags: 1,
   });
 
   const rows = new Map(rowsFor(runId).map((row) => [row.subjectId, row]));
@@ -472,7 +473,8 @@ test("settings written through the store decide the run's outcomes end to end", 
   assert.equal(rows.get("rel-excluded")?.gate, "genre_relevance");
   assert.equal(rows.get("rel-taste")?.outcome, "published");
   assert.equal(rows.get("rel-taste")?.components?.relevance, 0.5, "ambient weighs 2 against 4");
-  assert.equal(rows.get("rel-no-tags")?.gate, "no_tags");
+  assert.equal(rows.get("rel-no-tags")?.outcome, "published");
+  assert.equal(rows.get("rel-no-tags")?.components?.relevance, 0.8);
   assert.equal(rows.get("rel-plain")?.components?.relevance, 0.8);
 });
 
