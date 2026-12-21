@@ -5,7 +5,12 @@ import { useState, type ReactNode } from "react";
 import { apiJson, errorText, validationDetailsOf } from "../../lib/api";
 import { asRecord } from "../../lib/values";
 import { invalidateApi, useApi } from "../../lib/useApi";
-import { canonicalGenre as canonical, formatGenreWeight, type GenreWeightBounds } from "../../lib/taste";
+import {
+  canonicalGenre as canonical,
+  formatGenreWeight,
+  relativeGainPercent,
+  type GenreWeightBounds,
+} from "../../lib/taste";
 import type { SettingsResponse, TasteGenreView, TasteResponse, ValidationError } from "../../lib/types";
 import { ArtistPicker } from "../ArtistPicker";
 import { GenrePicker, SelectedGenres } from "../GenrePicker";
@@ -174,6 +179,7 @@ export function TastePreferences({
   const genreTerm = canonical(genreQuery);
   const strongestGenres = active.filter(({ weight }) => weight > 0)
     .sort((left, right) => right.weight - left.weight).slice(0, 5);
+  const strongestWeight = strongestGenres[0]?.weight ?? 0;
   const catalogue = (taste.data?.catalogue ?? []).map((group) => ({
     ...group, genres: group.genres.filter((genre) => genre.includes(genreTerm)),
   })).filter((group) => group.genres.length > 0);
@@ -374,9 +380,22 @@ export function TastePreferences({
               <span className={styles.eyebrow}>MUSIC PROFILE</span>
               <h2>What shapes your discovery</h2>
               <p className="muted">Genres guide discovery. Blocked artists are rejected. Saving preferences doesn’t start a search.</p>
-              {strongestGenres.length > 0 && <div className="chip-row" aria-label="Top preferences">
-                {strongestGenres.map(({ genre, weight }) => <Badge key={genre} tone="ready">{genre} · {formatGenreWeight(weight)}</Badge>)}
-              </div>}
+              {strongestGenres.length > 0 && (
+                <ol className={styles.topGains} aria-label="Top preferences">
+                  {strongestGenres.map(({ genre, weight }) => (
+                    <li key={genre} className={styles.topGain}>
+                      <span className={styles.topGainName}>{genre}</span>
+                      <span className={styles.topGainTrack} aria-hidden="true">
+                        <span
+                          className={styles.topGainBar}
+                          style={{ height: `${relativeGainPercent(weight, strongestWeight, 8)}%` }}
+                        />
+                      </span>
+                      <span className={styles.topGainValue}>{formatGenreWeight(weight)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </div>
             <dl className={styles.facts}>
               <div><dt className="small muted">Genres selected</dt><dd>{active.length}</dd></div>

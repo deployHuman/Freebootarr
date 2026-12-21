@@ -24,6 +24,16 @@ export function formatGenreWeight(weight: number): string {
 }
 
 /**
+ * A gain bar height as a percentage of the strongest active weight. A positive
+ * weight may keep a small floor so its pillar stays visible beside the leader.
+ */
+export function relativeGainPercent(weight: number, maxWeight: number, minimum = 0): number {
+  if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(maxWeight) || maxWeight <= 0) return 0;
+  const percent = Math.round((weight / maxWeight) * 1000) / 10;
+  return Math.min(100, Math.max(minimum, percent));
+}
+
+/**
  * The artist search's two client-side bounds. The server refuses a shorter
  * query too, but raising the floor here is what keeps a two-letter prefix from
  * becoming a provider request at all.

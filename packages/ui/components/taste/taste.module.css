@@ -21,6 +21,61 @@
 .profileCopy p { margin: 0 0 14px; }
 .eyebrow { color: var(--amber); font-size: 11px; font-weight: 700; letter-spacing: 0.13em; }
 
+.topGains {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.topGain {
+  display: grid;
+  grid-template-areas: "value" "track" "name";
+  justify-items: center;
+  gap: 3px;
+  min-width: 54px;
+  max-width: 92px;
+}
+.topGainValue {
+  grid-area: value;
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.topGainName {
+  grid-area: name;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.topGainTrack {
+  grid-area: track;
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 46px;
+  border-radius: 5px 5px 2px 2px;
+  border-bottom: 1px solid var(--border-strong);
+  background:
+    repeating-linear-gradient(to top, transparent 0 8px, rgba(240, 160, 42, 0.14) 8px 9px),
+    linear-gradient(to top, rgba(240, 160, 42, 0.10), rgba(255, 255, 255, 0.015));
+  overflow: hidden;
+}
+.topGainBar {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: block;
+  border-radius: 4px 4px 1px 1px;
+  background: linear-gradient(to top, #c9821f, var(--amber) 62%, #ffd38a);
+  box-shadow: 0 0 10px rgba(240, 160, 42, 0.28);
+}
+
 .facts { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0; }
 .facts div { min-width: 0; }
 .facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
@@ -87,8 +142,23 @@
 .genreOption:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
 .genreOption input:focus-visible { outline: none; }
 .genreOptionSelected { border-color: #4a3512; background: var(--amber-dim); color: var(--amber); }
-.genreOptionWeight { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.genreOptionSelected .genreOptionWeight { color: var(--amber); }
+.genreOptionMeter {
+  display: inline-flex;
+  align-items: end;
+  width: 7px;
+  height: 18px;
+  border-radius: 3px;
+  border-bottom: 1px solid rgba(240, 160, 42, 0.35);
+  background: rgba(240, 160, 42, 0.10);
+  overflow: hidden;
+}
+.genreOptionBar {
+  display: block;
+  width: 100%;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(to top, #c9821f, var(--amber) 70%, #ffd38a);
+  box-shadow: 0 0 5px rgba(240, 160, 42, 0.5);
+}
 
 /* ---------- selected genre rows (extras and exclusions) ---------- */
 

@@ -430,7 +430,8 @@ test("checking a genre adds a separate weight row; removing it clears the checkb
   assert.equal(checkbox.checked, true);
   const pill = checkbox.closest("label");
   assert.ok(pill !== null);
-  assert.ok(within(pill).getByText("1×"));
+  assert.match(pill.getAttribute("title") ?? "", /power metal — 1× relative gain/);
+  assert.ok(pill.querySelector<HTMLElement>("span[style]") !== null);
   const weight = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Weight for power metal" });
   assert.equal(weight.value, "1");
   const remove = screen.getByRole("button", { name: "Remove power metal" });
@@ -445,6 +446,43 @@ test("checking a genre adds a separate weight row; removing it clears the checkb
   assert.equal(checkbox.checked, false);
   assert.equal(screen.queryByRole("spinbutton", { name: "Weight for power metal" }), null);
   assert.equal(save.hasAttribute("disabled"), true);
+  assertNoForbiddenText();
+});
+
+test("genre pills and the top-gains chart scale their pillars from the strongest weight", async () => {
+  stub = installFetch(handlerFor(
+    () => null,
+    () => tasteFixture({
+      genres: [
+        { genre: "heavy metal", weight: 6, origin: "default" },
+        { genre: "power metal", weight: 3, origin: "default" },
+        { genre: "ambient", weight: 0, origin: "default" },
+      ],
+    }),
+  ));
+
+  render(<TastePage />);
+
+  const top = await screen.findByRole("list", { name: "Top preferences" });
+  const items = within(top).getAllByRole("listitem");
+  assert.equal(items.length, 2, "zero-weight genres stay out of the top chart");
+  assert.match(items[0]?.textContent ?? "", /heavy metal.*6×/);
+  assert.match(items[1]?.textContent ?? "", /power metal.*3×/);
+  const topBars = top.querySelectorAll<HTMLElement>("span[style]");
+  assert.equal(topBars[0]?.style.height, "100%");
+  assert.equal(topBars[1]?.style.height, "50%");
+
+  const pillFor = (name: string): HTMLLabelElement => {
+    const checkbox = screen.getByRole("checkbox", { name });
+    const pill = checkbox.closest("label");
+    assert.ok(pill !== null);
+    return pill;
+  };
+  const heavy = pillFor("heavy metal");
+  assert.match(heavy.getAttribute("title") ?? "", /6× relative gain/);
+  assert.equal(heavy.querySelector<HTMLElement>("span[style]")?.style.height, "100%");
+  assert.equal(pillFor("power metal").querySelector<HTMLElement>("span[style]")?.style.height, "50%");
+  assert.equal(pillFor("ambient").querySelector<HTMLElement>("span[style]")?.style.height, "0%");
   assertNoForbiddenText();
 });
 
