@@ -314,6 +314,104 @@
 .advancedField { min-width: 0; }
 .advancedField :global(.input) { min-width: 0; }
 
+/* ---------- stuck releases and their score gains ---------- */
+
+.stuckPanel { display: grid; gap: 10px; }
+.stuckControls { display: grid; gap: 8px; }
+.stuckFilters { display: flex; flex-wrap: wrap; gap: 6px; }
+.stuckFilter {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.stuckFilter:hover { border-color: #3a4d68; }
+.stuckFilter[aria-pressed="true"] { border-color: #4a3512; background: var(--amber-dim); color: var(--amber); }
+
+.stuckLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+@media (max-width: 900px) { .stuckLayout { grid-template-columns: 1fr; } }
+
+.stuckListColumn { display: grid; gap: 8px; min-width: 0; }
+.stuckList {
+  display: grid;
+  gap: 4px;
+  max-height: 480px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.stuckRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stuckRow:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.stuckRow[aria-pressed="true"] { border-color: #4a3512; background: var(--amber-dim); }
+.stuckRowName { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.stuckRowMeta { display: inline-flex; align-items: center; gap: 6px; justify-self: end; white-space: nowrap; }
+.stuckMore { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.stuckDetail {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+}
+.stuckDetailTitle { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.stuckDetailBadges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.stuckReasons {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.gainSection { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.gainHeading { margin: 0; font-size: 12px; font-weight: 650; color: var(--text); }
+.gainBars { display: grid; gap: 6px; }
+.gainRow { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.gainName { color: var(--muted); font-size: 12px; }
+.gainTrack { height: 8px; border-radius: 999px; background: #1b2431; overflow: hidden; }
+.gainFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(to right, #c9821f, var(--amber) 70%, #ffd38a);
+}
+.gainValue {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .importControls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));

@@ -48,6 +48,22 @@ function numberInRange(text: string, { min, max }: GenreWeightBounds): number | 
   return Number.isFinite(value) && value >= min && value <= max ? value : null;
 }
 
+function scoreWeightsOf(settings: SettingsResponse | null): Record<string, number> {
+  const raw = asRecord(settings?.values?.weights) ?? asRecord(settings?.defaults?.weights);
+  const out: Record<string, number> = {};
+  if (raw !== null) {
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
+    }
+  }
+  return out;
+}
+
+function scoreFloorOf(settings: SettingsResponse | null): number | null {
+  const value = settings?.values?.min_score ?? settings?.defaults?.min_score;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 /**
  * The staged view of the taste that will be saved.
  *
@@ -170,6 +186,8 @@ export function TastePreferences({
   const busy = writing || taste.loading || settings.loading;
   const weightBounds = boundsOf(settings.data, "preferred_genres", LEGACY_WEIGHT_BOUNDS);
   const depthBounds = boundsOf(settings.data, "genre_top_n", LEGACY_DEPTH_BOUNDS);
+  const scoreWeights = scoreWeightsOf(settings.data);
+  const scoreFloor = scoreFloorOf(settings.data);
   const baseLookback = lookbackOf(taste.data);
   const active = deriveActive(weights, extras, excludes);
   const activeNames = new Set(active.map(({ genre }) => genre));
@@ -578,6 +596,8 @@ export function TastePreferences({
             staged={staged}
             canRunSearch={!busy && !invalid}
             savePreferences={save}
+            scoreWeights={scoreWeights}
+            scoreFloor={scoreFloor}
           />
 
           <details className={styles.disclosure}>
