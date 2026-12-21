@@ -152,6 +152,20 @@ test("the parser maps the primary and secondary release types", () => {
   assert.equal(Object.hasOwn(plain, "secondaryTypes"), false);
 });
 
+test("release tags on a fresh row become genre evidence without a lookup", () => {
+  const [tagged] = parseFreshReleases(
+    week([
+      row({
+        release_tags: ["Electronic", "ambient", "  ambient  ", "", "x".repeat(61), 42],
+      }),
+    ]),
+  );
+  assert.deepEqual(tagged?.genres, ["Electronic", "ambient"]);
+
+  const [plain] = parseFreshReleases(week([row({ release_tags: [] })]));
+  assert.equal(Object.hasOwn(plain ?? {}, "genres"), false);
+});
+
 test("a row without a release-group MBID falls back to its release MBID", () => {
   const [candidate] = parseFreshReleases(
     week([row({ release_group_mbid: null, release_mbid: "release-only" })]),

@@ -237,6 +237,47 @@ test("a subgenre earns the generic genre weight, by substring", async () => {
   assert.equal(row?.components?.relevance, 1);
 });
 
+test("a coarse chart family tag matches a specific gain at family confidence", async () => {
+  resetTaste();
+  write([{ key: "preferred_genres", value: { "power metal": 4 } }]);
+
+  const runId = "run-taste-family";
+  const registry = musicRegistry([
+    // A chart label says "Metal", not "power metal": the gains must still
+    // match, at half strength, and the gate must not reject it as no match.
+    release({
+      releaseId: "rel-chart-metal",
+      title: "Chart Metal",
+      artistId: SEED_ARTIST,
+      genres: ["Metal"],
+    }),
+    release({
+      releaseId: "rel-precise-tag",
+      title: "Precise Tag",
+      artistId: SEED_ARTIST,
+      genres: ["power metal"],
+    }),
+  ]);
+
+  const report = await runDiscovery(registry, "music.release", {
+    runId,
+    now: "2026-12-04T12:00:00Z",
+    floor: 0,
+  });
+
+  assert.equal(report.published, 2);
+  const rows = new Map(rowsFor(runId).map((row) => [row.subjectId, row]));
+  const family = rows.get("rel-chart-metal");
+  const precise = rows.get("rel-precise-tag");
+  assert.equal(family?.components?.relevance, 0.5);
+  assert.equal(precise?.components?.relevance, 1);
+  assert.match(
+    family?.reason ?? "",
+    /^Matched your taste for power metal \(4×\) through the Metal family\./,
+  );
+  assert.match(precise?.reason ?? "", /^Matched your taste for power metal \(4×\)\./);
+});
+
 test("an extra genre counts at weight 1.0 while an unmatched genre is rejected", async () => {
   resetTaste();
   write([

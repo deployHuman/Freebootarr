@@ -13,7 +13,7 @@
 
 import type { Scorer, Rater } from "../engine/types.js";
 import { recencyComponent } from "../decisions.js";
-import { genreWeightFor } from "../taste/index.js";
+import { genreMatchFor, type GenreMatch } from "../taste/index.js";
 
 export function fieldScorer<TCandidate>(
   component: string,
@@ -50,9 +50,12 @@ export interface TasteRelevanceOptions<TCandidate> {
  *
  * The source's own relevance is kept and genre evidence can only raise it: a
  * release that already looks relevant does not become worse because its tags
- * are not in the taste. An excluded genre contributes nothing because the map
- * it is looked up in has already been through `activeGenres`; a candidate with
- * no genres keeps its own signal unchanged.
+ * are not in the taste. A tag that only names a family of the preferred genre
+ * ("Metal" beside a "power metal" gain) is damped by `GENRE_FAMILY_CONFIDENCE`,
+ * so it ranks below a release whose tag names the genre itself. An excluded
+ * genre contributes nothing because the map it is looked up in has already
+ * been through `activeGenres`; a candidate with no genres keeps its own signal
+ * unchanged.
  */
 export function tasteRelevanceScorer<TCandidate>(
   options: TasteRelevanceOptions<TCandidate>,
@@ -72,25 +75,54 @@ function maximumTasteWeight(genres: Readonly<Record<string, number>>): number {
   return Math.max(1, ...Object.values(genres));
 }
 
+/** What the taste added to a release: the best matched gain and how it matched. */
+export interface TasteRelevanceEvidence {
+  /** The relevance component in 0..1. */
+  readonly score: number;
+  /**
+   * The label for an explanation: the release's own tag when it names the
+   * genre, or the preferred key when a broad family tag maps to it.
+   */
+  readonly genre: string | null;
+  /** The preferred key whose gain matched, when the taste drove the score. */
+  readonly key: string | null;
+  /** That key's stored gain, before any family damping. */
+  readonly gain: number | null;
+  /** True when the release's tag named a broader family than the key. */
+  readonly family: boolean;
+  /** The release's tag that matched. */
+  readonly tag: string | null;
+}
+
 export function tasteRelevanceEvidence(
   own: number | undefined,
   tags: readonly string[] | undefined,
   genres: Readonly<Record<string, number>>,
   maxWeight = maximumTasteWeight(genres),
-): { score: number; genre: string | null } {
+): TasteRelevanceEvidence {
   const source = typeof own === "number" && Number.isFinite(own) ? own : 0;
-  let genre: string | null = null;
-  let strongest = 0;
-  for (const tag of tags ?? []) {
-    const weight = genreWeightFor(tag, genres);
-    if (weight <= strongest) continue;
-    strongest = weight;
-    genre = tag.trim();
+  let best: { match: GenreMatch; tag: string } | null = null;
+  for (const raw of tags ?? []) {
+    if (typeof raw !== "string") continue;
+    const match = genreMatchFor(raw, genres);
+    if (match === null) continue;
+    if (best !== null && match.weight <= best.match.weight) continue;
+    best = { match, tag: raw.trim() };
   }
-  const genreScore = strongest / maxWeight;
+  const genreScore = best === null ? 0 : best.match.weight / maxWeight;
+  const score = Math.min(1, Math.max(source, genreScore));
+  if (best === null || genreScore < source) {
+    return { score, genre: null, key: null, gain: null, family: false, tag: null };
+  }
+  const { match, tag } = best;
+  const gain = genres[match.key];
   return {
-    score: Math.min(1, Math.max(source, genreScore)),
-    genre: genreScore >= source ? genre : null,
+    score,
+    genre: match.family ? match.key : tag,
+    key: match.key,
+    gain: typeof gain === "number" && Number.isFinite(gain) ? gain : null,
+    family: match.family,
+    tag,
   };
 }
 
