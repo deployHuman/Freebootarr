@@ -251,12 +251,13 @@ export function TastePreferences({
     setNewExclude("");
   }
 
-  async function save(): Promise<void> {
-    if (busy || invalid || staged === 0) return;
+  async function save(): Promise<boolean> {
+    if (busy || invalid || staged === 0) return false;
     setBusy(true);
     setErrors(null);
     setNotice(null);
     const written: string[] = [];
+    let saved = false;
 
     try {
       if (mapDirty) {
@@ -286,6 +287,7 @@ export function TastePreferences({
       setNotice(`Saved ${written.join(" and ")}.`);
       settings.reload();
       taste.reload();
+      saved = true;
     } catch (failure) {
       // Every write is its own request, so the page can tell the truth about
       // what did and did not land, and keeps the draft so the refused part can
@@ -300,6 +302,7 @@ export function TastePreferences({
       if (written.length > 0) invalidateApi("/api/discover/music");
       setBusy(false);
     }
+    return saved;
   }
 
   async function resetGenres(): Promise<void> {
@@ -552,7 +555,11 @@ export function TastePreferences({
             </div>
           </Card>
 
-          <TasteImpact />
+          <TasteImpact
+            staged={staged}
+            canRunSearch={!busy && !invalid}
+            savePreferences={save}
+          />
 
           <details className={styles.disclosure}>
             <summary>Discovery limits and quality</summary>

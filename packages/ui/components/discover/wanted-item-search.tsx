@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiJson, errorText } from "../../lib/api";
 import { sendFeedback } from "../../lib/grab-feedback";
 import type {
@@ -26,17 +26,21 @@ import type { WantedItem } from "./wanted-types";
 export function WantedItemSearch({
   item,
   onChanged,
+  autoStart = false,
 }: {
   item: WantedItem;
   onChanged: () => void;
+  /** Open the panel and run the scoped search once, for a direct-download flow. */
+  autoStart?: boolean | undefined;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoStart);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<WantedAcquireReportView | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
   const [grabBusy, setGrabBusy] = useState<string | null>(null);
   const [grabResult, setGrabResult] = useState<GrabResult | null>(null);
+  const started = useRef(false);
 
   const runSearch = async (): Promise<void> => {
     if (busy || grabBusy !== null) return;
@@ -113,6 +117,12 @@ export function WantedItemSearch({
       setGrabBusy(null);
     }
   };
+
+  useEffect(() => {
+    if (!autoStart || started.current) return;
+    started.current = true;
+    void runSearch();
+  }, [autoStart]);
 
   const itemReport = result?.items[0] ?? null;
 
