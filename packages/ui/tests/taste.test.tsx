@@ -663,7 +663,7 @@ test("a saved artist without a name resolves once and then draws the stored name
   assertNoForbiddenText();
 });
 
-test("an unavailable lookup shows the reason and keeps the manual MBID field", async () => {
+test("an unavailable lookup shows the reason and offers no guessed candidate", async () => {
   const reason = "FREEBOOTARR_CONTACT_URL is not set";
 
   stub = installFetch(
@@ -680,11 +680,8 @@ test("an unavailable lookup shows the reason and keeps the manual MBID field", a
 
   fireEvent.change(screen.getByLabelText("Search seed artists"), { target: { value: "opeth" } });
 
-  await screen.findByText(new RegExp(`The artist lookup is unavailable: ${reason}`));
-  assert.ok(
-    screen.queryByLabelText("MusicBrainz id for seed") !== null,
-    "the picker still accepts a pasted id",
-  );
+  await screen.findByText(new RegExp(`Artist search is unavailable: ${reason}`));
+  assert.equal(screen.queryByLabelText("MusicBrainz id for seed"), null, "no manual id field");
   assert.ok(
     screen.queryByRole("button", { name: "Save artist" }) === null,
     "an unavailable lookup cannot offer a guessed candidate",
@@ -694,7 +691,7 @@ test("an unavailable lookup shows the reason and keeps the manual MBID field", a
   assertNoForbiddenText();
 });
 
-test("a provider outage is its reason, not an internal error, and the id field stays", async () => {
+test("a provider outage is its reason, not an internal error, and offers no guessed candidate", async () => {
   stub = installFetch(
     handlerFor((call) => {
       if (call.method === "GET" && call.url === "/api/taste/artists?q=linkin") {
@@ -720,8 +717,8 @@ test("a provider outage is its reason, not an internal error, and the id field s
   await screen.findByText(/MusicBrainz is busy for artist/);
 
   assert.ok(screen.queryByText("internal error") === null, "a provider outage is not a bug here");
-  assert.ok(screen.queryByText(/Paste a MusicBrainz id below instead/) !== null);
-  assert.ok(screen.queryByLabelText("MusicBrainz id for seed") !== null);
+  assert.equal(screen.queryByLabelText("MusicBrainz id for seed"), null, "no manual id field");
+  assert.equal(screen.queryByRole("button", { name: "Add id" }), null);
   // The rest of the page is unaffected by one failed lookup.
   assert.ok(screen.queryByText("power metal") !== null);
   assertNoForbiddenText();
