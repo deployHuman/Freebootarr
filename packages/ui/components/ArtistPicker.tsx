@@ -18,7 +18,6 @@ import type {
   ValidationError,
 } from "../lib/types";
 import { Badge, Button, Empty, ErrorNote, Loading } from "./ui";
-import { MBID_PATTERN } from "./controls/mbid";
 import { Collection } from "./media-collection/MediaCollection";
 import type { ArtistTile } from "./taste/ArtistDetails";
 
@@ -110,7 +109,6 @@ export function ArtistPicker({
   portraits: ReadonlyMap<string, string>;
 }) {
   const [query, setQuery] = useState("");
-  const [mbid, setMbid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; details: ValidationError[] } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -240,23 +238,6 @@ export function ArtistPicker({
     );
   }
 
-  async function addTyped(): Promise<void> {
-    const id = mbid.trim();
-    if (id.length === 0) {
-      setError({ message: "Paste a MusicBrainz id first.", details: [] });
-      return;
-    }
-    // The server resolves the name for a pasted id; a provider outage still
-    // stores the id, and the list shows it bare until a lookup can name it.
-    const saved = await write(
-      () =>
-        apiJson<TasteArtistWriteResponse>("/api/taste/artists", "POST", { role, mbid: id }),
-      (payload) =>
-        `Added ${payload.artist?.name ?? id} to ${role === "seed" ? "saved" : "blocked"} artists.`,
-    );
-    if (saved) setMbid("");
-  }
-
   const unavailable = resolvedPath !== null ? resolved.data?.unavailable : undefined;
   const lookupUnavailable = searchPath !== null ? search.data?.unavailable : undefined;
   const tooShort = trimmed.length > 0 && trimmed.length < ARTIST_SEARCH_MIN_CHARS;
@@ -301,7 +282,7 @@ export function ArtistPicker({
           disabled={busy}
         />
         <span className="field-hint">
-          The name and portrait are display; the MusicBrainz id is what is saved.
+          Search MusicBrainz by name and pick the match that fits.
         </span>
       </div>
 
@@ -313,8 +294,7 @@ export function ArtistPicker({
 
       {lookupUnavailable !== undefined && (
         <div className="field-hint" style={{ color: "var(--amber)" }}>
-          The artist lookup is unavailable: {lookupUnavailable}. Paste an id below instead —
-          no name is guessed here.
+          Artist search is unavailable: {lookupUnavailable}.
         </div>
       )}
 
@@ -322,15 +302,7 @@ export function ArtistPicker({
         search.loading ? (
           <Loading label="Searching" />
         ) : search.error !== null ? (
-          // An outage is the same situation as an unconfigured provider for
-          // this picker: the list cannot be searched, and the id field below
-          // still works. Saying so beats a bare failure the person must decode.
-          <div className="stack" style={{ gap: 6 }}>
-            <ErrorNote>{search.error}</ErrorNote>
-            <div className="field-hint">
-              Paste a MusicBrainz id below instead — no name is guessed here.
-            </div>
-          </div>
+          <ErrorNote>{search.error}</ErrorNote>
         ) : search.data !== null && search.data.artists.length === 0 ? (
           <div className="field-hint">No artist matched “{activeQuery}”.</div>
         ) : (
@@ -399,40 +371,16 @@ export function ArtistPicker({
         )
       )}
 
-      <div className="field">
-        <span className="field-label">Add by MBID</span>
-        <div className="row" style={{ alignItems: "stretch" }}>
-          <input
-            className="input"
-            type="text"
-            pattern={MBID_PATTERN}
-            title="8-4-4-4-12 hex MusicBrainz id"
-            aria-label={`MusicBrainz id for ${role}`}
-            placeholder="8-4-4-4-12 hex MusicBrainz id"
-            value={mbid}
-            onChange={(event) => setMbid(event.target.value)}
-            disabled={busy}
-          />
-          <Button small onClick={() => void addTyped()} disabled={busy || mbid.trim().length === 0}>
-            Add id
-          </Button>
-        </div>
-        <span className="field-hint">
-          The canonical id shape only; the server resolves its name when a provider is configured.
-        </span>
-      </div>
-
       {unavailable !== undefined && (
         <div className="field-hint" style={{ color: "var(--amber)" }}>
-          Names cannot be resolved: {unavailable}. The ids below are stored and will be
-          shown by name as soon as a provider is configured.
+          Names cannot be resolved right now: {unavailable}. Stored artists will appear by
+          name when the lookup recovers.
         </div>
       )}
 
       {resolved.error !== null && (
         <div className="field-hint" style={{ color: "var(--amber)" }}>
-          The name lookup failed: {resolved.error}. The stored ids are still shown, because
-          an id is the identity and a name is only display.
+          The name lookup failed: {resolved.error}. Stored artists are still shown by id.
         </div>
       )}
 
