@@ -152,6 +152,9 @@ test("checking a genre adds a separate weight row; removing it clears the checkb
   fireEvent.click(checkbox);
 
   assert.equal(checkbox.checked, true);
+  const pill = checkbox.closest("label");
+  assert.ok(pill !== null);
+  assert.ok(within(pill).getByText("1×"));
   const weight = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Weight for power metal" });
   assert.equal(weight.value, "1");
   const remove = screen.getByRole("button", { name: "Remove power metal" });
@@ -202,6 +205,91 @@ test("editing a weight sends the whole map, unchanged genres included", async ()
   );
   await screen.findByText(/Saved genre weights/);
   assertNoForbiddenText();
+});
+
+test("a genre knob stages a gain, drags vertically, and double-click resets it to neutral", async () => {
+  let sent: unknown = null;
+  stub = installFetch(
+    handlerFor((call) => {
+      if (call.method === "PATCH" && call.url === "/api/taste/genres") {
+        sent = (call.body as { genres: unknown }).genres;
+        return json({ changed: ["preferred_genres"], ...tasteFixture() });
+      }
+      return null;
+    }),
+  );
+
+  render(<TastePage />);
+  const slider = await screen.findByRole<HTMLInputElement>("slider", { name: "Gain for melodic" });
+  const dial = slider.parentElement;
+  assert.ok(dial !== null, "the dial wraps the range input");
+  const tile = slider.closest("li");
+  assert.ok(tile !== null);
+  assert.equal(slider.value, "6");
+  assert.equal(slider.getAttribute("aria-valuetext"), "6 times");
+  assert.ok(within(tile).getByText("6×"));
+
+  fireEvent.change(slider, { target: { value: "8" } });
+  assert.ok(within(tile).getByText("8×"));
+  assert.equal(slider.getAttribute("aria-valuetext"), "8 times");
+
+  // 40px up from 6 is +2 on the 0..10 dial.
+  fireEvent.pointerDown(dial, { pointerId: 1, button: 0, clientY: 100 });
+  fireEvent.pointerMove(dial, { pointerId: 1, clientY: 60 });
+  fireEvent.pointerUp(dial, { pointerId: 1 });
+  assert.ok(within(tile).getByText("10×"));
+
+  fireEvent.doubleClick(slider);
+  assert.ok(within(tile).getByText("1×"));
+  assert.equal(slider.value, "1");
+
+  const save = screen.getByRole("button", { name: /^Save/ });
+  fireEvent.click(save);
+  await waitFor(() =>
+    assert.deepEqual(sent, { melodic: 1, symphonic: 6, gothic: 5 }),
+  );
+  await screen.findByText(/Saved genre weights/);
+  assertNoForbiddenText();
+});
+
+test("a genre knob follows the server bounds and steps with PageUp and PageDown", async () => {
+  stub = installFetch(handlerFor(
+    () => null,
+    () => tasteFixture({ genres: [{ genre: "melodic", weight: 6, origin: "default" }] }),
+    () => ({
+      ...settingsFixture(),
+      settings: [{ key: "preferred_genres", min: 0, max: 8 }],
+    }),
+  ));
+
+  render(<TastePage />);
+  const slider = await screen.findByRole<HTMLInputElement>("slider", { name: "Gain for melodic" });
+  assert.equal(slider.getAttribute("min"), "0");
+  assert.equal(slider.getAttribute("max"), "8");
+
+  fireEvent.keyDown(slider, { key: "PageUp" });
+  assert.equal(slider.value, "8");
+  fireEvent.keyDown(slider, { key: "PageUp" });
+  assert.equal(slider.value, "8", "the dial never exceeds the server ceiling");
+  fireEvent.keyDown(slider, { key: "PageDown" });
+  assert.equal(slider.value, "6");
+  assert.equal(stub.calls.some(({ method }) => method !== "GET"), false);
+});
+
+test("a stored weight above the dial range stays readable and marks the knob full", async () => {
+  stub = installFetch(handlerFor(
+    () => null,
+    () => tasteFixture({ genres: [{ genre: "melodic", weight: 25, origin: "default" }] }),
+  ));
+
+  render(<TastePage />);
+  const slider = await screen.findByRole<HTMLInputElement>("slider", { name: "Gain for melodic" });
+  const tile = slider.closest("li");
+  assert.ok(tile !== null);
+  assert.equal(slider.getAttribute("max"), "10");
+  assert.equal(slider.value, "10");
+  assert.match(slider.getAttribute("aria-valuetext") ?? "", /25 times, above dial range/);
+  assert.ok(within(tile).getByText("25×"));
 });
 
 test("blank or out-of-range weights block all staged saves until corrected", async () => {

@@ -9,6 +9,20 @@ export function canonicalGenre(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** The weight range the server's settings describe for `preferred_genres`. */
+export interface GenreWeightBounds {
+  min: number;
+  max: number;
+}
+
+/** A neutral genre weight: the value a new extra starts at and reset returns to. */
+export const GENRE_NEUTRAL_WEIGHT = 1;
+
+/** The visible readout for a genre weight: `6×`, `4.5×`. */
+export function formatGenreWeight(weight: number): string {
+  return Number.isFinite(weight) ? `${String(weight)}×` : "0×";
+}
+
 /**
  * The artist search's two client-side bounds. The server refuses a shorter
  * query too, but raising the floor here is what keeps a two-letter prefix from
