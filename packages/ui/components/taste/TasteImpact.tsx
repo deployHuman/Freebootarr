@@ -297,7 +297,7 @@ export function TasteImpact({
             </p>
           </div>
         )}
-        {discover}
+        <div className="row">{discover}</div>
       </div>
     </TitleDrawer>}
   </Card>;
