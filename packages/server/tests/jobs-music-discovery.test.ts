@@ -3,9 +3,9 @@
  *
  * Unlike the RSS passes, this handler runs the discovery composition the Taste
  * profile shapes. The fixture supplies a source at the port, so the test proves
- * the wiring without a network: a genre-matched release promotes, a release
- * without tags is rejected instead of promoted, and the wanted cap holds the
- * lower-scoring survivor.
+ * the wiring without a network: genre-matched releases promote, an untagged
+ * release is scored on its own signals instead of rejected, and the wanted cap
+ * holds the lower-scoring survivors.
  */
 
 import { test, before, after } from "node:test";
@@ -105,15 +105,17 @@ test("music discovery runs the Taste gates, promotes the best survivor and recor
 
   assert.equal(summary.wired, true);
   assert.equal(summary.domainId, "music.release");
-  assert.equal(summary.published, 2, "the two genre-matched releases pass the Taste gate");
-  assert.equal(summary.rejected, 1, "the untagged release is rejected with no_tags");
+  assert.equal(summary.published, 3, "tagged matches and the untagged release publish");
+  assert.equal(summary.rejected, 0, "missing MusicBrainz tags are not a rejection");
   assert.equal(summary.promoted, 1);
-  assert.equal(summary.held, 1);
+  assert.equal(summary.held, 2);
   assert.equal(store.list().length, 1);
   assert.equal(store.list()[0]?.subjectId, "rel-taste-high");
 
   const rows = core.queryDecisions({ runId: summary.runId, limit: 100 });
-  assert.equal(rows.find((row) => row.subjectId === "rel-no-tags")?.gate, "no_tags");
+  const untagged = rows.find((row) => row.subjectId === "rel-no-tags");
+  assert.equal(untagged?.outcome, "published");
+  assert.equal(untagged?.components?.relevance, 0.9);
   assert.equal(
     core.listEvents({ type: "wanted.cap.held", runId: summary.runId, limit: 10 }).length,
     1,

@@ -148,6 +148,39 @@ test("a run merges fresh releases, charts, airplay, popularity and tags", async 
   );
 });
 
+test("an injected artist genre source replaces the MusicBrainz tag lookup", async () => {
+  const { impl, calls } = transport();
+  const asked: { artistId: string; artist: string }[][] = [];
+  const sources = createMusicDiscoverySources({
+    settings,
+    fetch: impl,
+    userAgent: "Freebootarr-test/1.0",
+    now: () => new Date(NOW),
+    paceMs: 0,
+    genreSource: {
+      id: "fixture-tags",
+      async fetch(artists) {
+        asked.push(artists.map((entry) => ({ ...entry })));
+        return {
+          genres: new Map(artists.map((entry) => [entry.artistId, ["trance"]])),
+          cache: { tags: {} },
+        };
+      },
+    },
+  });
+
+  const fresh = sources.find((source) => source.id === "listenbrainz-fresh");
+  assert.ok(fresh, "the fresh source is wired");
+  const release = at(await fresh.fetch(context), 0);
+  assert.deepEqual(asked, [[{ artistId: ARTIST, artist: "Beyoncé" }]]);
+  assert.deepEqual(release.genres, ["trance"]);
+  assert.equal(
+    calls.some((url) => url.includes("musicbrainz.org/ws/2/artist/")),
+    false,
+    "the selected source answers, not MusicBrainz",
+  );
+});
+
 test("radio.min_plays keeps airplay below the threshold out of the signal", async () => {
   const { impl } = transport(1);
   const sources = createMusicDiscoverySources({

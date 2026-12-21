@@ -134,6 +134,34 @@ export interface ArtistGenreOptions {
 }
 
 /**
+ * One artist to resolve genre tags for.
+ *
+ * `artistId` is the shared identity and the key results come back under; the
+ * display `artist` is there so a source that resolves by name (rather than by
+ * MusicBrainz id) can still answer for the same artist.
+ */
+export interface ArtistGenreQuery {
+  readonly artistId: string;
+  readonly artist: string;
+}
+
+/**
+ * A pluggable source of artist genre tags for discovery.
+ *
+ * MusicBrainz is the default, but it is rate-limited and often busy, so the
+ * composition takes whichever source the caller selects. An unavailable
+ * lookup is a missing entry, never a thrown run.
+ */
+export interface ArtistGenreSource {
+  readonly id: string;
+  fetch(
+    artists: readonly ArtistGenreQuery[],
+    cache: GenreCache,
+    options: ArtistGenreOptions,
+  ): Promise<{ genres: ReadonlyMap<string, readonly string[]>; cache: GenreCache }>;
+}
+
+/**
  * MusicBrainz tags per artist, served from a cache first.
  *
  * Tags are expensive and MusicBrainz answers 503 often enough that a bad night
@@ -212,6 +240,15 @@ export async function fetchArtistGenres(
 
   return { genres, cache: { tags } };
 }
+
+/** The default artist genre source: MusicBrainz artist tags. */
+export const musicBrainzArtistGenreSource: ArtistGenreSource = {
+  id: "musicbrainz",
+  fetch(artists, cache, options) {
+    const mbids = artists.map((entry) => entry.artistId).filter((id) => id.length > 0);
+    return fetchArtistGenres(mbids, cache, options);
+  },
+};
 
 function readTags(payload: unknown): string[] {
   const raw = isRecord(payload) && Array.isArray(payload.tags) ? payload.tags : null;
