@@ -128,7 +128,7 @@ test("the last run shows original cover art and reasons and marks a changed tast
   }) : null));
   render(<TastePage />);
 
-  assert.ok(await screen.findByText(/Generated before your latest changes/));
+  assert.ok(await screen.findByText(/generated before your latest changes/));
   const card = screen.getByRole("button", { name: "Open Test Record" });
   assert.equal(card.querySelector("img")?.getAttribute("src"), `https://coverartarchive.org/release/${release}/front-500`);
   fireEvent.click(card);
@@ -136,6 +136,282 @@ test("the last run shows original cover art and reasons and marks a changed tast
   assert.ok(within(drawer).getByText("Matched your taste for power metal."));
   assert.equal(within(drawer).getByRole("link", { name: "Open music discovery" }).getAttribute("href"), "/discover?media=music");
   assert.equal(stub.calls.some(({ method }) => method !== "GET"), false);
+});
+
+test("run search now saves staged gains first and previews fresh recommendations", async () => {
+  const oldRelease = "ab123456-1234-1234-1234-123456789abc";
+  const freshRelease = "bb123456-1234-1234-1234-123456789abc";
+  let tasteState = tasteFixture();
+  let feed = {
+    runId: "old-run",
+    generatedAt: "2026-12-13T00:00:00Z",
+    tasteChanged: true,
+    cards: [{
+      subjectId: oldRelease,
+      catalogKey: `music:release:${oldRelease}`,
+      title: "Old Pick",
+      score: 7,
+      coverId: oldRelease,
+      explanation: "From the previous gains.",
+    }],
+  };
+  const report = {
+    runId: "fresh-run",
+    domainId: "music.release",
+    mediaType: "music",
+    startedAt: "2026-12-21T00:00:00Z",
+    finishedAt: "2026-12-21T00:00:01Z",
+    durationMs: 1000,
+    floor: 5,
+    weights: {},
+    considered: 42,
+    published: 3,
+    belowFloor: 4,
+    rejected: 10,
+    deferred: 2,
+    promoted: 0,
+    byGate: {},
+    byReason: {},
+    sources: [],
+    errors: [],
+    note: null,
+  };
+
+  stub = installFetch(handlerFor(
+    (call) => {
+      if (call.method === "GET" && call.url === "/api/discover/music") {
+        return json(feed);
+      }
+      if (call.method === "PATCH" && call.url === "/api/taste/genres") {
+        tasteState = tasteFixture({
+          genres: [
+            { genre: "melodic", weight: 8, origin: "default" },
+            { genre: "symphonic", weight: 6, origin: "default" },
+            { genre: "gothic", weight: 5, origin: "default" },
+          ],
+        });
+        return json({ changed: ["preferred_genres"], ...tasteState });
+      }
+      if (call.method === "POST" && call.url === "/api/wanted/run") {
+        feed = {
+          runId: "fresh-run",
+          generatedAt: "2026-12-21T00:00:00Z",
+          tasteChanged: false,
+          cards: [{
+            subjectId: freshRelease,
+            catalogKey: `music:release:${freshRelease}`,
+            title: "Fresh Pick",
+            score: 9,
+            coverId: freshRelease,
+            explanation: "Matched your new melodic gain.",
+          }],
+        };
+        return json({ report });
+      }
+      return null;
+    },
+    () => tasteState,
+  ));
+
+  render(<TastePage />);
+  const slider = await screen.findByRole<HTMLInputElement>("slider", { name: "Gain for melodic" });
+  fireEvent.change(slider, { target: { value: "8" } });
+  await screen.findByText(/Save preferences \(1\)/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Run search now" }));
+
+  await screen.findByText(/Checked 42 releases — 3 recommendations for your current gains/);
+  await screen.findByRole("button", { name: "Open Fresh Pick" });
+  const writes = stub.calls
+    .filter(({ method }) => method !== "GET")
+    .map(({ method, url, body }) => ({ method, url, body }));
+  assert.deepEqual(writes, [
+    {
+      method: "PATCH",
+      url: "/api/taste/genres",
+      body: { genres: { melodic: 8, symphonic: 6, gothic: 5 } },
+    },
+    {
+      method: "POST",
+      url: "/api/wanted/run",
+      body: { domainId: "music.release", promote: false },
+    },
+  ]);
+  assertNoForbiddenText();
+});
+
+test("downloading a recommendation adds it to Wanted and grabs the best release", async () => {
+  const release = "ab123456-1234-1234-1234-123456789abc";
+  let added = false;
+  let wantedBody: unknown = null;
+  let acquireBody: unknown = null;
+  const wanted = {
+    id: "wanted-music-1",
+    domainId: "music.release",
+    mediaType: "music",
+    subjectKind: "release",
+    subjectId: release,
+    subjectName: "Test Record",
+    state: "wanted",
+    reason: "Added from music recommendations.",
+    createdAt: "2026-12-21T00:00:00Z",
+    updatedAt: "2026-12-21T00:00:00Z",
+    runId: null,
+  };
+
+  stub = installFetch(handlerFor(
+    (call) => {
+      if (call.method === "GET" && call.url === "/api/discover/music") {
+        return json({
+          runId: "run-1",
+          generatedAt: "2026-12-21T00:00:00Z",
+          tasteChanged: false,
+          cards: added ? [] : [{
+            subjectId: release,
+            catalogKey: `music:release:${release}`,
+            title: "Test Record",
+            score: 8,
+            coverId: release,
+            explanation: "Matched your taste for power metal.",
+          }],
+        });
+      }
+      if (call.method === "POST" && call.url === "/api/wanted") {
+        wantedBody = call.body;
+        added = true;
+        return json({ item: wanted, created: true }, 201);
+      }
+      if (call.method === "POST" && call.url === "/api/wanted/wanted-music-1/acquire") {
+        acquireBody = call.body;
+        return json({
+          report: {
+            wired: true,
+            runId: "acquire-run-1",
+            dryRun: false,
+            totals: { processed: 1, grabbed: 1, previewed: 0, noMatch: 0, refused: 0, errors: 0, skipped: 0 },
+            items: [{
+              wantedId: wanted.id,
+              subjectId: release,
+              subjectName: "Test Record",
+              mediaType: "music",
+              outcome: "grabbed",
+              reason: null,
+              considered: 3,
+              approved: 1,
+              rejected: 2,
+              deferred: 0,
+              decisionId: 12,
+              grabId: "grab-9",
+              release: "Test Record FLAC",
+              selected: null,
+              candidates: [],
+            }],
+          },
+        });
+      }
+      return null;
+    },
+  ));
+
+  render(<TastePage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Download Test Record" }));
+  const drawer = await screen.findByRole("dialog", { name: "Test Record" });
+
+  await within(drawer).findByText("Downloading Test Record FLAC.");
+  assert.equal(within(drawer).getByRole("link", { name: "View in Downloads" }).getAttribute("href"), "/downloads?q=grab-9");
+  assert.deepEqual(wantedBody, {
+    domainId: "music.release",
+    subjectId: release,
+    subjectName: "Test Record",
+    reason: "Added from music recommendations. Matched your taste for power metal.",
+  });
+  assert.deepEqual(acquireBody, { dryRun: false, confirm: true });
+  assertNoForbiddenText();
+});
+
+test("a recommendation with no automatic match opens the manual release search", async () => {
+  const release = "ab123456-1234-1234-1234-123456789abc";
+  const acquireBodies: unknown[] = [];
+  const wanted = {
+    id: "wanted-music-1",
+    domainId: "music.release",
+    mediaType: "music",
+    subjectKind: "release",
+    subjectId: release,
+    subjectName: "Test Record",
+    state: "wanted",
+    reason: "Added from music recommendations.",
+    createdAt: "2026-12-21T00:00:00Z",
+    updatedAt: "2026-12-21T00:00:00Z",
+    runId: null,
+  };
+
+  stub = installFetch(handlerFor(
+    (call) => {
+      if (call.method === "GET" && call.url === "/api/discover/music") {
+        return json({
+          runId: "run-1",
+          generatedAt: "2026-12-21T00:00:00Z",
+          tasteChanged: false,
+          cards: [{
+            subjectId: release,
+            catalogKey: `music:release:${release}`,
+            title: "Test Record",
+            score: 8,
+            coverId: release,
+            explanation: "Matched your taste for power metal.",
+          }],
+        });
+      }
+      if (call.method === "POST" && call.url === "/api/wanted") {
+        return json({ item: wanted, created: true }, 201);
+      }
+      if (call.method === "POST" && call.url === "/api/wanted/wanted-music-1/acquire") {
+        acquireBodies.push(call.body);
+        const dryRun = (call.body as { dryRun?: boolean }).dryRun === true;
+        return json({
+          report: {
+            wired: true,
+            runId: "acquire-run-1",
+            dryRun,
+            totals: { processed: 1, grabbed: 0, previewed: dryRun ? 1 : 0, noMatch: dryRun ? 0 : 1, refused: 0, errors: 0, skipped: 0 },
+            items: [{
+              wantedId: wanted.id,
+              subjectId: release,
+              subjectName: "Test Record",
+              mediaType: "music",
+              outcome: dryRun ? "preview" : "no_match",
+              reason: "no approved candidate",
+              considered: 2,
+              approved: 0,
+              rejected: 2,
+              deferred: 0,
+              decisionId: null,
+              grabId: null,
+              release: null,
+              selected: null,
+              candidates: [],
+            }],
+          },
+        });
+      }
+      return null;
+    },
+  ));
+
+  render(<TastePage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Download Test Record" }));
+  const drawer = await screen.findByRole("dialog", { name: "Test Record" });
+
+  await within(drawer).findByText(/nothing was grabbed automatically: no approved candidate/);
+  await within(drawer).findByText(/Searching music sites for “Test Record”/);
+  await waitFor(() => assert.equal(acquireBodies.length, 2));
+  assert.deepEqual(acquireBodies, [
+    { dryRun: false, confirm: true },
+    { dryRun: true },
+  ]);
+  assert.ok(within(drawer).getByRole("region", { name: "Site search for Test Record" }));
+  assertNoForbiddenText();
 });
 
 test("checking a genre adds a separate weight row; removing it clears the checkbox", async () => {
