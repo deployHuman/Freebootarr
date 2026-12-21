@@ -2,7 +2,11 @@
 
 import { useId } from "react";
 import type { GenreCatalogueGroup, TasteGenreView } from "../lib/types";
-import { formatGenreWeight, type GenreWeightBounds } from "../lib/taste";
+import {
+  formatGenreWeight,
+  relativeGainPercent,
+  type GenreWeightBounds,
+} from "../lib/taste";
 import { Empty } from "./ui";
 import { GenreKnob } from "./taste/GenreKnob";
 import styles from "./taste/taste.module.css";
@@ -20,6 +24,7 @@ export function GenrePicker({
   onToggle: (genre: string) => void;
   disabled: boolean;
 }) {
+  const strongestWeight = Math.max(0, ...Object.values(weights));
   return (
     <div className={styles.genreGroups}>
       {catalogue.map((group) => (
@@ -29,12 +34,14 @@ export function GenrePicker({
             {group.genres.map((genre) => {
               const isSelected = selected.has(genre);
               const weight = isSelected ? weights[genre] : undefined;
+              const gain = weight === undefined ? 0 : relativeGainPercent(weight, strongestWeight, 8);
               return (
                 <label
                   key={genre}
                   className={
                     isSelected ? `${styles.genreOption} ${styles.genreOptionSelected}` : styles.genreOption
                   }
+                  title={weight !== undefined ? `${genre} — ${formatGenreWeight(weight)} relative gain` : undefined}
                 >
                   <input
                     type="checkbox"
@@ -43,8 +50,12 @@ export function GenrePicker({
                   />
                   <span>{genre}</span>
                   {weight !== undefined && (
-                    <span className={styles.genreOptionWeight} aria-hidden="true">
-                      {formatGenreWeight(weight)}
+                    <span className={styles.genreOptionMeter} aria-hidden="true">
+                      <span
+                        className={styles.genreOptionBar}
+                        style={{ height: `${gain}%` }}
+                        data-gain={String(weight)}
+                      />
                     </span>
                   )}
                 </label>
