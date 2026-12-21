@@ -59,6 +59,44 @@ export interface CandidateVerdict {
   readonly reasonSource?: string | null;
 }
 
+/** Discovery gates answer "why did this release not make the preview?". */
+export const DISCOVERY_GATE = {
+  alreadyOwned: "already_owned",
+  releaseType: "release_type",
+  datePrecision: "date_precision",
+  namePlausibility: "name_plausibility",
+  identity: "identity",
+  genreRelevance: "genre_relevance",
+  blockedSubject: "blocked_subject",
+  noTags: "no_tags",
+  sourceCap: "source_cap",
+  superseded: "superseded",
+} as const;
+export type DiscoveryGate = (typeof DISCOVERY_GATE)[keyof typeof DISCOVERY_GATE];
+
+export const DISCOVERY_GATE_LABEL = {
+  [DISCOVERY_GATE.alreadyOwned]: "Already owned",
+  [DISCOVERY_GATE.releaseType]: "Wrong release type",
+  [DISCOVERY_GATE.datePrecision]: "Bad release date",
+  [DISCOVERY_GATE.namePlausibility]: "Implausible name",
+  [DISCOVERY_GATE.identity]: "Unidentified",
+  [DISCOVERY_GATE.genreRelevance]: "Genre mismatch",
+  [DISCOVERY_GATE.blockedSubject]: "Blocked artist",
+  [DISCOVERY_GATE.noTags]: "No genre tags",
+  [DISCOVERY_GATE.sourceCap]: "Source cap",
+  [DISCOVERY_GATE.superseded]: "Superseded",
+} as const satisfies Readonly<Record<DiscoveryGate, string>>;
+
+/** Human label for a discovery gate; a null gate is a below-floor decision. */
+export function discoveryGateLabel(gate: string | null): string {
+  if (gate === null || gate === "") return "Below score floor";
+  if (Object.prototype.hasOwnProperty.call(DISCOVERY_GATE_LABEL, gate)) {
+    return (DISCOVERY_GATE_LABEL as Readonly<Record<string, string>>)[gate] ?? gate;
+  }
+  const words = gate.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function labelFrom<T extends string>(
   labels: Readonly<Record<T, string>>,
   value: string | null | undefined,

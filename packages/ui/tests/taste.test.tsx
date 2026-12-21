@@ -138,6 +138,133 @@ test("the last run shows original cover art and reasons and marks a changed tast
   assert.equal(stub.calls.some(({ method }) => method !== "GET"), false);
 });
 
+test("stuck decisions list every missed release and show the selected item's score gains", async () => {
+  const stuck = {
+    action: "search",
+    mediaType: "music",
+    subjectKind: "release",
+    quality: null,
+    release: null,
+    runId: "stuck-run",
+    at: "2026-12-21T00:00:00Z",
+  } as const;
+  const decisions = [
+    {
+      ...stuck,
+      id: 101,
+      outcome: "rejected",
+      gate: "no_tags",
+      subjectId: "deezer:1",
+      subjectName: "Untagged Band — Blank",
+      score: 0.4,
+      components: { chart: 0, popularity: 0, radio: 0, recency: 1, relevance: 0 },
+      reason: null,
+      reasons: [{ code: "no_tags", severity: "reject", message: "no genre tags to compare with the taste", source: "wanted.music.genre-evidence" }],
+    },
+    {
+      ...stuck,
+      id: 102,
+      outcome: "rejected",
+      gate: "genre_relevance",
+      subjectId: "deezer:2",
+      subjectName: "Mismatch — Album",
+      score: 0.25,
+      components: { chart: 0, popularity: 0, radio: 0, recency: 0.625, relevance: 0 },
+      reason: null,
+      reasons: [{ code: "genre_relevance", severity: "reject", message: "genres jazz, blues match none of the preferred genres", source: "wanted.music.genre-evidence" }],
+    },
+    {
+      ...stuck,
+      id: 103,
+      outcome: "deferred",
+      gate: "superseded",
+      subjectId: "deezer:3",
+      subjectName: "Lettuce — Rage! (dup)",
+      score: 1.8997,
+      components: { chart: 1, popularity: 0, radio: 0, recency: 0.999, relevance: 0 },
+      reason: null,
+      reasons: [{ code: "superseded", severity: "defer", message: "superseded by Lettuce — Rage! (score 1.8998)", source: "wanted:engine" }],
+    },
+    {
+      ...stuck,
+      id: 104,
+      outcome: "rejected",
+      gate: "blocked_subject",
+      subjectId: "deezer:4",
+      subjectName: "Blocked Artist — Release",
+      score: 0.7,
+      components: { chart: 0, popularity: 0, radio: 0, recency: 0.5, relevance: 0.5 },
+      reason: null,
+      reasons: [{ code: "blocked_subject", severity: "reject", message: "artist Blocked Artist is blocked in the taste", source: "wanted.music.blocked-artist" }],
+    },
+    {
+      ...stuck,
+      id: 105,
+      outcome: "published",
+      gate: null,
+      subjectId: "deezer:5",
+      subjectName: "Pick — Nice",
+      score: 1.2,
+      components: { chart: 1, popularity: 0, radio: 0, recency: 0.5, relevance: 0 },
+      reason: "Scored on chart placement.",
+      reasons: null,
+    },
+  ];
+  const scoreSettings = () => ({
+    ...settingsFixture(),
+    values: {
+      lookback_days: 7,
+      weights: { chart: 1.5, relevance: 1, popularity: 1, recency: 0.4, radio: 0.2 },
+      min_score: 0.15,
+    },
+    defaults: {
+      lookback_days: 7,
+      weights: { chart: 1.5, relevance: 1, popularity: 1, recency: 0.4, radio: 0.2 },
+      min_score: 0.15,
+    },
+  });
+
+  stub = installFetch(handlerFor(
+    (call) => {
+      if (call.method === "GET" && call.url === "/api/discover/music") {
+        return json({ runId: "stuck-run", generatedAt: "2026-12-21T00:00:00Z", tasteChanged: false, cards: [] });
+      }
+      if (call.method === "GET" && call.url.startsWith("/api/decisions?")) {
+        return json({ decisions });
+      }
+      return null;
+    },
+    () => tasteFixture(),
+    scoreSettings,
+  ));
+
+  render(<TastePage />);
+  fireEvent.click(await screen.findByText("Stuck in this search"));
+  await screen.findByText(/4 of 5 decisions got stuck · 1 published/);
+  assert.equal(screen.queryByRole("button", { name: /Pick — Nice/ }), null);
+
+  // Highest score first; the first stuck release is selected by default.
+  let detail = within(screen.getByRole("region", { name: "Selected stuck release" }));
+  assert.ok(detail.getByText("Lettuce — Rage! (dup)"));
+  assert.ok(detail.getByText(/superseded by Lettuce — Rage!/));
+  assert.ok(detail.getByText("Score gains"));
+  assert.ok(detail.getByText("+1.5"));
+  assert.ok(detail.getByText("+0.4"));
+
+  fireEvent.click(screen.getByRole("button", { name: /Blocked Artist — Release/ }));
+  detail = within(screen.getByRole("region", { name: "Selected stuck release" }));
+  assert.ok(await detail.findByText("Taste match"));
+  assert.ok(detail.getByText("+0.5"));
+  assert.ok(detail.getByText("+0.2"));
+  assert.ok(detail.getByText(/artist Blocked Artist is blocked in the taste/));
+
+  fireEvent.click(screen.getByRole("button", { name: "No genre tags (1)" }));
+  detail = within(screen.getByRole("region", { name: "Selected stuck release" }));
+  assert.ok(await detail.findByText(/no genre tags to compare with the taste/));
+  assert.equal(screen.queryByRole("button", { name: /Blocked Artist — Release/ }), null);
+  assertNoForbiddenText();
+});
+
 test("run search now saves staged gains first and previews fresh recommendations", async () => {
   const oldRelease = "ab123456-1234-1234-1234-123456789abc";
   const freshRelease = "bb123456-1234-1234-1234-123456789abc";

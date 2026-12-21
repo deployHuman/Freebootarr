@@ -5,7 +5,6 @@ import { useRef, useState } from "react";
 import { apiJson, errorText } from "../../lib/api";
 import { refreshDiscovery } from "../../lib/media-quality";
 import type {
-  Decision,
   MusicRecommendation,
   MusicRecommendationFeed,
   WantedAcquireReportView,
@@ -21,7 +20,7 @@ import {
 import { Button, Card, Empty, ErrorNote, Loading, WarningNote, formatRelative } from "../ui";
 import { WantedItemSearch } from "../discover/wanted-item-search";
 import type { WantedItem, WantedRunReport } from "../discover/wanted-types";
-import styles from "./taste.module.css";
+import { StuckDecisions } from "./StuckDecisions";
 
 type PickTile = MediaTile & { explanation: string | null; pick: MusicRecommendation };
 
@@ -37,29 +36,18 @@ type DownloadState =
   | { readonly phase: "manual"; readonly item: WantedItem; readonly message: string }
   | { readonly phase: "error"; readonly error: string };
 
-function SkippedReleases({ runId }: { runId: string }) {
-  const query = new URLSearchParams({ runId, mediaType: "music", action: "search", outcome: "rejected", limit: "4" });
-  const { data, error, loading } = useApi<{ decisions: Decision[] }>(`/api/decisions?${query}`);
-  if (loading) return <Loading label="Reading rejected releases" />;
-  if (error !== null) return <WarningNote>{error}</WarningNote>;
-  if (!data?.decisions.length) return <p className="small muted">No rejected releases were recorded.</p>;
-  return <ul className={styles.evidence}>
-    {data.decisions.map((decision) => <li key={decision.id}>
-      <strong>{decision.subjectName ?? decision.subjectId}</strong>
-      <span className="small muted">{decision.reasons?.map((reason) => reason.message).join(" · ") ||
-        decision.reason || "No explanation recorded."}</span>
-    </li>)}
-  </ul>;
-}
-
 export function TasteImpact({
   staged,
   canRunSearch,
   savePreferences,
+  scoreWeights,
+  scoreFloor,
 }: {
   staged: number;
   canRunSearch: boolean;
   savePreferences: () => Promise<boolean>;
+  scoreWeights: Readonly<Record<string, number>>;
+  scoreFloor: number | null;
 }) {
   const { data, loading, error } = useApi<MusicRecommendationFeed>("/api/discover/music");
   const [detail, setDetail] = useState<PickTile | null>(null);
@@ -251,8 +239,15 @@ export function TasteImpact({
         />
       )}
       {data?.runId && <details onToggle={(event) => setShowSkipped(event.currentTarget.open)}>
-        <summary>Why releases were skipped</summary>
-        {showSkipped && <SkippedReleases runId={data.runId} />}
+        <summary>Stuck in this search</summary>
+        {showSkipped && (
+          <StuckDecisions
+            key={data.runId}
+            runId={data.runId}
+            scoreWeights={scoreWeights}
+            scoreFloor={scoreFloor}
+          />
+        )}
       </details>}
     </div>
     {detail && <TitleDrawer
