@@ -5,8 +5,11 @@ import { defaults, validate, type Settings } from "../src/settings.js";
 import {
   CATALOGUE_GENRES,
   GENRE_CATALOGUE,
+  GENRE_FAMILY_CONFIDENCE,
   TasteArtist,
   activeGenres,
+  genreMatchFor,
+  genreWeightFor,
   isMbid,
   mergeGenreMap,
   normaliseGenre,
@@ -113,6 +116,56 @@ test("a blank genre and a poison weight are refused", () => {
   }
 
   assert.equal(mergeGenreMap({}, { ambient: -1 }, []).ok, false, "negative weight");
+});
+
+test("a tag matches a specific gain as a damped family when it names the family", () => {
+  // Precise: the tag contains the preferred key (the Overture stem rule).
+  assert.deepEqual(genreMatchFor("Symphonic Metal", { metal: 4 }), {
+    weight: 4,
+    key: "metal",
+    family: false,
+  });
+  assert.deepEqual(genreMatchFor("Power Metal", { "power metal": 3, metal: 1 }), {
+    weight: 3,
+    key: "power metal",
+    family: false,
+  });
+
+  // Family: a coarse chart label names the family of the specific gain at half weight.
+  assert.deepEqual(
+    genreMatchFor("Metal", { "power metal": 4, "heavy metal": 2, metal: 1 }),
+    { weight: 2, key: "power metal", family: true },
+  );
+  assert.equal(genreWeightFor("Metal", { "power metal": 4 }), 4 * GENRE_FAMILY_CONFIDENCE);
+
+  // A catalogue group label or a known alias covers every member key.
+  assert.deepEqual(genreMatchFor("Electro", { trance: 3, techno: 0 }), {
+    weight: 1.5,
+    key: "trance",
+    family: true,
+  });
+  assert.deepEqual(genreMatchFor("Rap", { "conscious hip hop": 2 }), {
+    weight: 1,
+    key: "conscious hip hop",
+    family: true,
+  });
+  assert.deepEqual(genreMatchFor("Alternative", { "alternative rock": 3 }), {
+    weight: 1.5,
+    key: "alternative rock",
+    family: true,
+  });
+
+  // A whole-word check stops a family tag matching inside another word, and
+  // a tag that names one subgenre does not earn its sibling's gain.
+  assert.equal(genreMatchFor("rock", { rockabilly: 4 }), null);
+  assert.equal(genreMatchFor("power metal", { "symphonic metal": 5 }), null);
+
+  // A precise match wins a tie against a family match of the same weight.
+  assert.deepEqual(genreMatchFor("Metal", { "power metal": 8, metal: 4 }), {
+    weight: 4,
+    key: "metal",
+    family: false,
+  });
 });
 
 test("isMbid accepts only the canonical 8-4-4-4-12 hex form", () => {

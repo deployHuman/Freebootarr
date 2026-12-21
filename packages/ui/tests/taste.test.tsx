@@ -121,11 +121,36 @@ test("the page renders the catalogue and the stored genres it does not contain",
 
 test("the last run shows original cover art and reasons and marks a changed taste", async () => {
   const release = "ab123456-1234-1234-1234-123456789abc";
-  stub = installFetch(handlerFor(({ url }) => url === "/api/discover/music" ? json({
-    runId: "last-run", generatedAt: "2026-12-13T00:00:00Z", tasteChanged: true,
-    cards: [{ subjectId: release, catalogKey: `music:release:${release}`, title: "Test Record",
-      score: 8, coverId: release, explanation: "Matched your taste for power metal." }],
-  }) : null));
+  stub = installFetch(handlerFor(
+    (call) => {
+      if (call.url === "/api/discover/music") {
+        return json({
+          runId: "last-run", generatedAt: "2026-12-13T00:00:00Z", tasteChanged: true,
+          cards: [{ subjectId: release, catalogKey: `music:release:${release}`, title: "Test Record",
+            score: 8, coverId: release, explanation: "Matched your taste for power metal." }],
+        });
+      }
+      if (call.method === "GET" && call.url.startsWith("/api/decisions?")) {
+        return json({ decisions: [{
+          id: 41, at: "2026-12-13T00:00:00Z", mediaType: "music", subjectKind: "release",
+          subjectId: release, subjectName: "Test Record", action: "search", outcome: "published",
+          gate: null, reasons: null, quality: null, release: null,
+          components: { chart: 0.8, relevance: 1, popularity: 0, radio: 0, recency: 1 },
+          score: 2.6, reason: "Matched your taste for power metal.", runId: "last-run",
+        }] });
+      }
+      return null;
+    },
+    undefined,
+    () => ({
+      ...settingsFixture(),
+      values: {
+        lookback_days: 7,
+        weights: { chart: 1.5, relevance: 1, popularity: 1, recency: 0.4, radio: 0.2 },
+        min_score: 0.15,
+      },
+    }),
+  ));
   render(<TastePage />);
 
   assert.ok(await screen.findByText(/generated before your latest changes/));
@@ -135,6 +160,18 @@ test("the last run shows original cover art and reasons and marks a changed tast
   const drawer = await screen.findByRole("dialog", { name: "Test Record" });
   assert.ok(within(drawer).getByText("Matched your taste for power metal."));
   assert.equal(within(drawer).getByRole("link", { name: "Open music discovery" }).getAttribute("href"), "/discover?media=music");
+
+  // The recommended pick shows the same score-gain breakdown as a stuck one,
+  // read from the decision that published it.
+  await within(drawer).findByText("Score gains");
+  assert.ok(within(drawer).getByText("Taste match"));
+  assert.ok(within(drawer).getByText("+1"));
+  const decisionCall = stub.calls.find(({ url }) => url.startsWith("/api/decisions?"));
+  assert.ok(decisionCall !== undefined);
+  const decisionQuery = new URLSearchParams(decisionCall.url.split("?", 2)[1]);
+  assert.equal(decisionQuery.get("runId"), "last-run");
+  assert.equal(decisionQuery.get("subjectId"), release);
+  assert.equal(decisionQuery.get("outcome"), "published");
   assert.equal(stub.calls.some(({ method }) => method !== "GET"), false);
 });
 
@@ -403,6 +440,9 @@ test("downloading a recommendation adds it to Wanted and grabs the best release"
           }],
         });
       }
+      if (call.method === "GET" && call.url.startsWith("/api/decisions?")) {
+        return json({ decisions: [] });
+      }
       if (call.method === "POST" && call.url === "/api/wanted") {
         wantedBody = call.body;
         added = true;
@@ -489,6 +529,9 @@ test("a recommendation with no automatic match opens the manual release search",
             explanation: "Matched your taste for power metal.",
           }],
         });
+      }
+      if (call.method === "GET" && call.url.startsWith("/api/decisions?")) {
+        return json({ decisions: [] });
       }
       if (call.method === "POST" && call.url === "/api/wanted") {
         return json({ item: wanted, created: true }, 201);

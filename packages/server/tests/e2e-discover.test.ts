@@ -670,7 +670,18 @@ test("music discovery retains eligible picks without adding them, and Wanted rem
   });
   assert.equal(promoted.body.report.promoted, 1);
   const item = (await callJson(app, "/api/wanted?domainId=music.release")).body.items[0];
-  assert.equal(item.reason, feed.body.cards[0].explanation);
+  const promotedDecisions = (await callJson(
+    app,
+    `/api/decisions?${new URLSearchParams({
+      runId: promoted.body.report.runId,
+      mediaType: "music",
+      subjectId: releaseId,
+      outcome: "published",
+      limit: "1",
+    }).toString()}`,
+  )).body.decisions;
+  assert.equal(item.reason, promotedDecisions[0]?.reason, "the wanted row carries the run's own explanation");
+  assert.match(item.reason, /Matched your taste for power metal \(metal 7×\)\./);
   assert.equal(item.runId, promoted.body.report.runId);
   assert.equal(item.state, "wanted", "promotion did not start a download");
 });

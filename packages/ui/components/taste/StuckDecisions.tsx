@@ -6,19 +6,12 @@ import { discoveryGateLabel } from "../../lib/gates";
 import type { Decision } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
 import { Badge, Button, Empty, ErrorNote, Loading } from "../ui";
+import { ScoreGains } from "./ScoreGains";
 import styles from "./taste.module.css";
 
 const PAGE_SIZE = 50;
 const PAGE_INCREMENT = 100;
 const DECISION_LIMIT = 1000;
-
-const COMPONENT_LABEL: Readonly<Record<string, string>> = {
-  chart: "Chart",
-  relevance: "Taste match",
-  popularity: "Popularity",
-  recency: "Recency",
-  radio: "Radio",
-};
 
 const OUTCOME_LABEL: Readonly<Record<string, string>> = {
   [DECISION_OUTCOME.published]: "Recommended",
@@ -40,65 +33,6 @@ function kindOf(decision: Decision): string {
 
 function kindLabel(kind: string): string {
   return kind === DECISION_OUTCOME.belowFloor ? discoveryGateLabel(null) : discoveryGateLabel(kind);
-}
-
-function ScoreGains({
-  decision,
-  scoreWeights,
-}: {
-  decision: Decision;
-  scoreWeights: Readonly<Record<string, number>>;
-}) {
-  if (decision.components === null) {
-    return (
-      <p className="small muted">
-        No score was calculated — this release was refused before scoring.
-      </p>
-    );
-  }
-  const components = Object.entries(decision.components)
-    .map(([key, value]) => {
-      const stored = Object.hasOwn(scoreWeights, key) ? scoreWeights[key] : undefined;
-      const weight = typeof stored === "number" && Number.isFinite(stored) ? stored : null;
-      return {
-        key,
-        label: COMPONENT_LABEL[key] ?? key,
-        value,
-        weight,
-        contribution: weight === null ? value : value * weight,
-      };
-    })
-    .sort((left, right) => right.contribution - left.contribution || left.key.localeCompare(right.key));
-  const maxContribution = components.reduce((max, entry) => Math.max(max, entry.contribution), 0);
-  return (
-    <>
-      <div className={styles.gainBars}>
-        {components.map(({ key, label, value, weight, contribution }) => {
-          const width = maxContribution > 0 ? Math.max(0, (contribution / maxContribution) * 100) : 0;
-          return (
-            <div key={key} className={styles.gainRow}>
-              <span className={styles.gainName}>{label}</span>
-              <span className={styles.gainTrack} aria-hidden="true">
-                <span className={styles.gainFill} style={{ width: `${width}%` }} />
-              </span>
-              <span
-                className={styles.gainValue}
-                title={weight === null
-                  ? `component ${formatScore(value)}`
-                  : `${formatScore(value)} × weight ${formatScore(weight)}`}
-              >
-                {weight === null ? formatScore(value) : `+${formatScore(contribution)}`}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="small muted">
-        Gain = component × scoring weight. Taste match carries the matched genre gain; 1 means
-        the strongest gain you set.
-      </p>
-    </>
-  );
 }
 
 function StuckDetail({
@@ -135,10 +69,7 @@ function StuckDetail({
       ) : decision.reason !== null ? (
         <p className="small muted">{decision.reason}</p>
       ) : null}
-      <div className={styles.gainSection}>
-        <h4 className={styles.gainHeading}>Score gains</h4>
-        <ScoreGains decision={decision} scoreWeights={scoreWeights} />
-      </div>
+      <ScoreGains decision={decision} scoreWeights={scoreWeights} />
     </section>
   );
 }

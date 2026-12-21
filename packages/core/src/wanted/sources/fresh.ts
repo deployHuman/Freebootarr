@@ -4,8 +4,8 @@
  * The prior music path asked MusicBrainz's release search, which answers the
  * same question while MetaBrainz is shedding load from that endpoint. The
  * ListenBrainz payload already carries the artist MBID, the release-group
- * MBID, the release date and the primary type, so nothing has to be resolved
- * from a name afterwards and no second service is needed.
+ * MBID, the release date, the primary type and any release tags, so nothing
+ * has to be resolved from a name afterwards and no second service is needed.
  *
  * The source is a pass-through with four gates, ported from the deployed
  * discovery pipeline: the primary type must be one the caller wants, a date
@@ -90,6 +90,26 @@ function secondaryTypes(value: unknown): readonly string[] | undefined {
     if (type.length > 0) types.push(type);
   }
   return types;
+}
+
+/** A genre tag, not a sentence: long ListenBrainz free-text tags are dropped. */
+const MAX_RELEASE_TAG_LENGTH = 60;
+
+/**
+ * The release tags ListenBrainz already carries on a fresh-release row.
+ *
+ * They are free genre evidence: the row arrived with them, so a release with
+ * a tag needs no MusicBrainz artist lookup to be matched against the taste.
+ * The field is optional and often empty; absence is not a rejection here.
+ */
+function releaseTags(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const tags: string[] = [];
+  for (const entry of value) {
+    const tag = trimmedText(entry).replace(/\s+/g, " ");
+    if (tag.length > 0 && tag.length <= MAX_RELEASE_TAG_LENGTH && !tags.includes(tag)) tags.push(tag);
+  }
+  return tags.length === 0 ? undefined : tags;
 }
 
 function normaliseTypes(types: readonly string[]): readonly string[] {
@@ -177,6 +197,7 @@ export function parseFreshReleases(
       seen.add(key);
 
       const types = secondaryTypes(row["release_group_secondary_types"]);
+      const tags = releaseTags(row["release_tags"]);
       candidates.push({
         releaseId,
         artistId,
@@ -185,6 +206,7 @@ export function parseFreshReleases(
         released,
         ...(releaseType.length === 0 ? {} : { releaseType }),
         ...(types === undefined ? {} : { secondaryTypes: types }),
+        ...(tags === undefined ? {} : { genres: tags }),
       });
     } catch {
       // A row is data from another service. One unreadable row must not cost

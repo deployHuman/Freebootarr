@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { apiJson, errorText } from "../../lib/api";
 import { refreshDiscovery } from "../../lib/media-quality";
 import type {
+  Decision,
   MusicRecommendation,
   MusicRecommendationFeed,
   WantedAcquireReportView,
@@ -20,6 +21,7 @@ import {
 import { Button, Card, Empty, ErrorNote, Loading, WarningNote, formatRelative } from "../ui";
 import { WantedItemSearch } from "../discover/wanted-item-search";
 import type { WantedItem, WantedRunReport } from "../discover/wanted-types";
+import { ScoreGains } from "./ScoreGains";
 import { StuckDecisions } from "./StuckDecisions";
 
 type PickTile = MediaTile & { explanation: string | null; pick: MusicRecommendation };
@@ -35,6 +37,41 @@ type DownloadState =
     }
   | { readonly phase: "manual"; readonly item: WantedItem; readonly message: string }
   | { readonly phase: "error"; readonly error: string };
+
+/**
+ * The score breakdown of one recommended pick, read from the decision that
+ * published it. The stuck list fetches a whole run at once; a pick fetches
+ * its own single decision when its drawer opens.
+ */
+function PickGains({
+  runId,
+  subjectId,
+  scoreWeights,
+}: {
+  runId: string | null;
+  subjectId: string;
+  scoreWeights: Readonly<Record<string, number>>;
+}) {
+  const path = runId === null
+    ? null
+    : `/api/decisions?${new URLSearchParams({
+        runId,
+        mediaType: "music",
+        action: "search",
+        outcome: "published",
+        subjectId,
+        limit: "1",
+      })}`;
+  const { data, loading, error } = useApi<{ decisions: Decision[] }>(path);
+  if (path === null) return null;
+  if (loading && data === null) {
+    return <p className="small muted">Reading the score gains…</p>;
+  }
+  if (error !== null) return <WarningNote>{error}</WarningNote>;
+  const decision = data?.decisions[0];
+  if (decision === undefined) return null;
+  return <ScoreGains decision={decision} scoreWeights={scoreWeights} />;
+}
 
 export function TasteImpact({
   staged,
@@ -256,6 +293,11 @@ export function TasteImpact({
     >
       <h3>Why this was recommended</h3>
       <p>{detail.explanation ?? "This run did not record an explanation for this release."}</p>
+      <PickGains
+        runId={data?.runId ?? null}
+        subjectId={detail.pick.subjectId}
+        scoreWeights={scoreWeights}
+      />
       <div className="stack">
         {detailState?.phase === "adding" && (
           <p className="small muted" role="status">Adding to Wanted and searching your sites…</p>

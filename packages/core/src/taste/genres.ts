@@ -12,6 +12,7 @@
  */
 
 import type { ValidationError } from "../settings.js";
+import { GENRE_CATALOGUE } from "./catalogue.js";
 
 /** A genre as a map key: trimmed, lowercase, single-spaced. Blank becomes "". */
 export function normaliseGenre(value: unknown): string {
@@ -20,27 +21,132 @@ export function normaliseGenre(value: unknown): string {
 }
 
 /**
- * The weight a genre name earns, by substring.
+ * A tag that names a family rather than a genre — a chart label like "Metal"
+ * or "Electro" — still says something about which gains apply, but less than a
+ * tag that names the genre itself: it places the release in the family, not in
+ * one of its subgenres. Half the key's weight keeps the family a real signal
+ * without letting a broad chart label outrank a precise tag.
+ */
+export const GENRE_FAMILY_CONFIDENCE = 0.5;
+
+/**
+ * Coarse provider labels that name a catalogue group rather than one of its
+ * genres. Deezer's chart genres call the electronic family "Electro" and
+ * "Dance", hip hop "Rap", and the soul group "R&B"; the aliases join them to
+ * the group ids the catalogue already defines.
+ */
+export const GENRE_FAMILY_ALIAS: Readonly<Record<string, string>> = Object.freeze({
+  alternative: "rock",
+  electro: "electronic",
+  edm: "electronic",
+  dance: "electronic",
+  rap: "hip-hop",
+  "r&b": "soul-funk",
+  "soul & funk": "soul-funk",
+  "soul and funk": "soul-funk",
+});
+
+const GROUP_MEMBERS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  GENRE_CATALOGUE.map((group) => [
+    group.id,
+    new Set([
+      normaliseGenre(group.id),
+      normaliseGenre(group.label),
+      ...group.genres.map(normaliseGenre),
+    ]),
+  ]),
+);
+
+function familyGroupOf(genre: string): string | null {
+  if (Object.hasOwn(GENRE_FAMILY_ALIAS, genre)) return GENRE_FAMILY_ALIAS[genre] ?? null;
+  for (const group of GENRE_CATALOGUE) {
+    if (normaliseGenre(group.id) === genre || normaliseGenre(group.label) === genre) return group.id;
+  }
+  return null;
+}
+
+function isWordChar(value: string | undefined): boolean {
+  return value !== undefined && /[a-z0-9]/.test(value);
+}
+
+/** True when `needle` appears in `haystack` as a whole word, not inside one. */
+function containsWholeWord(haystack: string, needle: string): boolean {
+  let from = 0;
+  while (from <= haystack.length) {
+    const at = haystack.indexOf(needle, from);
+    if (at === -1) return false;
+    if (!isWordChar(haystack[at - 1]) && !isWordChar(haystack[at + needle.length])) return true;
+    from = at + 1;
+  }
+  return false;
+}
+
+/** The strongest gain a tag earns, and which preferred key earned it. */
+export interface GenreMatch {
+  /** The weighted score: the key's weight, damped for a family-only match. */
+  readonly weight: number;
+  /** The preferred-genre key that matched. */
+  readonly key: string;
+  /** True when the tag named a family of the key rather than the genre itself. */
+  readonly family: boolean;
+}
+
+/**
+ * Match one tag against the weighted taste map.
  *
  * `preferred_genres` keys are stems, not exact tags: "metal" is meant to cover
  * power metal, symphonic metal and death metal, and the strongest matching key
- * wins so a specific "power" at 4.5 beats a generic "metal" at 4.0. This is the
- * behaviour the Overture taste had; an exact lookup silently drops every
- * subgenre, which is the opposite of what the map is for.
+ * wins so a specific "power metal" at 4.5 beats a generic "metal" at 4.0. That
+ * is the Overture rule and the precise direction: the tag contains the key.
+ *
+ * The reverse direction is how a coarse chart label meets a specific gain: a
+ * release tagged "Metal" on the metal chart earns a "power metal" gain at
+ * family confidence, because the chart says it is somewhere in that family.
+ * The same applies when the tag names one of the catalogue's groups
+ * ("Electro" against a "trance" gain) or a known alias of one. A whole-word
+ * check keeps a short family tag from matching inside a longer word.
  */
+export function genreMatchFor(
+  rawGenre: string,
+  preferredGenres: Readonly<Record<string, number>>,
+): GenreMatch | null {
+  const genre = normaliseGenre(rawGenre);
+  if (genre.length === 0) return null;
+  const familyGroup = familyGroupOf(genre);
+  const members = familyGroup === null ? undefined : GROUP_MEMBERS.get(familyGroup);
+  let best: GenreMatch | null = null;
+  for (const [rawKey, weight] of Object.entries(preferredGenres)) {
+    const key = normaliseGenre(rawKey);
+    if (key.length === 0 || typeof weight !== "number" || !Number.isFinite(weight) || weight <= 0) {
+      continue;
+    }
+    const precise = genre === key || genre.includes(key);
+    const family =
+      !precise &&
+      (containsWholeWord(key, genre) || (members !== undefined && members.has(key)));
+    if (!precise && !family) continue;
+    const candidate: GenreMatch = {
+      weight: precise ? weight : weight * GENRE_FAMILY_CONFIDENCE,
+      key: rawKey,
+      family,
+    };
+    if (
+      best === null ||
+      candidate.weight > best.weight ||
+      (candidate.weight === best.weight && best.family && !candidate.family)
+    ) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+/** The weight a genre name earns, by stem or family match. */
 export function genreWeightFor(
   rawGenre: string,
   preferredGenres: Readonly<Record<string, number>>,
 ): number {
-  const genre = normaliseGenre(rawGenre);
-  if (genre.length === 0) return 0;
-  let best = 0;
-  for (const [rawKey, weight] of Object.entries(preferredGenres)) {
-    const key = normaliseGenre(rawKey);
-    if (key.length === 0 || !genre.includes(key)) continue;
-    if (typeof weight === "number" && Number.isFinite(weight) && weight > best) best = weight;
-  }
-  return best;
+  return genreMatchFor(rawGenre, preferredGenres)?.weight ?? 0;
 }
 
 /** One genre the taste actually applies, with where it came from. */

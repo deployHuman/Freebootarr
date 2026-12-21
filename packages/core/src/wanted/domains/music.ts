@@ -231,20 +231,43 @@ export function musicPromoteWhen(
 
 function explainMusic(candidate: MusicReleaseCandidate, taste: DiscoveryTaste, contributions: Readonly<Record<string, number>>): string | null {
   const evidence = tasteRelevanceEvidence(candidate.relevance, candidate.genres, taste.preferredGenres);
-  const genre = (contributions.relevance ?? 0) > 0 ? evidence.genre : null;
+  const matched = (contributions.relevance ?? 0) > 0 && evidence.genre !== null ? evidence : null;
   const signals: Record<string, string> = {
     chart: "chart placement", popularity: "popularity", recency: "release recency",
     radio: "radio airplay", relevance: "source relevance",
   };
   const ranked = Object.entries(contributions)
-    .filter(([key, value]) => value > 0 && (key !== "relevance" || genre === null))
+    .filter(([key, value]) => value > 0 && (key !== "relevance" || matched === null))
     .sort((a, b) => b[1] - a[1])
     .map(([key]) => signals[key])
     .filter((signal) => signal !== undefined);
-  const match = genre === null ? null : `Matched your taste for ${genre}.`;
+  const match = matched === null ? null : tasteMatchSentence(matched);
   const other = ranked.length === 0 ? null
     : `${match === null ? "Scored on" : "Also scored on"} ${new Intl.ListFormat("en").format(ranked)}.`;
   return [match, other].filter((part) => part !== null).join(" ") || null;
+}
+
+/**
+ * Name the gain that matched, and how. A broad family tag ("Metal" on the
+ * metal chart) says which family the release is in; naming both the key and
+ * the tag keeps that match honest instead of claiming the tag was the genre.
+ */
+function tasteMatchSentence(evidence: ReturnType<typeof tasteRelevanceEvidence>): string | null {
+  if (evidence.genre === null) return null;
+  const gain = evidence.gain === null ? "" : ` (${String(evidence.gain)}×)`;
+  if (evidence.family && evidence.key !== null) {
+    return `Matched your taste for ${evidence.key}${gain} through the ${evidence.tag ?? evidence.genre} family.`;
+  }
+  // A stem match: the tag names a subgenre of the key ("power metal" for
+  // "metal"), so say the tag matched and name the gain's key.
+  if (
+    evidence.key !== null &&
+    normaliseGenre(evidence.genre) !== normaliseGenre(evidence.key) &&
+    evidence.gain !== null
+  ) {
+    return `Matched your taste for ${evidence.genre} (${evidence.key} ${String(evidence.gain)}×).`;
+  }
+  return `Matched your taste for ${evidence.genre}${gain}.`;
 }
 
 export function musicIdentify(candidate: MusicReleaseCandidate): { subjectId: string; subjectName: string } {
