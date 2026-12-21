@@ -693,47 +693,6 @@ a.brand:hover { text-decoration: none; }
   display: none;
 }
 
-/* ---------- taste ---------- */
-
-.taste-genre-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 12px;
-}
-
-.taste-genre-group {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 8px 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-}
-
-.taste-genre-group legend { padding-inline: 4px; color: var(--text); }
-.taste-genre-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
-.taste-genre-option { display: flex; align-items: baseline; gap: 7px; min-height: 28px; cursor: pointer; }
-.taste-genre-option input { margin: 0; accent-color: var(--amber); }
-.taste-genre-option span, .taste-genre-name { overflow-wrap: anywhere; }
-
-.taste-genre-list { list-style: none; margin: 0; padding: 0; }
-.taste-genre-row, .taste-manual-row { border-top: 1px solid var(--border); padding: 10px 0; }
-.taste-genre-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 7rem auto;
-  align-items: end;
-  gap: 6px 16px;
-}
-.taste-genre-name { align-self: center; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.taste-genre-weight, .taste-genre-entry .input { min-width: 0; }
-.taste-genre-remove { align-self: end; justify-self: end; }
-.taste-genre-error { grid-column: 1 / -1; }
-.taste-genre-entry .button { flex: none; }
-
-@media (max-width: 440px) {
-  .taste-genre-row { grid-template-columns: minmax(0, 7rem) 1fr; }
-  .taste-genre-row > .taste-genre-name { grid-column: 1 / -1; }
-}
-
 /* ---------- installation setup ---------- */
 
 .mount-device, .mount-guide {

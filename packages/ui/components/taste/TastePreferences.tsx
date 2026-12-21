@@ -5,10 +5,10 @@ import { useState, type ReactNode } from "react";
 import { apiJson, errorText, validationDetailsOf } from "../../lib/api";
 import { asRecord } from "../../lib/values";
 import { invalidateApi, useApi } from "../../lib/useApi";
-import { canonicalGenre as canonical } from "../../lib/taste";
+import { canonicalGenre as canonical, formatGenreWeight, type GenreWeightBounds } from "../../lib/taste";
 import type { SettingsResponse, TasteGenreView, TasteResponse, ValidationError } from "../../lib/types";
 import { ArtistPicker } from "../ArtistPicker";
-import { GenrePicker, SelectedGenres, type GenreWeightBounds } from "../GenrePicker";
+import { GenrePicker, SelectedGenres } from "../GenrePicker";
 import { Shell } from "../Shell";
 import { ArtistDetails, useArtistInspector, type ArtistTile } from "./ArtistDetails";
 import { TasteImpact } from "./TasteImpact";
@@ -168,6 +168,9 @@ export function TastePreferences({
   const baseLookback = lookbackOf(taste.data);
   const active = deriveActive(weights, extras, excludes);
   const activeNames = new Set(active.map(({ genre }) => genre));
+  const activeWeights: Record<string, number> = Object.fromEntries(
+    active.map(({ genre, weight }) => [genre, weight]),
+  );
   const genreTerm = canonical(genreQuery);
   const strongestGenres = active.filter(({ weight }) => weight > 0)
     .sort((left, right) => right.weight - left.weight).slice(0, 5);
@@ -369,7 +372,7 @@ export function TastePreferences({
               <h2>What shapes your discovery</h2>
               <p className="muted">Genres guide discovery. Blocked artists are rejected. Saving preferences doesn’t start a search.</p>
               {strongestGenres.length > 0 && <div className="chip-row" aria-label="Top preferences">
-                {strongestGenres.map(({ genre, weight }) => <Badge key={genre} tone="ready">{genre} · {weight}×</Badge>)}
+                {strongestGenres.map(({ genre, weight }) => <Badge key={genre} tone="ready">{genre} · {formatGenreWeight(weight)}</Badge>)}
               </div>}
             </div>
             <dl className={styles.facts}>
@@ -381,7 +384,7 @@ export function TastePreferences({
 
           <Card
             title="Genres"
-            subtitle="Include a style in discovery, or tune its influence in Advanced."
+            subtitle="Turn up the styles you love. Gain sets how strongly each genre shapes discovery."
             actions={
               <Button small variant="ghost" onClick={() => setShowWeights(!showWeights)}
                 disabled={invalidWeights.size > 0} ariaExpanded={showWeights || invalidWeights.size > 0}>
@@ -411,7 +414,7 @@ export function TastePreferences({
               </div>}
               <details className={styles.disclosure} open={genreTerm !== "" ? true : undefined}>
                 <summary>Browse genres</summary>
-                {catalogue.length > 0 ? <GenrePicker catalogue={catalogue} selected={activeNames}
+                {catalogue.length > 0 ? <GenrePicker catalogue={catalogue} selected={activeNames} weights={activeWeights}
                   onToggle={toggle} disabled={busy} /> : <p className="small muted">No catalogue genres match.</p>}
               </details>
               <details className={styles.disclosure}>
@@ -420,7 +423,7 @@ export function TastePreferences({
               <div className="stack">
                 <div className="field">
                   <label className="field-label" htmlFor="taste-extra-genre">Extra genre</label>
-                  <div className="row taste-genre-entry">
+                  <div className={`row ${styles.genreEntry}`}>
                     <input
                       id="taste-extra-genre"
                       className="input"
@@ -445,10 +448,10 @@ export function TastePreferences({
                 {extras.length === 0 ? (
                   <Empty title="No extra genres" />
                 ) : (
-                  <ul className="taste-genre-list">
+                  <ul className={styles.genreList}>
                     {extras.map((genre) => (
-                      <li key={genre} className="row between taste-manual-row">
-                        <div className="taste-genre-name">
+                      <li key={genre} className={`row between ${styles.manualRow}`}>
+                        <div className={styles.genreName}>
                           <span>{genre}</span>
                           {Object.hasOwn(weights, genre) && <Badge tone="neutral">Weighted</Badge>}
                         </div>
@@ -470,7 +473,7 @@ export function TastePreferences({
               <div className="stack">
                 <div className="field">
                   <label className="field-label" htmlFor="taste-excluded-genre">Excluded genre</label>
-                  <div className="row taste-genre-entry">
+                  <div className={`row ${styles.genreEntry}`}>
                     <input
                       id="taste-excluded-genre"
                       className="input"
@@ -501,10 +504,10 @@ export function TastePreferences({
                 {excludes.length === 0 ? (
                   <Empty title="No excluded genres" />
                 ) : (
-                  <ul className="taste-genre-list">
+                  <ul className={styles.genreList}>
                     {excludes.map((genre) => (
-                      <li key={genre} className="row between taste-manual-row">
-                        <span className="taste-genre-name">{genre}</span>
+                      <li key={genre} className={`row between ${styles.manualRow}`}>
+                        <span className={styles.genreName}>{genre}</span>
                         <button
                           className="button ghost small"
                           type="button"

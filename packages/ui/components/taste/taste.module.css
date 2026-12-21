@@ -41,11 +41,208 @@
 }
 .disclosure > summary { cursor: pointer; font-weight: 600; }
 .disclosure[open] > summary { margin-bottom: 12px; }
-.workspace :global(.taste-genre-row:not(:has(.taste-genre-weight))) {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+
+/* ---------- genre catalogue pills ---------- */
+
+.genreGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 12px;
 }
+
+.genreGroup {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+}
+.genreGroup legend { padding-inline: 4px; color: var(--text); }
+.genreGroup:disabled .genreOption { opacity: 0.55; cursor: not-allowed; }
+
+.genreOptions { display: flex; flex-wrap: wrap; gap: 6px; }
+.genreOption {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.genreOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.genreOption:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.genreOption input:focus-visible { outline: none; }
+.genreOptionSelected { border-color: #4a3512; background: var(--amber-dim); color: var(--amber); }
+.genreOptionWeight { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.genreOptionSelected .genreOptionWeight { color: var(--amber); }
+
+/* ---------- selected genre rows (extras and exclusions) ---------- */
+
+.genreList { list-style: none; margin: 0; padding: 0; }
+.manualRow { border-top: 1px solid var(--border); padding: 10px 0; }
+.genreName {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.genreEntry :global(.input) { min-width: 0; }
+.genreEntry :global(.button) { flex: none; }
+
+/* ---------- selected genre gain knobs ---------- */
+
+.knobGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 14px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.knobTile { display: grid; justify-items: center; min-width: 0; }
+
+.knob {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 2px 4px;
+  border-radius: 12px;
+}
+
+.knobDial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.knob:has(input:focus-visible) .knobDial { outline: 2px solid var(--blue); outline-offset: 3px; }
+.knob[data-disabled="true"] .knobDial { opacity: 0.55; cursor: not-allowed; }
+
+.knobSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.scaleTick { stroke: #3b4d66; stroke-width: 1.5; stroke-linecap: round; }
+.scaleTickMajor { stroke: #5b7292; stroke-width: 2; }
+.arcTrack { fill: none; stroke: #223044; stroke-width: 7; stroke-linecap: round; }
+.arcLit {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 7;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(240, 160, 42, 0.45));
+}
+
+.knobCap {
+  position: absolute;
+  inset: 0;
+  width: 82px;
+  height: 82px;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 35% 28%, #283549, var(--surface-3) 58%, #141c28 100%);
+  box-shadow: inset 0 0 0 1px #2b3a50, 0 5px 12px rgba(0, 0, 0, 0.45);
+}
+.knobLabel {
+  width: 72px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.knobLabelLong { font-size: 10px; }
+.knob[data-muted="true"] .knobLabel { color: var(--muted); }
+
+.knobReadout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.knobReadout strong { color: var(--amber); font-weight: 650; }
+.knob[data-muted="true"] .knobReadout strong { color: var(--muted); }
+.knobExtra {
+  padding: 0 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.knobRemove {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+.knobRemove span { font-size: 15px; line-height: 1; }
+.knob:hover .knobRemove,
+.knob:focus-within .knobRemove,
+.knobRemove:focus-visible { opacity: 1; }
+.knobRemove:hover:not(:disabled) { color: var(--red); border-color: #5a2a33; }
+.knobRemove:disabled { cursor: not-allowed; opacity: 0.4; }
+@media (hover: none) { .knobRemove { opacity: 1; } }
+
+.advanced { display: grid; gap: 8px; }
+.advancedList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.advancedRow { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.advancedField { min-width: 0; }
+.advancedField :global(.input) { min-width: 0; }
 
 .importControls {
   display: grid;
