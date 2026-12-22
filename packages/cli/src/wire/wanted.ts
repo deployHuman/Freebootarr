@@ -40,6 +40,8 @@ export interface WantedItemView {
   runId: string | null;
   /** Absent means the media type's quality gate applies. */
   quality?: "best";
+  /** Provider original title when subjectName is localized; fallback indexer query. */
+  originalTitle?: string | null;
   /** Latest search/grab evidence behind the item; present on the list route. */
   status?: WantedAcquireStatusView | null;
 }

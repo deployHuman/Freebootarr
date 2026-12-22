@@ -14,6 +14,7 @@ import {
 } from "../indexers/index.js";
 import { mediaIndexerCategories } from "../media/index.js";
 import type { Settings } from "../settings/specs.js";
+import { foldKey } from "../text/index.js";
 import {
   MEDIA_CATEGORY_ROOT,
   movieSearchQueryOf,
@@ -70,6 +71,12 @@ function tvSearchRequestOf(query: TvWantedQuery, settings: Settings): TvSearchRe
   };
 }
 
+function alternativeTitleOf(wanted: WantedItem, displayTitle: string): string | undefined {
+  const original = wanted.originalTitle?.trim() ?? "";
+  if (original === "") return undefined;
+  return foldKey(original) === foldKey(displayTitle) ? undefined : original;
+}
+
 export function wantedAcquireQueryOf(wanted: WantedItem): WantedAcquireQuery | null {
   if (wanted.mediaType === "music") {
     const query = musicSearchQueryOf(wanted.subjectName);
@@ -77,11 +84,21 @@ export function wantedAcquireQueryOf(wanted: WantedItem): WantedAcquireQuery | n
   }
   if (wanted.mediaType === "movie") {
     const query = movieSearchQueryOf(wanted.subjectName, wanted.subjectId);
-    return query === null ? null : { kind: "movie", query };
+    if (query === null) return null;
+    const alternativeTitle = alternativeTitleOf(wanted, query.title);
+    return {
+      kind: "movie",
+      query: alternativeTitle === undefined ? query : { ...query, alternativeTitle },
+    };
   }
   if (wanted.mediaType === "tv") {
     const query = tvSearchQueryOf(wanted.subjectName, wanted.subjectId);
-    return query === null ? null : { kind: "tv", query };
+    if (query === null) return null;
+    const alternativeTitle = alternativeTitleOf(wanted, query.seriesTitle);
+    return {
+      kind: "tv",
+      query: alternativeTitle === undefined ? query : { ...query, alternativeTitle },
+    };
   }
   return null;
 }
@@ -120,4 +137,52 @@ export function wantedAcquireTextFallbackRequestOf(
   const text = `${tv.seriesTitle} ${marker}`.trim();
   if (text.toLowerCase() === (base.query ?? "").toLowerCase()) return null;
   return { ...base, query: text };
+}
+
+function queryWithTitle(query: WantedAcquireQuery, title: string): WantedAcquireQuery | null {
+  if (query.kind === "movie") {
+    const { alternativeTitle: _alternative, ...rest } = query.query;
+    return { kind: "movie", query: { ...rest, title, query: title } };
+  }
+  if (query.kind === "tv") {
+    const { alternativeTitle: _alternative, ...rest } = query.query;
+    return { kind: "tv", query: { ...rest, seriesTitle: title, query: title } };
+  }
+  return null;
+}
+
+export interface WantedAcquireFallback {
+  readonly query: WantedAcquireQuery;
+  readonly request: SearchRequest;
+}
+
+/**
+ * Additional searches for one query, in order: the TV text-marker variant,
+ * then the original-title variant when the display title is localized (and
+ * its own text-marker variant). Callers run these only after the primary
+ * search produced no approved candidate.
+ */
+export function wantedAcquireFallbacksOf(
+  query: WantedAcquireQuery,
+  settings: Settings,
+): readonly WantedAcquireFallback[] {
+  const fallbacks: WantedAcquireFallback[] = [];
+  const text = wantedAcquireTextFallbackRequestOf(query, settings);
+  if (text !== null) fallbacks.push({ query, request: text });
+  const alternativeTitle =
+    query.kind === "music" ? undefined : query.query.alternativeTitle;
+  if (alternativeTitle !== undefined) {
+    const alternate = queryWithTitle(query, alternativeTitle);
+    if (alternate !== null) {
+      fallbacks.push({
+        query: alternate,
+        request: wantedAcquireSearchRequestOf(alternate, settings),
+      });
+      const alternateText = wantedAcquireTextFallbackRequestOf(alternate, settings);
+      if (alternateText !== null) {
+        fallbacks.push({ query: alternate, request: alternateText });
+      }
+    }
+  }
+  return fallbacks;
 }

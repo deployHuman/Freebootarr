@@ -12,6 +12,7 @@ import type { SearchRequest } from "../indexers/index.js";
 import type { Settings } from "../settings/specs.js";
 import {
   evaluateCandidates,
+  wantedAcquireFallbacksOf,
   wantedAcquireQueryOf,
   wantedAcquireSearchRequestOf,
 } from "../wanted/acquire-evaluate.js";
@@ -87,6 +88,9 @@ function transientWanted(input: WantedItemInput, now: string): WantedItem {
     ...(input.releaseDate === undefined || input.releaseDate === null
       ? {}
       : { releaseDate: input.releaseDate }),
+    ...(input.originalTitle === undefined || input.originalTitle === null
+      ? {}
+      : { originalTitle: input.originalTitle }),
   };
 }
 
@@ -140,8 +144,8 @@ export async function checkDiscoverAvailability(
       });
       continue;
     }
-    const searchResult = await input.search(wantedAcquireSearchRequestOf(query, input.settings));
-    const evaluation = evaluateCandidates(
+    let searchResult = await input.search(wantedAcquireSearchRequestOf(query, input.settings));
+    let evaluation = evaluateCandidates(
       wanted,
       query,
       searchResult.candidates,
@@ -149,6 +153,28 @@ export async function checkDiscoverAvailability(
       input.now,
       input.runId,
     );
+    if (evaluation.ranked.length === 0) {
+      for (const fallback of wantedAcquireFallbacksOf(query, input.settings)) {
+        try {
+          const fallbackResult = await input.search(fallback.request);
+          const fallbackEvaluation = evaluateCandidates(
+            wanted,
+            fallback.query,
+            fallbackResult.candidates,
+            input.settings,
+            input.now,
+            input.runId,
+          );
+          if (fallbackEvaluation.candidates.length > 0) {
+            evaluation = fallbackEvaluation;
+            searchResult = fallbackResult;
+          }
+        } catch {
+          // A failed fallback keeps the previous evaluation's no-match answer.
+        }
+        if (evaluation.ranked.length > 0) break;
+      }
+    }
     const approved = evaluation.candidates.filter(
       (entry) => entry.validation.outcome === OUTCOME.approved,
     ).length;

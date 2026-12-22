@@ -197,6 +197,30 @@ test("a wanted item can ask for the best quality and clearing the override remov
   );
 });
 
+test("a wanted item keeps its original title across a reopen and omits it when absent", () => {
+  const dir = directory("original-title");
+  const store = new WantedStore({ directory: dir, clock: () => "2026-12-04T12:00:00.000Z" });
+  const added = store.add(
+    itemInput("tmdb:9595", {
+      domainId: "movie.feature",
+      mediaType: "movie",
+      subjectKind: "movie",
+      subjectName: "Hot Shots! Höjdarna! (1991)",
+      originalTitle: "Hot Shots!",
+    }),
+    "ui:test",
+  );
+  assert.equal(added.item.originalTitle, "Hot Shots!");
+  assert.equal(new WantedStore({ directory: dir }).get(added.item.id)?.originalTitle, "Hot Shots!");
+
+  const plain = store.add(itemInput("plain-title"), "ui:test");
+  assert.equal(plain.item.originalTitle, undefined);
+  assert.throws(
+    () => store.add(itemInput("bad-original", { originalTitle: 5 }), "ui:test"),
+    /originalTitle must be a string/,
+  );
+});
+
 test("removal deletes the item and records the event", () => {
   const dir = directory("remove");
   const store = new WantedStore({ directory: dir, clock: () => "2026-12-04T12:00:00.000Z" });

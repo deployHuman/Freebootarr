@@ -89,6 +89,7 @@ export function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
     throw new TypeError(`quality must be one of ${WANTED_QUALITIES.join(", ")}`);
   }
   const releaseDate = optionalText(input.releaseDate, "releaseDate");
+  const originalTitle = optionalText(input.originalTitle, "originalTitle");
   const createdAt = input.at ?? at;
   requireText(createdAt, "at");
 
@@ -108,5 +109,6 @@ export function wantedItemFrom(input: WantedItemInput, at: string): WantedItem {
     ...(quality === undefined ? {} : { quality }),
     ...(reasonCode === null ? {} : { reasonCode }),
     ...(releaseDate === null ? {} : { releaseDate }),
+    ...(originalTitle === null ? {} : { originalTitle }),
   };
 }

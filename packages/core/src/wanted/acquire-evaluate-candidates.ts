@@ -26,15 +26,14 @@ import {
 import type { Settings } from "../settings/specs.js";
 import { WANTED_QUALITY_BEST, type WantedItem } from "./types.js";
 import {
-  containsTokens,
   extractMusicQuality,
   MEDIA_CATEGORY_ROOT,
   movieCandidateOf,
   movieQualityOf,
   movieReleaseYearOf,
+  movieTitleMatches,
   musicCandidateOf,
   musicReleaseMatches,
-  releaseTokens,
   tvCandidateOf,
   tvFactsMatchRelease,
   tvReleaseFacts,
@@ -300,7 +299,7 @@ function evaluateMovieCandidates(
     const extra: PolicyReason[] = [];
     const category = categoryFamilyReason(release, MEDIA_CATEGORY_ROOT.movie, "movie");
     if (category !== null) extra.push(category);
-    if (!containsTokens(releaseTokens(release.title), releaseTokens(query.title))) {
+    if (!movieTitleMatches(query, release.title)) {
       extra.push({
         code: GATE.releaseRejected,
         severity: "reject",

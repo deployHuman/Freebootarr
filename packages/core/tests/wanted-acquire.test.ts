@@ -275,6 +275,14 @@ test("movie query parsing and release matching use title, year and provider id",
   );
   assert.equal(core.movieReleaseMatches(query, "Other Film 2026 2160p WEB-DL"), false);
   assert.equal(
+    core.movieReleaseMatches(
+      { title: "Hot Shots! Höjdarna!", year: 1991, alternativeTitle: "Hot Shots!" },
+      "Hot.Shots.1991.1080p.BluRay.x264-GRP",
+    ),
+    true,
+    "the original title alternative matches a release named that way",
+  );
+  assert.equal(
     core.movieReleaseYearOf("You Can See Everything 2026 REPACK 2160p AMZN WEB-DL DV HDR H 265-CHORTLE"),
     2026,
   );
@@ -340,6 +348,42 @@ test("a movie dry run sends a movie search, gates year and quality, and previews
   assert.match(byIndex.get("guid-8")?.reason ?? "", /year 2021 does not match the wanted year 2026/);
   assert.equal(byIndex.get("guid-9")?.outcome, "rejected");
   assert.equal(byIndex.get("guid-9")?.gate, "quality_unknown");
+});
+
+test("a localized wanted title searches the original title when the display query finds nothing", async () => {
+  const store = new core.WantedStore({ directory: path.join(stateDir, "wanted-localized-title") });
+  const added = store.add({
+    domainId: "movie.feature",
+    mediaType: "movie",
+    subjectKind: "movie",
+    subjectId: "tmdb:9595",
+    subjectName: "Hot Shots! Höjdarna! (1991)",
+    originalTitle: "Hot Shots!",
+    state: "wanted",
+    reason: "wanted from Discover",
+    runId: null,
+  }, "test");
+  const queries: string[] = [];
+  const report = await core.runWantedAcquire({
+    store,
+    settings: settingsWith(),
+    now: "2026-01-01T00:00:00.000Z",
+    dryRun: true,
+    search: async (request) => {
+      queries.push(request.query ?? "");
+      return request.query === "Hot Shots!"
+        ? {
+            candidates: [
+              candidate(20, "Hot.Shots.1991.1080p.BluRay.x264-GRP", { categories: [111] }),
+            ],
+          }
+        : { candidates: [] };
+    },
+  });
+  assert.deepEqual(queries, ["Hot Shots! Höjdarna!", "Hot Shots!"]);
+  assert.equal(added.item.originalTitle, "Hot Shots!");
+  assert.equal(report.items[0]?.outcome, "preview");
+  assert.equal(report.items[0]?.selected?.title, "Hot.Shots.1991.1080p.BluRay.x264-GRP");
 });
 
 test("a movie apply records a movie decision, grabs the winner and moves wanted to grabbed", async () => {

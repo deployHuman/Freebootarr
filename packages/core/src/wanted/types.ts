@@ -311,6 +311,12 @@ export interface WantedItem {
   readonly quality?: WantedQuality;
   /** Provider release date ("YYYY-MM-DD" or a shorter partial); pauses searching while future. */
   readonly releaseDate?: string | null;
+  /**
+   * The provider's original-language title when `subjectName` is a localized
+   * display title. Release names usually keep the original title, so it is the
+   * fallback indexer query when the display title finds no approved release.
+   */
+  readonly originalTitle?: string | null;
 }
 
 export interface WantedItemInput {
@@ -328,6 +334,8 @@ export interface WantedItemInput {
   readonly quality?: WantedQuality;
   /** Provider release date; a future value pauses scheduled searches. */
   readonly releaseDate?: string | null;
+  /** The provider's original-language title when `subjectName` is localized. */
+  readonly originalTitle?: string | null;
   /** Test seam; defaults to the store clock. */
   readonly at?: string;
 }

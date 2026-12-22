@@ -47,9 +47,9 @@ import {
   reportFromEvaluation,
   selectTargets,
   summarize,
+  wantedAcquireFallbacksOf,
   wantedAcquireQueryOf,
   wantedAcquireSearchRequestOf,
-  wantedAcquireTextFallbackRequestOf,
   zeroTotals,
 } from "./acquire-evaluate.js";
 
@@ -235,16 +235,15 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
     );
     let searchEvidence = searchResult;
     if (evaluation.ranked.length === 0) {
-      const fallback = wantedAcquireTextFallbackRequestOf(query, settings);
-      if (fallback !== null) {
+      for (const fallback of wantedAcquireFallbacksOf(query, settings)) {
         try {
-          const fallbackResult = await deps.search(fallback, {
+          const fallbackResult = await deps.search(fallback.request, {
             ...(deps.signal === undefined ? {} : { signal: deps.signal }),
           });
           if (deps.signal?.aborted) throw new Error("wanted acquisition aborted");
           const fallbackEvaluation = evaluateCandidates(
             wanted,
-            query,
+            fallback.query,
             fallbackResult.candidates,
             settings,
             now,
@@ -258,8 +257,9 @@ export async function runWantedAcquire(deps: WantedAcquireDeps): Promise<WantedA
           }
         } catch {
           if (deps.signal?.aborted) throw new Error("wanted acquisition aborted");
-          // A failed fallback keeps the first evaluation's no-match answer.
+          // A failed fallback keeps the previous evaluation's no-match answer.
         }
+        if (evaluation.ranked.length > 0) break;
       }
     }
     const winner = evaluation.ranked[0] ?? null;

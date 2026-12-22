@@ -73,6 +73,7 @@ function parseItem(value: unknown, index: number): WantedItem {
     quality = raw.quality;
   }
   const releaseDate = optionalText(raw.releaseDate, `items[${index}].releaseDate`);
+  const originalTitle = optionalText(raw.originalTitle, `items[${index}].originalTitle`);
 
   const expected = wantedId(item.domainId, item.subjectId);
   if (item.id !== expected) {
@@ -83,6 +84,7 @@ function parseItem(value: unknown, index: number): WantedItem {
     ...(quality === undefined ? {} : { quality }),
     ...(reasonCode === null ? {} : { reasonCode }),
     ...(releaseDate === null ? {} : { releaseDate }),
+    ...(originalTitle === null ? {} : { originalTitle }),
   };
 }
 

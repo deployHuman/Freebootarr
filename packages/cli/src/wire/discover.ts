@@ -293,6 +293,7 @@ export interface DiscoverWantedItemView {
   state: string;
   reason: string | null;
   reasonCode?: string | null;
+  originalTitle?: string | null;
   createdAt: string;
   updatedAt: string;
   runId: string | null;

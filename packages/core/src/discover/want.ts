@@ -141,12 +141,19 @@ export function aliasKeyForCard(card: DiscoverCard): string {
   return discoverAliasKey(card.provider, card.providerId, card.subjectKind);
 }
 
+/** The original title only when the card's display title is a localized variant. */
+function cardOriginalTitle(card: DiscoverCard): string | null {
+  const original = card.originalTitle?.trim() ?? "";
+  return original === "" || original === card.title.trim() ? null : original;
+}
+
 export function planMovieWant(
   card: DiscoverCard,
   now: string,
   quality?: WantedQuality,
 ): WantedItemInput {
   const subjectName = card.year === null ? card.title : `${card.title} (${card.year})`;
+  const originalTitle = cardOriginalTitle(card);
   return {
     domainId: MOVIE_FEATURE_DOMAIN_ID,
     mediaType: "movie",
@@ -159,6 +166,7 @@ export function planMovieWant(
     runId: null,
     ...(quality === undefined ? {} : { quality }),
     ...(card.date === "" ? {} : { releaseDate: card.date }),
+    ...(originalTitle === null ? {} : { originalTitle }),
     at: now,
   };
 }
@@ -196,6 +204,7 @@ export function planTvWant(
   quality?: WantedQuality,
 ): TvWantPlan {
   const seasonNumbers = tvWantSeasons(seasons, mode, now);
+  const originalTitle = cardOriginalTitle(card);
   const wantedItems = seasonNumbers.map((season): WantedItemInput => {
     const identity = tvIdentify({
       seriesId: card.subjectId,
@@ -213,6 +222,7 @@ export function planTvWant(
       reasonCode: WANTED_REASON.discover,
       runId: null,
       ...(quality === undefined ? {} : { quality }),
+      ...(originalTitle === null ? {} : { originalTitle }),
       at: now,
     };
   });

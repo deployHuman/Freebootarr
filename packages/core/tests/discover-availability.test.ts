@@ -176,6 +176,98 @@ test("TV availability checks each season in the selector's plan", async () => {
   assert.equal(result.outcome, "available");
 });
 
+test("a localized display title falls back to the original title for the site search", async () => {
+  const card = core.mapDiscoverCard(
+    "movie",
+    {
+      id: 9595,
+      title: "Hot Shots! Höjdarna!",
+      original_title: "Hot Shots!",
+      release_date: "1991-07-31",
+      overview: "A parody.",
+      poster_path: null,
+      backdrop_path: null,
+      genre_ids: [28, 35],
+      popularity: 10,
+      vote_average: 6.7,
+      vote_count: 100,
+      original_language: "en",
+      adult: false,
+    },
+    "card",
+  );
+  assert.ok(card);
+  const input = core.planMovieWant(card, NOW);
+  assert.equal(input.subjectName, "Hot Shots! Höjdarna! (1991)");
+  assert.equal(input.originalTitle, "Hot Shots!");
+
+  const queries: string[] = [];
+  const result = await core.checkDiscoverAvailability({
+    items: [{ season: null, input }],
+    settings: core.effectiveSettings(),
+    now: NOW,
+    runId: "localized-title",
+    search: async (request) => {
+      queries.push(request.query ?? "");
+      return request.query === "Hot Shots!"
+        ? { candidates: [candidate(11, "Hot.Shots.1991.1080p.BluRay.x264-GRP")] }
+        : { candidates: [] };
+    },
+  });
+  assert.deepEqual(queries, ["Hot Shots! Höjdarna!", "Hot Shots!"]);
+  assert.equal(result.outcome, "available");
+  assert.equal(result.items[0]?.approved, 1);
+});
+
+test("a localized TV title falls back to the original title for the site search", async () => {
+  const card = core.mapDiscoverCard(
+    "tv",
+    {
+      id: 4242,
+      name: "Den Lokaliserade Serien",
+      original_name: "The Localized Show",
+      first_air_date: "2020-02-03",
+      overview: "A show.",
+      poster_path: null,
+      backdrop_path: null,
+      genre_ids: [18],
+      popularity: 10,
+      vote_average: 8,
+      vote_count: 100,
+      original_language: "en",
+      adult: false,
+    },
+    "card",
+  );
+  assert.ok(card);
+  const seasons = [
+    { seriesId: "4242", seasonNumber: 1, name: "Season 1", overview: null, airDate: "2020-02-03", episodeCount: 10, poster: null },
+  ];
+  const plan = core.planTvWant(card, seasons, "latest", NOW);
+  assert.equal(plan.wantedItems[0]?.originalTitle, "The Localized Show");
+
+  const queries: string[] = [];
+  const result = await core.checkDiscoverAvailability({
+    items: plan.wantedItems.map((input, index) => ({ season: plan.seasonNumbers[index] ?? null, input })),
+    settings: core.effectiveSettings(),
+    now: NOW,
+    runId: "localized-tv-title",
+    search: async (request) => {
+      queries.push(request.query ?? "");
+      return request.query?.startsWith("The Localized Show") === true
+        ? { candidates: [candidate(12, "The.Localized.Show.S01.1080p.BluRay.x264-GRP", { categories: [211] })] }
+        : { candidates: [] };
+    },
+  });
+  assert.deepEqual(queries, [
+    "Den Lokaliserade Serien",
+    "Den Lokaliserade Serien S1",
+    "The Localized Show",
+  ]);
+  assert.equal(result.outcome, "available");
+  assert.equal(result.items[0]?.approved, 1);
+});
+
 test("an unreleased wanted movie shows not released and is paused only for the scheduled pass", async () => {
   assert.equal(core.wantedReleaseIsFuture("2027-03-12", NOW), true);
   assert.equal(core.wantedReleaseIsFuture("2026-12-19", NOW), false);

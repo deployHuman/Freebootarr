@@ -120,6 +120,8 @@ export interface WantedItem {
   runId: string | null;
   /** Absent means the media type's quality gate applies; best ignores floor and ceiling. */
   quality?: typeof WANTED_QUALITY_BEST;
+  /** Provider original title when subjectName is localized; fallback indexer query. */
+  originalTitle?: string | null;
   catalogKey?: string;
   title?: string | null;
   hasPoster?: boolean;
