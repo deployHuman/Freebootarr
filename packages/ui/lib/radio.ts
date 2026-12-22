@@ -21,7 +21,6 @@ export interface RadioLocaleInput {
   readonly radioCountry: string;
   readonly radioLanguage: string;
   readonly discoverRegion: string;
-  readonly discoverLanguage: string;
 }
 
 const REGION = /^[A-Z]{2}$/;
@@ -46,7 +45,6 @@ export function suggestRadioLocale(
   const browserRegion = regionOf(browser.region ?? "");
 
   const radioLanguage = languageOf(input.radioLanguage);
-  const discoverLanguage = languageOf(input.discoverLanguage);
   const browserLanguage = languageOf(browser.language ?? "");
 
   const country = radioCountry || discoverRegion || browserRegion;
@@ -59,15 +57,9 @@ export function suggestRadioLocale(
           ? "browser"
           : null;
 
-  const language = radioLanguage || discoverLanguage || browserLanguage;
+  const language = radioLanguage || browserLanguage;
   const languageOrigin: RadioLocaleOrigin =
-    radioLanguage.length > 0
-      ? "radio"
-      : discoverLanguage.length > 0
-        ? "discover"
-        : browserLanguage.length > 0
-          ? "browser"
-          : null;
+    radioLanguage.length > 0 ? "radio" : browserLanguage.length > 0 ? "browser" : null;
 
   return { country, language, countryOrigin, languageOrigin };
 }

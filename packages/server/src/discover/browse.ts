@@ -65,6 +65,7 @@ export async function handleBrowse(
     genre,
     region: settings.discover.region,
     language: settings.discover.language,
+    displayOriginalTitles: settings.discover.display_original_titles,
     shelfSize: settings.discover.shelf_size,
     newSeriesDays: settings.discover.new_series_days,
     tvWantDefault: settings.discover.tv_want,
@@ -141,6 +142,7 @@ export async function handleShelf(
     genre,
     region: settings.discover.region,
     language: settings.discover.language,
+    displayOriginalTitles: settings.discover.display_original_titles,
     shelfSize: settings.discover.shelf_size,
     newSeriesDays: settings.discover.new_series_days,
     state: stateSnapshot(deps),
@@ -209,6 +211,7 @@ export async function handleSearch(
     genre,
     page,
     language: settings.discover.language,
+    displayOriginalTitles: settings.discover.display_original_titles,
     limit: settings.discover.shelf_size,
     state: stateSnapshot(deps),
   });

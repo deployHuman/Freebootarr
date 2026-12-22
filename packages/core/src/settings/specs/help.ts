@@ -20,7 +20,7 @@ export const HELP: Record<string, string> = {
   "radio.country":
     "Two-letter country used to suggest stations in the radio picker; blank falls back to Discover → Region.",
   "radio.language":
-    "Language used to suggest stations in the radio picker; blank falls back to Discover → Language.",
+    "Language used to suggest stations in the radio picker. Blank follows your browser language; it does not change the dashboard interface or indexer searches.",
   "radio.min_plays":
     "Minimum plays for an artist across the selected stations in the radio window before airplay counts as evidence.",
   "lookups.tmdb_api_key":
@@ -40,7 +40,7 @@ export const HELP: Record<string, string> = {
   "subtitles.providers":
     "Subtitle providers to try in order. An empty list uses the built-in order; unconfigured providers are skipped.",
   "subtitles.languages":
-    "Ordered subtitle languages such as en or sv-SE. Empty follows Discover → Language without its region.",
+    "Ordered subtitle languages such as en or sv-SE. Empty follows the language on media titles without its region. This controls subtitle files only; it does not change the dashboard interface or indexer searches.",
   "indexers.request_timeout_seconds": "How long one indexer request may run before it is treated as unavailable.",
   "indexers.retry_count": "Retries for an idempotent indexer read; a grab is never retried blind.",
   "indexers.minimum_seeders": "A torrent below this seeder count is rejected before ranking.",

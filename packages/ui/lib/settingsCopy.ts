@@ -21,7 +21,8 @@ export const SETTINGS_GROUP_COPY: Readonly<
 > = Object.freeze({
   [SETTINGS_GROUP_IDS.tmdb]: {
     title: "TMDB",
-    subtitle: "Language and request pacing for every TMDB lookup and shelf.",
+    subtitle:
+      "Language on media titles and request pacing for every TMDB lookup and shelf. The dashboard interface stays English and release searches always use the original title.",
   },
   [SETTINGS_GROUP_IDS.discover]: {
     title: "Discover shelves",
@@ -50,7 +51,8 @@ export const SETTINGS_GROUP_COPY: Readonly<
 
 export const DISCOVER_SETTING_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "discover.region": "Release region",
-  "discover.language": "TMDB language",
+  "discover.language": "Language on media titles",
+  "discover.display_original_titles": "Display original titles",
   "discover.tmdb_request_interval_ms": "TMDB request spacing",
   "discover.shelf_size": "Discover shelf preview size",
   "discover.snapshot_ttl_ms": "Shelf cache lifetime",
@@ -83,7 +85,7 @@ const KEYWORD_PREFIXES: readonly { readonly prefix: string; readonly words: stri
   { prefix: "notifications.", words: "webhook alerts notify notification" },
   { prefix: "artwork.", words: "poster cover artwork image cache" },
   { prefix: "playlists.", words: "playlist media server music" },
-  { prefix: "discover.", words: "shelves tmdb region language cache discover" },
+  { prefix: "discover.", words: "shelves tmdb region language media titles original title display cache discover" },
   { prefix: "radio.", words: "radio station airplay plays" },
   { prefix: "taste.", words: "preference preference genres artist seed block" },
   { prefix: "wanted.", words: "wanted caps limits" },

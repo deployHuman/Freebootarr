@@ -220,6 +220,7 @@ export interface Settings {
   discover: {
     region: string;
     language: string;
+    display_original_titles: boolean;
     tmdb_request_interval_ms: number;
     shelf_size: number;
     snapshot_ttl_ms: number;

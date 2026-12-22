@@ -28,6 +28,7 @@ export const SETTINGS_GROUPS = Object.freeze({
 export const DISCOVER_SETTING_KEYS = Object.freeze({
   region: "discover.region",
   language: "discover.language",
+  displayOriginalTitles: "discover.display_original_titles",
   tmdbRequestIntervalMs: "discover.tmdb_request_interval_ms",
   shelfSize: "discover.shelf_size",
   snapshotTtlMs: "discover.snapshot_ttl_ms",

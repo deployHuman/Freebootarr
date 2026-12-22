@@ -11,15 +11,11 @@
 export { candidatePreview, evaluateCandidates } from "./acquire-evaluate-candidates.js";
 export type { CandidateEvaluation, EvaluatedCandidate } from "./acquire-evaluate-candidates.js";
 export {
-  wantedAcquireFallbacksOf,
   wantedAcquireQueryOf,
   wantedAcquireSearchRequestOf,
   wantedAcquireTextFallbackRequestOf,
 } from "./acquire-evaluate-query.js";
-export type {
-  WantedAcquireFallback,
-  WantedAcquireQuery,
-} from "./acquire-evaluate-query.js";
+export type { WantedAcquireQuery } from "./acquire-evaluate-query.js";
 export {
   failedReport,
   reportFromEvaluation,

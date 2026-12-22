@@ -287,6 +287,7 @@ const KEY_TAB: Readonly<
   Record<string, { readonly category: string; readonly tab?: string }>
 > = {
   "discover.language": { category: "providers", tab: "metadata" },
+  "discover.display_original_titles": { category: "providers", tab: "metadata" },
   "discover.tmdb_request_interval_ms": { category: "providers", tab: "metadata" },
   "lookups.opensubtitles_api_key": { category: "providers", tab: "subtitles" },
   "lookups.opensubtitles_username": { category: "providers", tab: "subtitles" },

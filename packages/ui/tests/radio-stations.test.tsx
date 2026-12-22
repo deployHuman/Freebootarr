@@ -128,11 +128,11 @@ const LOCALE = {
   languageOrigin: "discover" as const,
 };
 
-test("radio locale prefers radio settings, then Discover, then the browser", () => {
+test("radio locale prefers radio settings, then Discover for country and the browser for language", () => {
   const browser = { region: "SE", language: "sv-SE" };
   assert.deepEqual(
     suggestRadioLocale(
-      { radioCountry: "", radioLanguage: "", discoverRegion: "", discoverLanguage: "" },
+      { radioCountry: "", radioLanguage: "", discoverRegion: "" },
       browser,
     ),
     { country: "SE", language: "sv", countryOrigin: "browser", languageOrigin: "browser" },
@@ -143,11 +143,16 @@ test("radio locale prefers radio settings, then Discover, then the browser", () 
         radioCountry: "",
         radioLanguage: "",
         discoverRegion: "NO",
-        discoverLanguage: "nb-NO",
       },
       browser,
     ),
-    { country: "NO", language: "nb", countryOrigin: "discover", languageOrigin: "discover" },
+    {
+      country: "NO",
+      language: "sv",
+      countryOrigin: "discover",
+      languageOrigin: "browser",
+    },
+    "a localized media title language does not change the station language suggestion",
   );
   assert.deepEqual(
     suggestRadioLocale(
@@ -155,7 +160,6 @@ test("radio locale prefers radio settings, then Discover, then the browser", () 
         radioCountry: "DK",
         radioLanguage: "da",
         discoverRegion: "NO",
-        discoverLanguage: "nb-NO",
       },
       browser,
     ),

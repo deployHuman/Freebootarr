@@ -86,7 +86,7 @@ export function LocaleField({
     options.push({ value: option.code, label: option.label });
   }
   const browserHint =
-    suggestionLabel !== null && suggested !== value ? `Browser suggests ${suggestionLabel}.` : null;
+    suggestionLabel !== null && suggested !== value ? `Your browser locale suggests ${suggestionLabel}.` : null;
   const loadHint = answer.error !== null ? "The full list could not be loaded." : null;
   const shownHint = [hint, browserHint, loadHint]
     .filter((part): part is string => part !== null && part.length > 0)

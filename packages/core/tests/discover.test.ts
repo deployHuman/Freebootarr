@@ -437,6 +437,33 @@ test("search maps hits, applies state and genre filters, and passes language", a
   assert.deepEqual(filtered.cards.map((card) => card.providerId), ["3"]);
 });
 
+test("displayOriginalTitles shows the original title while keeping the localized one for lookups", async () => {
+  const { tmdb } = stubTmdb({
+    search: {
+      results: [movieEntry(1, "Hot Shots! Höjdarna!", { original_title: "Hot Shots!" })],
+    },
+  });
+  const service = new ScreenDiscoverService({ tmdb, now: () => NOW_MS });
+  const localized = await service.search({
+    media: "movie",
+    query: "hot shots",
+    language: "sv-SE",
+    limit: 10,
+    state: stateOf(),
+  });
+  assert.equal(localized.cards[0]?.title, "Hot Shots! Höjdarna!");
+  const original = await service.search({
+    media: "movie",
+    query: "hot shots",
+    language: "sv-SE",
+    displayOriginalTitles: true,
+    limit: 10,
+    state: stateOf(),
+  });
+  assert.equal(original.cards[0]?.title, "Hot Shots!");
+  assert.equal(original.cards[0]?.originalTitle, "Hot Shots!");
+});
+
 test("TV Want selects the latest aired season by default and every aired season on request", () => {
   const seasons: ScreenSeason[] = [
     {

@@ -73,11 +73,6 @@ export interface MovieWantedQuery {
   readonly imdbId?: string;
   /** The single free-text query sent to indexers. */
   readonly query: string;
-  /**
-   * The provider's original title when `title` is a localized display title.
-   * Only searched when the display query yields no approved release.
-   */
-  readonly alternativeTitle?: string;
 }
 
 export interface ExtractedMovieQuality {
@@ -93,8 +88,6 @@ export interface TvWantedQuery {
   readonly absolute: number | null;
   /** The single free-text query sent to indexers. */
   readonly query: string;
-  /** Original title fallback; see {@link MovieWantedQuery.alternativeTitle}. */
-  readonly alternativeTitle?: string;
 }
 
 export interface ExtractedTvQuality {
@@ -255,25 +248,13 @@ export function movieReleaseYearOf(releaseTitle: string): number | null {
 
 /** Whether a release name plausibly names the wanted film, including its year. */
 export function movieReleaseMatches(
-  query: Pick<MovieWantedQuery, "title" | "year" | "alternativeTitle">,
+  query: Pick<MovieWantedQuery, "title" | "year">,
   releaseTitle: string,
 ): boolean {
-  if (!movieTitleMatches(query, releaseTitle)) return false;
+  if (!containsTokens(releaseTokens(releaseTitle), releaseTokens(query.title))) return false;
   if (query.year === null) return true;
   const releaseYear = movieReleaseYearOf(releaseTitle);
   return releaseYear === null || releaseYear === query.year;
-}
-
-export function movieTitleMatches(
-  query: Pick<MovieWantedQuery, "title" | "alternativeTitle">,
-  releaseTitle: string,
-): boolean {
-  const tokens = releaseTokens(releaseTitle);
-  return (
-    containsTokens(tokens, releaseTokens(query.title)) ||
-    (query.alternativeTitle !== undefined &&
-      containsTokens(tokens, releaseTokens(query.alternativeTitle)))
-  );
 }
 
 /**
@@ -418,16 +399,11 @@ export function tvQualityOf(releaseTitle: string): ExtractedTvQuality {
 }
 
 function tvFactsMatch(
-  query: Pick<TvWantedQuery, "seriesTitle" | "season" | "episodes" | "absolute" | "alternativeTitle">,
+  query: Pick<TvWantedQuery, "seriesTitle" | "season" | "episodes" | "absolute">,
   facts: TvReleaseFacts,
   releaseTitle: string,
 ): boolean {
-  const tokens = releaseTokens(releaseTitle);
-  if (
-    !containsTokens(tokens, releaseTokens(query.seriesTitle)) &&
-    !(query.alternativeTitle !== undefined &&
-      containsTokens(tokens, releaseTokens(query.alternativeTitle)))
-  ) {
+  if (!containsTokens(releaseTokens(releaseTitle), releaseTokens(query.seriesTitle))) {
     return false;
   }
   if (query.absolute !== null) {
@@ -454,7 +430,7 @@ function tvFactsMatch(
 
 /** Whether a release name plausibly names the wanted series and episode(s). */
 export function tvReleaseMatches(
-  query: Pick<TvWantedQuery, "seriesTitle" | "season" | "episodes" | "absolute" | "alternativeTitle">,
+  query: Pick<TvWantedQuery, "seriesTitle" | "season" | "episodes" | "absolute">,
   releaseTitle: string,
 ): boolean {
   return tvFactsMatch(query, tvReleaseFacts(releaseTitle), releaseTitle);
@@ -462,7 +438,7 @@ export function tvReleaseMatches(
 
 /** Match against facts already parsed by the caller. */
 export function tvFactsMatchRelease(
-  query: Pick<TvWantedQuery, "seriesTitle" | "season" | "episodes" | "absolute" | "alternativeTitle">,
+  query: Pick<TvWantedQuery, "seriesTitle" | "season" | "episodes" | "absolute">,
   facts: TvReleaseFacts,
   releaseTitle: string,
 ): boolean {

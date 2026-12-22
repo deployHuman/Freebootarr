@@ -83,7 +83,6 @@ export function radioLocaleFor(
     radioCountry: stringDraft(all, drafts, "radio.country"),
     radioLanguage: stringDraft(all, drafts, "radio.language"),
     discoverRegion: stringDraft(all, drafts, "discover.region"),
-    discoverLanguage: stringDraft(all, drafts, "discover.language"),
   });
 }
 

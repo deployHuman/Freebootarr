@@ -214,7 +214,7 @@ test("a localized display title falls back to the original title for the site se
         : { candidates: [] };
     },
   });
-  assert.deepEqual(queries, ["Hot Shots! Höjdarna!", "Hot Shots!"]);
+  assert.deepEqual(queries, ["Hot Shots!"], "the indexer query uses the original title");
   assert.equal(result.outcome, "available");
   assert.equal(result.items[0]?.approved, 1);
 });
@@ -259,11 +259,7 @@ test("a localized TV title falls back to the original title for the site search"
         : { candidates: [] };
     },
   });
-  assert.deepEqual(queries, [
-    "Den Lokaliserade Serien",
-    "Den Lokaliserade Serien S1",
-    "The Localized Show",
-  ]);
+  assert.deepEqual(queries, ["The Localized Show"], "the indexer query uses the original title");
   assert.equal(result.outcome, "available");
   assert.equal(result.items[0]?.approved, 1);
 });

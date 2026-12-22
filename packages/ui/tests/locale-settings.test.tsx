@@ -253,9 +253,11 @@ test("the settings page names each discover category for what it controls", asyn
   fireEvent.click(within(categories).getByRole("button", { name: "Connections" }));
   const providerTabs = within(screen.getByRole("group", { name: "Provider settings" }));
   fireEvent.click(providerTabs.getByRole("button", { name: "Metadata" }));
-  const language = await screen.findByRole<HTMLSelectElement>("combobox", { name: "TMDB language" });
+  const language = await screen.findByRole<HTMLSelectElement>("combobox", {
+    name: "Language on media titles",
+  });
   assert.equal(language.value, "en-US");
-  assert.equal(screen.queryByRole("textbox", { name: "TMDB language" }), null);
+  assert.equal(screen.queryByRole("textbox", { name: "Language on media titles" }), null);
   assert.ok(screen.getByRole("heading", { name: "TMDB" }));
 
   fireEvent.click(within(categories).getByRole("button", { name: "Media" }));

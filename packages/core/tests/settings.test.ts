@@ -1377,6 +1377,14 @@ test("discover region and language are typed pickers, not free text", () => {
   assert.equal(language.scope, "shared");
   assert.equal(language.values, null);
   assert.equal(language.allowEmpty, false);
+  assert.equal(language.default, "en-US", "media titles default to English");
+  assert.match(language.help ?? "", /dashboard interface/i);
+  assert.match(language.help ?? "", /indexers search/i);
+
+  const originalTitles = described("discover.display_original_titles");
+  assert.equal(originalTitles.kind, "boolean");
+  assert.equal(originalTitles.group, "tmdb");
+  assert.equal(originalTitles.default, false);
 
   const spacing = described("discover.tmdb_request_interval_ms");
   assert.equal(spacing.group, "tmdb");

@@ -1,5 +1,6 @@
 import {
   cardFromScreenTitle,
+  effectiveSettings,
   mapScreenSeasonsFromPayload,
   mapScreenTitle,
   ScreenDiscoverService,
@@ -42,7 +43,13 @@ export async function resolveCardDetails(
 ): Promise<{ card: DiscoverCard; title: ScreenTitle; seasons: ScreenSeason[] }> {
   const kind = media === "movie" ? "movie" : "series";
   const raw = await callProvider(() => tmdb.screenDetails(kind, tmdbId));
-  const title = await callProvider(async () => mapScreenTitle(kind, raw));
+  const mapped = await callProvider(async () => mapScreenTitle(kind, raw));
+  const title =
+    effectiveSettings().discover.display_original_titles &&
+    mapped.originalTitle !== null &&
+    mapped.originalTitle.trim() !== ""
+      ? { ...mapped, title: mapped.originalTitle }
+      : mapped;
   const card = cardFromScreenTitle(title);
   const seasons =
     media === "tv"

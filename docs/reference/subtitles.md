@@ -38,8 +38,8 @@ The provider settings are owned by `config/` and the settings store:
   fetch routes still require an explicit apply.
 - `subtitles.providers` — ordered provider ids; unconfigured providers are
   skipped. Empty uses the built-in order.
-- `subtitles.languages` — ordered BCP-47 tags. Empty follows Discover → Language
-  without its region.
+- `subtitles.languages` — ordered BCP-47 tags. Empty follows the language on media
+  titles without its region.
 - `subtitles.hearing_impaired` / `subtitles.forced` — `avoid`, `allow` or
   `prefer`; both default to `avoid`.
 - `subtitles.include_machine_translated` / `subtitles.include_ai_translated` —

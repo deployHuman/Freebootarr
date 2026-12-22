@@ -15,7 +15,7 @@ export const NOTIFICATION_SPECS: Readonly<Record<string, SettingSpecEntry>> = {
     group: "subtitles",
     itemKind: "language",
     help:
-      "Ordered subtitle language tags such as en or sv-SE. Empty follows Discover → Language without its region.",
+      "Ordered subtitle language tags such as en or sv-SE. Empty follows the language on media titles without its region. This controls subtitle files only; it does not change the dashboard interface or indexer searches.",
   },
   "notifications.webhook_url": {
     kind: "text",

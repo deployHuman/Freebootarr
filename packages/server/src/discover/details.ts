@@ -4,6 +4,7 @@ import {
   DISCOVER_CARD_STATE,
   discoverStateOf,
   discoverTitleFacts,
+  effectiveSettings,
   isImdbTitleId,
   mapScreenTitle,
   ProviderError,
@@ -86,9 +87,18 @@ export async function handleDetails(response: ServerResponse, url: URL, deps: Di
   );
   const statuses = await wantedCardStatuses(deps);
   const wantedStatus = statuses.get(key);
+  const displayOriginalTitles = effectiveSettings().discover.display_original_titles;
+  const shownTitleOf = (title: string, originalTitle: string | null): string =>
+    displayOriginalTitles && originalTitle !== null && originalTitle.trim() !== ""
+      ? originalTitle
+      : title;
   const recommendations = details.recommendations
     .filter((card) => card.catalogKey !== key)
-    .map((card) => withCardStatus({ ...card, state: discoverStateOf(card, snapshot) }, statuses))
+    .map((card) => withCardStatus({
+      ...card,
+      title: shownTitleOf(card.title, card.originalTitle),
+      state: discoverStateOf(card, snapshot),
+    }, statuses))
     .filter((card) => card.state !== DISCOVER_CARD_STATE.dismissed);
   const { title, originalTitle, year, overview, genres, runtimeMinutes } = details.title;
   send(response, 200, {
@@ -98,7 +108,7 @@ export async function handleDetails(response: ServerResponse, url: URL, deps: Di
     providerId: tmdbId,
     subjectKind,
     subjectId: `tmdb:${tmdbId}`,
-    title,
+    title: shownTitleOf(title, originalTitle),
     originalTitle,
     year,
     overview,

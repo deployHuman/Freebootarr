@@ -240,7 +240,8 @@ export function settingLabel(setting: SettingsDescription): string {
     case "radio.stations": return "Radio stations";
     case "radio.station_labels": return "Station labels";
     case "radio.country": return "Radio country";
-    case "radio.language": return "Radio language";
+    case "radio.language": return "Radio station language";
+    case "subtitles.languages": return "Subtitle languages";
     case "radio.min_plays": return "Minimum plays";
     case "artwork.enabled": return "Cache artwork locally";
     case "metrics.enabled": return "Serve Prometheus metrics";

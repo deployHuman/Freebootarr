@@ -275,14 +275,6 @@ test("movie query parsing and release matching use title, year and provider id",
   );
   assert.equal(core.movieReleaseMatches(query, "Other Film 2026 2160p WEB-DL"), false);
   assert.equal(
-    core.movieReleaseMatches(
-      { title: "Hot Shots! Höjdarna!", year: 1991, alternativeTitle: "Hot Shots!" },
-      "Hot.Shots.1991.1080p.BluRay.x264-GRP",
-    ),
-    true,
-    "the original title alternative matches a release named that way",
-  );
-  assert.equal(
     core.movieReleaseYearOf("You Can See Everything 2026 REPACK 2160p AMZN WEB-DL DV HDR H 265-CHORTLE"),
     2026,
   );
@@ -380,7 +372,7 @@ test("a localized wanted title searches the original title when the display quer
         : { candidates: [] };
     },
   });
-  assert.deepEqual(queries, ["Hot Shots! Höjdarna!", "Hot Shots!"]);
+  assert.deepEqual(queries, ["Hot Shots!"], "the indexer query uses the original title");
   assert.equal(added.item.originalTitle, "Hot Shots!");
   assert.equal(report.items[0]?.outcome, "preview");
   assert.equal(report.items[0]?.selected?.title, "Hot.Shots.1991.1080p.BluRay.x264-GRP");

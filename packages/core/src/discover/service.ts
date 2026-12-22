@@ -30,6 +30,8 @@ import { messageOf } from "../errors.js";
 export interface DiscoverShelfSettings {
   readonly region: string;
   readonly language: string;
+  /** Swap each card's localized title for the provider's original title. */
+  readonly displayOriginalTitles?: boolean;
   readonly shelfSize: number;
   readonly newSeriesDays: number;
 }
@@ -46,6 +48,7 @@ export interface DiscoverSearchOptions {
   readonly query: string;
   readonly genre?: number | null;
   readonly language: string;
+  readonly displayOriginalTitles?: boolean;
   readonly limit: number;
   readonly page?: number;
   readonly state: DiscoverStateSnapshot;
@@ -239,6 +242,20 @@ function visibleCards(
   return out;
 }
 
+function displayedCards(
+  cards: readonly DiscoverCard[],
+  displayOriginalTitles: boolean | undefined,
+): readonly DiscoverCard[] {
+  if (displayOriginalTitles !== true) return cards;
+  return cards.map((card) =>
+    card.originalTitle !== null &&
+    card.originalTitle.trim() !== "" &&
+    card.originalTitle !== card.title
+      ? { ...card, title: card.originalTitle }
+      : card,
+  );
+}
+
 export class ScreenDiscoverService {
   private readonly tmdb: TmdbProvider;
   private readonly now: () => number;
@@ -376,7 +393,7 @@ export class ScreenDiscoverService {
         label: definition.label,
         description: definition.description,
         cards: visibleCards(
-          loaded.cards,
+          displayedCards(loaded.cards, options.displayOriginalTitles),
           options.state,
           options.genre ?? null,
           options.shelfSize,
@@ -431,7 +448,12 @@ export class ScreenDiscoverService {
       shelfId: definition.id,
       label: definition.label,
       description: definition.description,
-      cards: visibleCards(loaded.cards, options.state, null, loaded.cards.length),
+      cards: visibleCards(
+        displayedCards(loaded.cards, options.displayOriginalTitles),
+        options.state,
+        null,
+        loaded.cards.length,
+      ),
       error: loaded.error,
       stale: loaded.stale,
       page: loaded.page,
@@ -465,7 +487,12 @@ export class ScreenDiscoverService {
       media: options.media,
       query,
       selectedGenre: options.genre ?? null,
-      cards: visibleCards(mapped.cards, options.state, options.genre ?? null, options.limit),
+      cards: visibleCards(
+        displayedCards(mapped.cards, options.displayOriginalTitles),
+        options.state,
+        options.genre ?? null,
+        options.limit,
+      ),
       page: mapped.page,
       totalPages: mapped.totalPages,
       hasMore: mapped.totalPages > mapped.page,

@@ -1,4 +1,4 @@
-import { num, en, regionOf, languageOf, scopedTo, inGroup, DISCOVER_SETTING_KEYS, SETTINGS_GROUPS } from "./spec.js";
+import { num, en, bool, regionOf, languageOf, scopedTo, inGroup, DISCOVER_SETTING_KEYS, SETTINGS_GROUPS } from "./spec.js";
 import { DEFAULT_LANGUAGE_TAG } from "../locales.js";
 
 /**
@@ -18,7 +18,15 @@ export const discover = Object.freeze({
     languageOf(
       DISCOVER_SETTING_KEYS.language,
       DEFAULT_LANGUAGE_TAG,
-      "Language tag TMDB returns titles, overviews and genres in, for Discover and metadata lookups.",
+      "Language TMDB returns media titles, overviews and genres in for Discover and metadata lookups. Defaults to English (en-US); it does not change the dashboard interface and never changes how indexers search, which always uses the title's original name.",
+    ),
+  ),
+  displayOriginalTitles: inGroup(
+    SETTINGS_GROUPS.tmdb,
+    bool(
+      DISCOVER_SETTING_KEYS.displayOriginalTitles,
+      false,
+      "Show each movie or show's original-language title in Discover instead of the localized title; overviews and other metadata keep the selected language. Does not affect indexer searches, which always use the original title.",
     ),
   ),
   tmdbRequestIntervalMs: inGroup(
