@@ -45,7 +45,7 @@ The response is:
 | `provider` | at least one enabled download-client row; a disabled row does not count | yes |
 | `site` | at least one enabled site row; a disabled row does not count | yes |
 | `library` | the library has at least one row | **no** — informational |
-| `lookups` | TMDb and AcoustID are configured in Settings → Providers → Metadata; MusicBrainz is ready by default | **no** — informational |
+| `lookups` | TMDb and AcoustID are configured in Settings → Connections → Metadata; MusicBrainz is ready by default | **no** — informational |
 
 `library` does not block on purpose. A fresh install legitimately has no library
 rows: a row is evidence that an import placed a file, and asking an operator to
@@ -68,7 +68,7 @@ dashboard.
 ## The wizard
 
 The welcome screen opens at `/` on a fresh install and is always available at
-`/setup/`, linked from Settings → Settings tools rather than the primary
+`/setup/`, linked from the Settings overview rather than the primary
 navigation so it is not mistaken for a day-to-day destination. **Get started**
 opens optional discovery. For an existing setup,
 **Continue setup** follows the server’s next failing check. The checklist also
@@ -85,8 +85,7 @@ A first-run welcome also fills the display time zone from the visitor's
 browser (the IANA name from `Intl.DateTimeFormat().resolvedOptions()`) when
 `general.timezone` still has no override. It writes the zone through
 `PATCH /api/settings` with the note "detected from the browser in /setup", names
-the applied zone on the welcome screen and links to Settings → Instance
-identity.
+the applied zone on the welcome screen and links to Settings → Server → Instance identity.
 An existing override is never replaced (including one applied by a settings
 import), a browser zone already equal to the default is not written, and a
 returning install neither reads settings for this nor writes anything.
@@ -103,7 +102,7 @@ settings, and it holds the
 `library.fingerprint` switch. Seeing a stored write-only key is impossible by
 design: the row says **Configured**, and the only actions are replace and the
 explicit **Remove** that sends a blank. **Skip for now** writes nothing. The
-same editor is available later under Settings → Providers → Metadata. The services,
+same editor is available later under Settings → Connections → Metadata. The services,
 their links and the fallback when each is absent are in
 [online-lookups.md](online-lookups.md).
 
@@ -124,7 +123,7 @@ still an *indexer* internally; the split is deliberate. Setup asks for the
 site, its name, address and credential
 only: protocol and privacy come from the chosen site or its catalogue entry
 (`public` for a generic endpoint), and the optional knobs keep their defaults
-until they are edited in **Settings → Providers → Indexers**. The list offers the sites this build can
+until they are edited in **Settings → Connections → Indexers**. The list offers the sites this build can
 search first and the generic Torznab/Newznab adapters after them. Importing from
 an app someone already runs lives on the Discovery step, not here, so there is
 one import door rather than two. The step can be skipped; search reports that no
@@ -138,7 +137,7 @@ a type off removes its tab without clearing a stored root. Choosing **Use one
 folder for all media** considers enabled types only, so a stale root on a
 disabled type cannot decide the layout or be cleared by the switch. When all
 three are off the step says that only downloads will be managed and that a type
-can be turned back on in Settings → Media. Setup can still be ready with roots
+can be turned back on in Settings → Music / Movies / TV → Library & quality. Setup can still be ready with roots
 and a client.
 
 The **Folders** step no longer offers one flat list of every directory. Each

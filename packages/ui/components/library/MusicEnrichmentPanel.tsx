@@ -180,7 +180,7 @@ export function MusicEnrichmentPanel({ onChanged }: { onChanged: () => void }) {
         queued === 0
           ? `No untracked albums were queued (${plural(matched, "album")} with files are already tracked).`
           : `Queued ${plural(queued, "album")} for music enrichment (${plural(matched, "album")} with files). ` +
-              "The music-enrich job processes queued albums in the background; see Settings → Scheduled tasks for its next run.",
+              "The music-enrich job processes queued albums in the background; see Settings → Downloads & import → Schedule for its next run.",
       );
       queue.reload();
     } catch (failure) {
@@ -290,7 +290,7 @@ export function MusicEnrichmentPanel({ onChanged }: { onChanged: () => void }) {
           {!data.writeTags && (
             <p className="small muted" style={{ margin: 0 }}>
               Embedded tags are refused until <code>music.write_tags</code> is on under Settings →
-              Music.
+              Music → Metadata &amp; artwork.
             </p>
           )}
 

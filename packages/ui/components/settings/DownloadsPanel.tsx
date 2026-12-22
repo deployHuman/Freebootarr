@@ -7,6 +7,8 @@ import { useApi } from "../../lib/useApi";
 import type { ProvidersResponse, SettingsDescription } from "../../lib/types";
 import { Providers } from "../Providers";
 import { DownloadFoldersCard } from "./DownloadFoldersCard";
+import { ScheduledTasksPanel, type JobSettingBinding } from "./ScheduledTasksPanel";
+import { groupSubtitle, groupTitle } from "./settings-page-model";
 import {
   Button,
   Card,
@@ -21,7 +23,7 @@ import {
   queueTargetLabel,
   type IntegrationsPayload,
 } from "../downloads/clientTargets";
-import { tabsFor } from "../../lib/settingsCategories";
+import { categoryOf, tabsFor } from "../../lib/settingsCategories";
 
 interface CategoriesPayload {
   categories: string[];
@@ -37,13 +39,19 @@ export function DownloadsPanel({
   onTabChange,
   rows,
   renderSetting,
+  jobSetting,
 }: {
   activeTab: string;
   onTabChange: (tab: string) => void;
   rows: readonly SettingsDescription[];
   renderSetting: (setting: SettingsDescription) => ReactNode;
+  jobSetting?: (setting: SettingsDescription) => JobSettingBinding;
 }) {
   const tabs = tabsFor("downloads");
+  const rowsFor = (tabId: string): SettingsDescription[] => {
+    const groups = tabs.find((tab) => tab.id === tabId)?.groups ?? [];
+    return rows.filter((setting) => groups.includes(categoryOf(setting.scope, setting.group)));
+  };
   const providers = useApi<ProvidersResponse>("/api/providers?kind=download-client");
   const integrations = useApi<IntegrationsPayload>("/api/integrations");
 
@@ -183,12 +191,41 @@ export function DownloadsPanel({
             </p>
           )}
         </>
+      ) : activeTab === "schedule" ? (
+        <Card
+          title={groupTitle("jobs", "shared")}
+          subtitle={groupSubtitle("jobs", "shared")}
+        >
+          {jobSetting === undefined ? (
+            <Empty title="No scheduled tasks" />
+          ) : (
+            <ScheduledTasksPanel
+              settings={rowsFor("schedule")}
+              renderSetting={renderSetting}
+              jobSetting={jobSetting}
+            />
+          )}
+        </Card>
+      ) : activeTab === "import" ? (
+        <Card
+          title={groupTitle("import", "shared")}
+          subtitle={groupSubtitle("import", "shared")}
+        >
+          {rowsFor("import").length === 0 ? (
+            <Empty title="No import settings" />
+          ) : (
+            rowsFor("import").map((setting) => renderSetting(setting))
+          )}
+        </Card>
       ) : (
-        <Card title="Download policy" subtitle="When a download is given up on.">
-          {rows.length === 0 ? (
+        <Card
+          title="Download policy"
+          subtitle="When a download is given up on, and how many attempts to make."
+        >
+          {rowsFor("policy").length === 0 ? (
             <Empty title="No download settings" />
           ) : (
-            rows.map((setting) => renderSetting(setting))
+            rowsFor("policy").map((setting) => renderSetting(setting))
           )}
         </Card>
       )}

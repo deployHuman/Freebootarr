@@ -178,7 +178,7 @@ export function ClientQueue({
           : (
             <div className={styles.emptyPad}>
               <Empty title="No qBittorrent clients">
-                Add one in <Link href={CLIENTS_HREF}>Settings → Downloads → Clients</Link>.
+                Add one in <Link href={CLIENTS_HREF}>Settings → Downloads & import → Clients</Link>.
               </Empty>
             </div>
           )

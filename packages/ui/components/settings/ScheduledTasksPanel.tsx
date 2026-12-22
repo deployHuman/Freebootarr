@@ -356,7 +356,7 @@ function JobRow({
 }
 
 /**
- * Settings → Scheduled tasks: the single home for the scheduler, job
+ * Settings → Downloads & import → Schedule: the single home for the scheduler, job
  * configuration and each job's latest attempts. Each job is one compact row
  * with its enable switch on the side; expanding the row reveals the facts,
  * manual actions, recent runs and the schedule editor, whose helpers appear

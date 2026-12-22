@@ -158,7 +158,7 @@ export default function DiscoverPage() {
           <Loading label="Loading Discover" />
         ) : requestedDisabled ? (
           <Empty title={`${requestedMediaLabel} is not enabled`}>
-            Enable this media type in <Link href="/setup">Setup</Link> or Settings → Media before
+            Enable this media type in <Link href="/setup">Setup</Link> or Settings → Music / Movies / TV → Library & quality before
             discovering it.
           </Empty>
         ) : active === null ? (

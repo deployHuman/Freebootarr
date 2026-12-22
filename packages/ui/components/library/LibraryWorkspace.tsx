@@ -142,7 +142,7 @@ export function LibraryWorkspace() {
 
         {panel === "collection" && requestedMediaDisabled ? (
           <Empty title={`${requestedMediaLabel} is not enabled`}>
-            Enable this media type in <Link href="/setup">Setup</Link> or Settings → Media before
+            Enable this media type in <Link href="/setup">Setup</Link> or Settings → Music / Movies / TV → Library & quality before
             browsing its library.
           </Empty>
         ) : collectionMounted && <div hidden={panel !== "collection"}>

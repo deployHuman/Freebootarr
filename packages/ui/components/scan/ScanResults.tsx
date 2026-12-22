@@ -37,7 +37,7 @@ export function TemplateGuide({ settings }: { settings: readonly SettingsDescrip
           </li>
         ))}
       </ul>
-      {templates[0]?.help ?? ""} Change them in Settings → Music / Movies / TV → Media; a path
+      {templates[0]?.help ?? ""} Change them in Settings → Music / Movies / TV → Library & quality; a path
       is never invented from a missing value, so a template that names one refuses rather than
       writing "undefined" into a name.
     </div>

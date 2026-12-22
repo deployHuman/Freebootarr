@@ -93,7 +93,7 @@ the credential to be re-entered.
 
 ## The page
 
-Settings → Encryption shows three blocks: the key (fingerprint, source, path,
+Settings → Server → Encryption at rest shows three blocks: the key (fingerprint, source, path,
 created, archived keys), coverage (sealed, plaintext, unreadable, with **Verify
 now** and **Seal plaintext rows**), and rotation (a typed confirmation, a dry
 run that says how many secrets will be re-sealed, then the real run; **Adopt

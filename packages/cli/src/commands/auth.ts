@@ -2,7 +2,7 @@
  * `auth status`: is the guard on, and who is asking?
  *
  * One command, because the answer is one route. It is the terminal's version of
- * what the Settings → Access panel shows, and the shape is the reason the route exists: a
+ * what the Settings → Server → Access panel shows, and the shape is the reason the route exists: a
  * client can ask before presenting a key, so "is auth enabled here" is an answer
  * rather than an inference from a 401.
  *

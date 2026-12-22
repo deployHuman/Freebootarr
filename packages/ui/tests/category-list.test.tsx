@@ -13,6 +13,7 @@ import {
   installFetch,
   json,
   overviewFixture,
+  setupFixture,
   type FetchCall,
   type FetchStub,
 } from "./support";
@@ -92,6 +93,7 @@ function settingsResponse(rows: SettingsDescription[]): Record<string, unknown> 
 
 function shell(call: FetchCall): Response | null {
   if (call.url === "/api/overview") return json(overviewFixture());
+  if (call.url === "/api/setup") return json(setupFixture());
   if (call.url === "/api/features") {
     return json({ counts: { ready: 0, partial: 0, planned: 0 }, features: [] });
   }

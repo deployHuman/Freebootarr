@@ -120,7 +120,7 @@ function decisionNarrative(input: DecisionNarrativeInput): DecisionNarrative {
       return {
         title: `Below floor: “${subject}”`,
         explanation:
-          "Discovery scored this release below the minimum score, so it was recorded but not published. Adjust the minimum score under Settings → Scoring if this cut is wrong.",
+          "Discovery scored this release below the minimum score, so it was recorded but not published. Adjust the minimum score under Settings → Media → Scoring if this cut is wrong.",
         outcomeName: "below floor",
       };
     case DECISION_OUTCOME.rejected:

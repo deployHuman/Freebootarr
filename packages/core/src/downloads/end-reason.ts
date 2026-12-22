@@ -48,7 +48,7 @@ export interface GrabEndReasonDescription {
   readonly hint: string | null;
 }
 
-const CLIENT_SETTINGS = "Settings → Downloads → Clients";
+const CLIENT_SETTINGS = "Settings → Downloads & import → Clients";
 
 const SEND_REFUSALS: Readonly<Record<ClientErrorKind, { label: string; hint: string | null }>> = {
   auth: {

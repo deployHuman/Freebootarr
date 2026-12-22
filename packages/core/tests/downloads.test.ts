@@ -977,7 +977,7 @@ test("an end reason code becomes a sentence and a next step", () => {
 
   const auth = describeGrabEndReason("send-refused:auth");
   assert.match(auth?.label ?? "", /refused the sign-in/);
-  assert.match(auth?.hint ?? "", /Settings → Downloads → Clients/);
+  assert.match(auth?.hint ?? "", /Settings → Downloads & import → Clients/);
 
   const stalled = describeGrabEndReason("stalled-too-long");
   assert.match(stalled?.label ?? "", /stalled with no progress/);

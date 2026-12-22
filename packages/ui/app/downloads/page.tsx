@@ -304,7 +304,7 @@ export default function DownloadsPage() {
       or <span className="mono">freebootarr downloads grab</span> in a terminal. It is kept
       current by the <span className="mono">download-poll</span> job, and a finished grab with
       a linked decision is placed by the <span className="mono">import-poll</span> job. A client
-      added in <Link href="/settings?scope=shared&category=downloads&tab=clients">Settings → Downloads → Clients</Link>{" "}
+      added in <Link href="/settings?scope=shared&category=downloads&tab=clients">Settings → Downloads & import → Clients</Link>{" "}
       receives the grab.
     </>
   );

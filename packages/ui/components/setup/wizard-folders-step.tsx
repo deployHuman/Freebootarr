@@ -93,7 +93,7 @@ export function FoldersStep({ state }: { state: SetupWizardState }) {
         )}
         {media.data !== null && enabledTypes.length === 0 && (
           <p className="setup-hint">
-            Only downloads will be managed. Turn a type back on in Settings → Media.
+            Only downloads will be managed. Turn a type back on in Settings → Music / Movies / TV → Library & quality.
           </p>
         )}
         <p className="setup-hint">

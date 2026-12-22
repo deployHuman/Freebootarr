@@ -1,15 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import type { ApiState } from "../../../lib/useApi";
 import type { SettingsChange, SettingsResponse } from "../../../lib/types";
-import { SettingsExport } from "../../SettingsExport";
 import { AuditValue } from "../AuditValue";
-import { EncryptionCard } from "../EncryptionCard";
 import { EventLogPanel } from "../EventLogPanel";
 import { RecoveryPanel } from "../RecoveryPanel";
 import { Button, Card, Empty, Table, formatDate } from "../../ui";
-import styles from "../settings.module.css";
 import type { SettingsPageView } from "./types";
 
 export function SettingsPanes({
@@ -24,7 +20,7 @@ export function SettingsPanes({
   return (
     <>
       {view.visible.length === 0 &&
-        !view.showingTools &&
+        !view.showingOverview &&
         !view.showingRecovery &&
         !view.showingEvents &&
         !view.showingAudit &&
@@ -51,28 +47,6 @@ export function SettingsPanes({
               Every setting is shared for now; nothing in this scope is separate yet.
             </Empty>
           )}
-        </Card>
-      )}
-      {view.showingTools && (
-        <Card title="Settings tools">
-          <div className="stack">
-            <EncryptionCard />
-            <SettingsExport />
-            <div className={`${styles.tool} row`}>
-              <Link className="button small" href="/setup">Setup wizard</Link>
-              <span className="small muted">
-                Re-run the startup wizard to add roots, a download client or a site. Your
-                settings change only when you save a step.
-              </span>
-            </div>
-            <div className={`${styles.tool} row`}>
-              <Link className="button small" href="/events">Delivery status</Link>
-              <span className="small muted">
-                Check notification delivery or send a test on Events. Configure the webhook
-                and its events in the Notifications category.
-              </span>
-            </div>
-          </div>
         </Card>
       )}
       {view.showingRecovery && settings !== null && (

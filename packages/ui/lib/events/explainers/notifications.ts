@@ -24,7 +24,7 @@ export const explainNotifications: EventExplainer = (event, payload, eventClass)
     subclass: "Notification · delivery failed",
     title: "Webhook delivery failed",
     explanation:
-      "The notification webhook refused or could not receive an event. Delivery moved past it so one bad delivery cannot block the rest; check the webhook under Settings → Notifications.",
+      "The notification webhook refused or could not receive an event. Delivery moved past it so one bad delivery cannot block the rest; check the webhook under Settings → Connections → Notifications.",
     facts: facts.toArray(),
     actions: [NOTIFICATION_SETTINGS_ACTION, EVENTS_ACTION],
     decision: null,

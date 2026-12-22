@@ -46,7 +46,7 @@ export function SitesStep({ state }: { state: SetupWizardState }) {
       </div>
       <Providers kind="site" inSetup />
       <p className="setup-hint">
-        You can skip this and add one later in Settings → Providers → Indexers. Search stays off until a site is
+        You can skip this and add one later in Settings → Connections → Indexers. Search stays off until a site is
         enabled.
       </p>
     </div>

@@ -12,7 +12,7 @@ on when its credential exists (Deezer needs none).
 | *(no leaf)* | — | MusicBrainz needs a contact, but it identifies the program rather than the operator: the resolver supplies `https://github.com/deployHuman/Freebootarr` and `FREEBOOTARR_CONTACT_URL` is the one override a fork may set |
 | `lookups.tmdb_api_key` | text, write-only | TMDb movie/series search, details, and online posters. Either the **v3 API Key** or the **v4 Read Access Token**: the value's shape decides whether it travels as `?api_key=` or as an `Authorization: Bearer` header |
 | `lookups.omdb_api_key` | text, write-only | Additional title ratings from OMDb, only on opening a movie/show detail with an IMDb ID; no direct Rotten Tomatoes lookup |
-| `lookups.fanarttv_api_key` | text, write-only | Optional Fanart.tv artwork for film and TV metadata writes: banners, clearart, disc art, landscapes and extra logos. Without it TMDB poster, fanart and clearlogo are still written. Run Library → Metadata & artwork to refresh and preview-write; the Fanart.tv row is on Settings → Providers → Metadata. Free key from https://fanart.tv/get-an-api-key/ |
+| `lookups.fanarttv_api_key` | text, write-only | Optional Fanart.tv artwork for film and TV metadata writes: banners, clearart, disc art, landscapes and extra logos. Without it TMDB poster, fanart and clearlogo are still written. Run Library → Metadata & artwork to refresh and preview-write; the Fanart.tv row is on Settings → Connections → Metadata. Free key from https://fanart.tv/get-an-api-key/ |
 | `lookups.acoustid_api_key` | text, write-only | The fingerprint rung through AcoustID. Free, and needs a MusicBrainz account |
 | `lookups.musicbrainz_base_url` | text, readable, optional | A MusicBrainz-compatible web service base URL (a mirror or local proxy). Blank keeps `https://musicbrainz.org/ws/2`; `FREEBOOTARR_MUSICBRAINZ_BASE_URL` is the fallback when the setting is blank. Only an absolute http(s) URL or blank is accepted, and changing it rebuilds the provider |
 | `library.fingerprint` | boolean, default on | Whether a scan may use the fingerprint rung at all; it still needs `fpcalc` and the key above |
@@ -28,7 +28,7 @@ CDN. An outage answers an empty list, and the lookup never delays MusicBrainz.
 The subtitle provider credentials — `lookups.opensubtitles_api_key`,
 `lookups.opensubtitles_username` and `lookups.opensubtitles_password` — are the
 same pattern and are used by the provider-agnostic subtitle lookup described in
-[subtitles.md](subtitles.md). They are edited on Settings → Providers →
+[subtitles.md](subtitles.md). They are edited on Settings → Connections →
 Subtitles.
 
 The API keys are declared `writeOnly`. `GET /api/settings` returns `""` for a
@@ -166,7 +166,7 @@ one of them.
 
 ## The fingerprint rung
 
-`library.fingerprint` defaults on and is edited on Settings → Providers → Metadata,
+`library.fingerprint` defaults on and is edited on Settings → Connections → Metadata,
 not duplicated as a Music → Library row. A scan records
 `fingerprint-unavailable: <reason>` when `fpcalc` is missing or the AcoustID key
 is blank; it never skips the rung silently. The per-scan request flag and
@@ -183,7 +183,7 @@ same report.
 
 Setup → External lookups is the credential step, and it never blocks `ready`.
 MusicBrainz has no credential field: its contact is the program's own address.
-The optional **MusicBrainz API address** is on Settings → Providers → Metadata
+The optional **MusicBrainz API address** is on Settings → Connections → Metadata
 only; it validates as an absolute http(s) URL (client and server), and its
 **Save address** action writes it alone while **Use official host** sends the
 blank that removes the override. A stored key
@@ -207,8 +207,8 @@ lookup); AcoustID uses one fixed public track lookup with the
 the payload cache so it reports the key being tested now.
 
 MusicBrainz needs no button: the default contact is visible and the provider's
-own 503 reason is enough. The same editor is on Settings → Providers → Metadata,
+own 503 reason is enough. The same editor is on Settings → Connections → Metadata,
 including every probe and the fingerprint switch, and the CLI reaches the
 leaves through the settings commands. No dashboard action needs a second route.
-The old `/lookup` page was removed with no redirect; Settings → Providers →
+The old `/lookup` page was removed with no redirect; Settings → Connections →
 Metadata is its only home.

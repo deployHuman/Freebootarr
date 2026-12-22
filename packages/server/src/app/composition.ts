@@ -237,7 +237,7 @@ export function composeApp(options: AppOptions): AppDeps {
                 reason:
                   fanart !== null
                     ? null
-                    : "Optional. Set a Fanart.tv API key under Settings → Providers → Metadata to add banners, clearart, disc art and landscapes.",
+                    : "Optional. Set a Fanart.tv API key under Settings → Connections → Metadata to add banners, clearart, disc art and landscapes.",
               },
             ]),
         { id: "cover-art-archive", available: true, reason: null },

@@ -1,11 +1,13 @@
 "use client";
 
+import { Fragment } from "react";
 import { Shell } from "../../components/Shell";
 import { AccessPanel } from "../../components/settings/AccessPanel";
 import { SettingsCategories } from "../../components/settings/page/SettingsCategories";
 import { SettingsCategoryRail } from "../../components/settings/page/SettingsCategoryRail";
 import { SettingsNotices } from "../../components/settings/page/SettingsNotices";
 import { SettingsPanes } from "../../components/settings/page/SettingsPanes";
+import { SettingsSaveBar } from "../../components/settings/page/SettingsSaveBar";
 import { SettingsScopeTabs } from "../../components/settings/page/SettingsScopeTabs";
 import { SettingsToolbar } from "../../components/settings/page/SettingsToolbar";
 import { useSettingsPage } from "../../components/settings/page/settings-page-state";
@@ -17,20 +19,7 @@ export default function SettingsPage() {
   const { settings, view } = page;
 
   return (
-    <Shell
-      title="Settings"
-      subtitle="Change how this server behaves"
-      actions={
-        <Button
-          variant="primary"
-          small
-          onClick={() => void page.save()}
-          disabled={page.busy || page.dirtyCount === 0 || page.invalidCount > 0}
-        >
-          {page.busy ? "Saving…" : `Save${page.dirtyCount > 0 ? ` (${page.dirtyCount})` : ""}`}
-        </Button>
-      }
-    >
+    <Shell title="Settings" subtitle="Change how this server behaves">
       <SettingsScopeTabs
         tabs={page.tabs}
         activeTab={page.activeTab}
@@ -78,8 +67,8 @@ export default function SettingsPage() {
             onClearFilters={page.clearFiltersAndFocus}
           />
 
-          <div className={view.filtering ? undefined : styles.layout}>
-            {!view.filtering && <SettingsCategoryRail view={view} />}
+          <div className={styles.layout}>
+            <SettingsCategoryRail view={view} />
 
             <div className={`${styles.content} stack`}>
               {view.filtering && view.inScope.length > 0 && (
@@ -89,10 +78,38 @@ export default function SettingsPage() {
                   {view.query === "" ? "" : ` matching “${view.query}”`}
                 </p>
               )}
-              <SettingsCategories view={view} categories={page.sortedCategories} />
+              {view.filtering && view.otherScopes.length > 0 && (
+                <p className="small muted">
+                  Also in{" "}
+                  {view.otherScopes.map((match, index) => (
+                    <Fragment key={match.scope}>
+                      {index > 0 ? ", " : ""}
+                      <Button
+                        small
+                        variant="ghost"
+                        onClick={() => page.chooseScope(match.scope)}
+                      >
+                        {page.tabs.find((entry) => entry.id === match.scope)?.label ?? match.scope}{" "}
+                        ({match.count})
+                      </Button>
+                    </Fragment>
+                  ))}
+                </p>
+              )}
+              <SettingsCategories view={view} changedSettings={page.changedSettings} />
               <SettingsPanes view={view} settings={settings.data} history={page.history} />
             </div>
           </div>
+
+          <SettingsSaveBar
+            dirtyCount={page.dirtyCount}
+            pendingCount={page.pendingCount}
+            dirtyPages={page.dirtyPages}
+            invalidCount={page.invalidCount}
+            busy={page.busy}
+            onSave={() => void page.save()}
+            onDiscard={page.discard}
+          />
         </div>
       )}
     </Shell>

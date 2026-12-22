@@ -91,7 +91,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Discover",
     status: "ready",
     summary:
-      "One Discover workspace with Browse and Wanted views, artwork, Grid/List and contextual selection. Open a movie or show for a full-size title page with hero backdrop and logo, large poster, synopsis, tagline, genres, typed metadata facts, cast photo cards, TV seasons, an artwork gallery and recommendations; ratings include an IMDb link, and OMDb needs the operator's own optional key. Music recommendations open a full-size title page showing recorded scoring evidence. Details, Want and Dismiss use the same routes as the CLI. A wanted Browse card and item drawer show the latest acquisition status behind the badge (not searched, no results, no qualifying release, downloading, stalled, import blocked). A TV card's Want button requests the latest aired season and future tracking by default; its action menu adds Want everything (all aired seasons), Want — best quality and Want everything — best quality, and the title page exposes the season mode and best-quality checkbox. Browse shelves page through TMDB: GET /api/discover/shelf returns one shelf page with page/totalPages/hasMore for the infinite scroll (auto-load observed on the Load more control, which stays a keyboard button; cards deduplicated across pages), trending is described as most viewed and searched on TMDB worldwide this week, and a selected genre switches browsing to TMDB's discover filter (popularity order, full pages) shown as a removable genre chip that search also honours. Search is paged too (GET /api/discover/search?page=). A title page offers a manual Check availability button (POST /api/discover/availability): it runs the same indexer search and evaluation as Wanted against a transient wanted item without writing a decision, attempt or wanted item, names which sites answered, reports not-released (with the provider release date and a secondary Search sites anyway), available, below-quality with grouped rejection reasons, or none, and POST /api/discover/fetch adds the title to Wanted (the same metadata, alias, policy and wanted writes as Want) and grabs the chosen candidate with an override decision when it was rejected; nothing on Discover searches indexers until a person presses check or fetch. TV availability follows the title page's latest/all season selector. Discover settings are grouped by consumer — Settings → TMDB (language and request spacing), Settings → Discover shelves (region, shelf size, cache and new-series window) and TV → TV Want — and the region and language fields are validated pickers fed by GET /api/discover/options (TMDB configuration cached with a built-in vocabulary fallback; the browser's own locale is pinned as a suggestion).",
+      "One Discover workspace with Browse and Wanted views, artwork, Grid/List and contextual selection. Open a movie or show for a full-size title page with hero backdrop and logo, large poster, synopsis, tagline, genres, typed metadata facts, cast photo cards, TV seasons, an artwork gallery and recommendations; ratings include an IMDb link, and OMDb needs the operator's own optional key. Music recommendations open a full-size title page showing recorded scoring evidence. Details, Want and Dismiss use the same routes as the CLI. A wanted Browse card and item drawer show the latest acquisition status behind the badge (not searched, no results, no qualifying release, downloading, stalled, import blocked). A TV card's Want button requests the latest aired season and future tracking by default; its action menu adds Want everything (all aired seasons), Want — best quality and Want everything — best quality, and the title page exposes the season mode and best-quality checkbox. Browse shelves page through TMDB: GET /api/discover/shelf returns one shelf page with page/totalPages/hasMore for the infinite scroll (auto-load observed on the Load more control, which stays a keyboard button; cards deduplicated across pages), trending is described as most viewed and searched on TMDB worldwide this week, and a selected genre switches browsing to TMDB's discover filter (popularity order, full pages) shown as a removable genre chip that search also honours. Search is paged too (GET /api/discover/search?page=). A title page offers a manual Check availability button (POST /api/discover/availability): it runs the same indexer search and evaluation as Wanted against a transient wanted item without writing a decision, attempt or wanted item, names which sites answered, reports not-released (with the provider release date and a secondary Search sites anyway), available, below-quality with grouped rejection reasons, or none, and POST /api/discover/fetch adds the title to Wanted (the same metadata, alias, policy and wanted writes as Want) and grabs the chosen candidate with an override decision when it was rejected; nothing on Discover searches indexers until a person presses check or fetch. TV availability follows the title page's latest/all season selector. Discover settings are grouped by consumer — Settings → Connections → Metadata for TMDB (language and request spacing), Settings → Media for Discover shelves (region, shelf size, cache and new-series window) and TV → Wanted limits for TV Want — and the region and language fields are validated pickers fed by GET /api/discover/options (TMDB configuration cached with a built-in vocabulary fallback; the browser's own locale is pinned as a suggestion).",
     route: "/discover",
   },
   {
@@ -218,7 +218,7 @@ export const FEATURES: readonly Feature[] = [
     label: "qBittorrent client",
     status: "ready",
     summary:
-      "Configure and test a provider once in Settings → Downloads → Clients, then inspect its categories and live torrents in Activity → Downloads → In client, or send through the manager. The In client list searches by name, category, tag or hash and filters by state, category and tag, and an existing torrent can be filed under another category through POST /api/qbit/:id/torrents/:hash/category or qbit set-category (the category is created when missing). Existing legacy integrations remain inspectable there.",
+      "Configure and test a provider once in Settings → Downloads & import → Clients, then inspect its categories and live torrents in Activity → Downloads → In client, or send through the manager. The In client list searches by name, category, tag or hash and filters by state, category and tag, and an existing torrent can be filed under another category through POST /api/qbit/:id/torrents/:hash/category or qbit set-category (the category is created when missing). Existing legacy integrations remain inspectable there.",
     route: "/settings",
   },
   {
@@ -245,7 +245,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Torznab sites",
     status: "ready",
     summary:
-      "Capability dialect first: one adapter covers any Torznab/Newznab endpoint, with capped XML and payload validation. Configured in Settings → Providers → Indexers.",
+      "Capability dialect first: one adapter covers any Torznab/Newznab endpoint, with capped XML and payload validation. Configured in Settings → Connections → Indexers.",
     route: "/settings",
     doc: "docs/reference/sites.md",
   },
@@ -273,7 +273,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Media servers",
     status: "ready",
     summary:
-      "Jellyfin, Emby and Plex connections are stored as integration instances in Settings → Providers → Servers, tested through one descriptor-driven route, and read for libraries, search and a library refresh. Jellyfin and Emby also list their users and read one user's favourites; Kodi is recognised and deliberately unavailable.",
+      "Jellyfin, Emby and Plex connections are stored as integration instances in Settings → Connections → Servers, tested through one descriptor-driven route, and read for libraries, search and a library refresh. Jellyfin and Emby also list their users and read one user's favourites; Kodi is recognised and deliberately unavailable.",
     route: "/settings",
   },
   {
@@ -350,7 +350,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Artwork cache",
     status: "ready",
     summary:
-      "A provider poster or cover is fetched once and kept under a content-addressed name in its own directory outside media folders, beside a sidecar recording where it came from and when. A read-only media root still shows art, a catalog page works offline, and a library write copies the cached images instead of downloading them again. Library → Metadata & artwork reports the size, the volume's free space and the age of the oldest image, and offers a bounded backfill and a previewed prune that never removes a referenced image. The cache's enable switch and limits live under Settings → Metadata & artwork.",
+      "A provider poster or cover is fetched once and kept under a content-addressed name in its own directory outside media folders, beside a sidecar recording where it came from and when. A read-only media root still shows art, a catalog page works offline, and a library write copies the cached images instead of downloading them again. Library → Metadata & artwork reports the size, the volume's free space and the age of the oldest image, and offers a bounded backfill and a previewed prune that never removes a referenced image. The cache's enable switch and limits live under Settings → Media → Metadata & artwork.",
     route: "/settings",
     doc: "docs/reference/artwork-cache.md",
   },
@@ -378,7 +378,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Subtitle lookup and sidecar fetching",
     status: "ready",
     summary:
-      "Provider-agnostic subtitle lookup through a normalized search/download port, with OpenSubtitles.com as the first adapter. Settings → Providers → Subtitles holds the write-only API key (or FREEBOOTARR_OPENSUBTITLES_API_KEY), optional account credentials, ordered providers and subtitle languages; empty languages follow Discover → Language. Lookup, preview, apply and undo share /api/subtitles routes and the subtitles CLI commands. The feature is on by default: after a movie or TV import the same service looks up the configured language and writes a media-server sidecar under subtitles.write, and a default-enabled subtitles-fetch job backfills missing sidecars. Only video files are targets; existing sidecars are skipped before the per-run limit, counted as skipped and never emitted as refusals, writes are backed up under .held/subtitles and journaled for hash-checked undo, and real refusals are recorded.",
+      "Provider-agnostic subtitle lookup through a normalized search/download port, with OpenSubtitles.com as the first adapter. Settings → Connections → Subtitles holds the write-only API key (or FREEBOOTARR_OPENSUBTITLES_API_KEY), optional account credentials, ordered providers and subtitle languages; empty languages follow Discover → Language. Lookup, preview, apply and undo share /api/subtitles routes and the subtitles CLI commands. The feature is on by default: after a movie or TV import the same service looks up the configured language and writes a media-server sidecar under subtitles.write, and a default-enabled subtitles-fetch job backfills missing sidecars. Only video files are targets; existing sidecars are skipped before the per-run limit, counted as skipped and never emitted as refusals, writes are backed up under .held/subtitles and journaled for hash-checked undo, and real refusals are recorded.",
     route: "/settings",
     doc: "docs/reference/subtitles.md",
   },
@@ -414,7 +414,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Radio evidence settings",
     status: "ready",
     summary:
-      "Settings → Music → Radio evidence picks source-qualified stations from registered radio directories (Sveriges Radio with play history, Radio Browser as a global directory), suggests the country/language from radio or Discover settings, marks directory-only stations that cannot contribute evidence yet, and applies radio.min_plays to discovery airplay evidence.",
+      "Settings → Music → Taste & radio → Radio evidence picks source-qualified stations from registered radio directories (Sveriges Radio with play history, Radio Browser as a global directory), suggests the country/language from radio or Discover settings, marks directory-only stations that cannot contribute evidence yet, and applies radio.min_plays to discovery airplay evidence.",
     route: "/settings",
   },
   {
@@ -460,7 +460,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Encrypted backup and state restore",
     status: "ready",
     summary:
-      "Settings → Settings tools and the CLI backup commands export three levels: sparse overrides (existing JSON), an encrypted configuration backup with every stored setting and credential, provider, integration, definition and tag, and an encrypted full state archive (consistent SQLite snapshot, encryption keys, logs and local state). Configuration import validates everything before writing and previews by default; full state import validates and stages a restore that the next server start applies before migrations. Passphrases never appear in URLs, logs or responses.",
+      "Settings → Server → Backup & transfer and the CLI backup commands export three levels: sparse overrides (existing JSON), an encrypted configuration backup with every stored setting and credential, provider, integration, definition and tag, and an encrypted full state archive (consistent SQLite snapshot, encryption keys, logs and local state). Configuration import validates everything before writing and previews by default; full state import validates and stages a restore that the next server start applies before migrations. Passphrases never appear in URLs, logs or responses.",
     route: "/settings",
     doc: "docs/reference/backup.md",
   },
@@ -560,7 +560,7 @@ export const FEATURES: readonly Feature[] = [
     label: "API tokens",
     status: "ready",
     summary:
-      "Per-client tokens stored as sha256 and shown once, with scopes, expiry and revocation over HTTP, the dashboard (Settings → Access) and the CLI. Every write records the caller's actor (`token:<prefix>`, or `ui:local` with the switch off).",
+      "Per-client tokens stored as sha256 and shown once, with scopes, expiry and revocation over HTTP, the dashboard (Settings → Server → Access) and the CLI. Every write records the caller's actor (`token:<prefix>`, or `ui:local` with the switch off).",
     route: "/settings",
   },
   {
@@ -578,7 +578,7 @@ export const FEATURES: readonly Feature[] = [
     label: "Scheduler",
     status: "ready",
     summary:
-      "Timed jobs with a run history, a timeout per job and no self-overlap. Each shipped job has a generated enable switch and interval setting; adding a job is one manifest plus its handler. The scheduler, job settings and history live in Settings → Scheduled tasks.",
+      "Timed jobs with a run history, a timeout per job and no self-overlap. Each shipped job has a generated enable switch and interval setting; adding a job is one manifest plus its handler. The scheduler, job settings and history live in Settings → Downloads & import → Schedule.",
     route: "/settings",
   },
   {

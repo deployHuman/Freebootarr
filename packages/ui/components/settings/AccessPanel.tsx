@@ -124,7 +124,7 @@ function tokenState(token: ApiTokenView): { tone: string; label: string } {
 const BLANKET_FALLBACK: readonly TokenScope[] = ["read", "write"];
 
 /**
- * Settings → Access: the single home for the token guard and the tokens that
+ * Settings → Server → Access: the single home for the token guard and the tokens that
  * satisfy it. The guard switch is the only control for `auth.enabled`; the
  * remaining `auth.*` leaves arrive through `renderSetting` so their drafts
  * still save with the Settings page.
@@ -178,7 +178,7 @@ export function AccessPanel({
           {
             key: "auth.enabled",
             value: next,
-            note: `set from Settings → Access (${next ? "requiring" : "releasing"} a token)`,
+            note: `set from Settings → Server → Access (${next ? "requiring" : "releasing"} a token)`,
           },
         ],
       });

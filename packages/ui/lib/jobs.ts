@@ -1,5 +1,5 @@
 /**
- * The jobs payload and its display helpers for Settings → Scheduled tasks.
+ * The jobs payload and its display helpers for Settings → Downloads & import → Schedule.
  *
  * One copy of the wire shape keeps the schedule table, job cards and run
  * history in step when the server adds `enabled` or another status field.

@@ -107,7 +107,7 @@ stays the same until the operator splits or reorders them.
 
 ## What the page and the wizard ask for
 
-- **Providers → Indexers** (Settings → Shared → Providers): the full generated
+- **Connections → Indexers** (Settings → Shared → Connections): the full generated
   form — address, credential, protocol, privacy and the optional knobs under
   **More options**; the Search your sites card under the same tab runs one real
   query and sends a chosen candidate.
@@ -115,7 +115,7 @@ stays the same until the operator splits or reorders them.
   comes first, then the type, name, address and credential. Protocol
   and privacy come from the chosen type or its catalogue entry (`public` for a
   generic endpoint); the rest keeps its default until edited in
-  Settings → Providers → Indexers.
+  Settings → Connections → Indexers.
 - The configured table appears only once a row exists, and the add form folds
   away behind **Add site**, so a configured step is not read as a list still
   needing a first entry. Importing from an app someone already runs lives on the

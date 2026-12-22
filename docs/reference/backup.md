@@ -121,7 +121,7 @@ files or state outside SQLite. Keep an independent full backup.
 
 The overrides-level legacy routes (`GET /api/settings/export`,
 `POST /api/settings/apply`) and the wizard paste-in flow remain unchanged.
-The dashboard exposes all three levels under Settings → Settings tools with
+The dashboard exposes all three levels under Settings → Server → Backup & transfer with
 separate preview and apply steps.
 
 ## What this does not do

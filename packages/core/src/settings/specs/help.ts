@@ -14,7 +14,7 @@ export const HELP: Record<string, string> = {
   exclude_genres: "Genres removed from the taste entirely, whatever the map or the extra list says.",
   genre_top_n: "How many titles a genre sweep reads per genre before moving on; the tail is recorded, not published.",
   "radio.stations":
-    "Selected radio station references, each shaped source:id (for example sr:164 or radio-browser:<stationuuid>). Pick stations in Settings → Radio evidence; an empty list turns radio evidence off.",
+    "Selected radio station references, each shaped source:id (for example sr:164 or radio-browser:<stationuuid>). Pick stations in Settings → Music → Taste & radio; an empty list turns radio evidence off.",
   "radio.station_labels":
     "Last known display name per selected station reference; kept in sync by the picker so selected stations render when a directory is unavailable.",
   "radio.country":

@@ -56,7 +56,7 @@ budget then belongs to the browser and the provider.
 ## Configuration
 
 - Sidecar and embedded art need no key.
-- TMDB needs `lookups.tmdb_api_key` in Settings → Providers → Metadata, or the
+- TMDB needs `lookups.tmdb_api_key` in Settings → Connections → Metadata, or the
   `FREEBOOTARR_TMDB_API_KEY` bootstrap fallback; without it
   `/api/library/metadata` reports the provider as unavailable and movies/TV
   without local art keep the generated placeholder. A stored key takes effect
@@ -96,4 +96,4 @@ budget then belongs to the browser and the provider.
   server mounts the library elsewhere). `remote` keeps TMDb URLs; `off` writes
   no headshot tag. Run the refresh and preview/apply writer from **Library →
   Metadata & artwork**, reachable from that button in the Library header or
-  from the link on **Settings → Metadata & artwork**.
+  from the link on **Settings → Media → Metadata & artwork**.

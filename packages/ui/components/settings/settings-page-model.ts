@@ -14,9 +14,8 @@ import { SETTINGS_PANE } from "../../lib/events/constants";
 import {
   DISCOVER_SETTING_LABELS,
   SETTINGS_GROUP_COPY,
-  SETTINGS_GROUP_IDS,
 } from "../../lib/settingsCopy";
-import { TABBED_CATEGORIES, isTabbedCategory } from "../../lib/settingsCategories";
+import { pageDef } from "../../lib/settingsCategories";
 import type {
   SettingsDescription,
   SettingsResponse,
@@ -47,17 +46,15 @@ export function categoryTabKey(scope: Scope, category: string): string {
 }
 
 /**
- * The instance-wide panes are part of the same category rail as the setting
- * groups, so opening one replaces the content instead of stacking beneath
- * every group. They are not scope settings, so the rail shows them on every
- * tab; the ids cannot collide with a settings group.
+ * The maintenance panes are part of the same rail as the setting pages, so
+ * opening one replaces the content instead of stacking beneath every page.
+ * They are not scope settings, so the rail shows them on every tab; the ids
+ * cannot collide with a settings group.
  */
-export const TOOLS_PANE = SETTINGS_PANE.tools;
 export const RECOVERY_PANE = SETTINGS_PANE.recovery;
 export const EVENTS_PANE = SETTINGS_PANE.events;
 export const AUDIT_PANE = SETTINGS_PANE.audit;
 export const MORE_PANES = [
-  { id: TOOLS_PANE, label: "Settings tools" },
   { id: RECOVERY_PANE, label: "Recovery" },
   { id: EVENTS_PANE, label: "Event log" },
   { id: AUDIT_PANE, label: "Audit trail" },
@@ -84,51 +81,26 @@ export function visibleTabs(settings: SettingsResponse | null): { id: Scope; lab
   return TABS.filter((entry) => entry.id === "shared" || enabled.includes(entry.id));
 }
 
-/**
- * Category order inside a scope.
- *
- * The order is the order a *new install* needs the groups, not the order they
- * were built in: identity first, then the three things that make the pipeline
- * run, then diagnostics, then the music-only taste surfaces. `scoring` used to
- * be first, which put eleven taste weights above "where do downloads go" for
- * somebody who had not configured a client yet. A group the server adds later
- * sorts alphabetically after these.
- */
-const GROUP_ORDER = [
-  "general",
-  "auth",
-  "providers",
-  "downloads",
-  "media",
-  SETTINGS_GROUP_IDS.playlists,
-  "wanted",
-  SETTINGS_GROUP_IDS.tvWant,
-  "jobs",
-  "import",
-  "metadata",
-  SETTINGS_GROUP_IDS.discover,
-  "notifications",
-  "logs",
-  "plugins",
-  "scoring",
-  "taste",
-  "radio",
-];
-
-export function compareGroups(left: string, right: string): number {
-  const a = GROUP_ORDER.indexOf(left);
-  const b = GROUP_ORDER.indexOf(right);
-  if (a === -1 && b === -1) return left.localeCompare(right);
-  if (a === -1) return 1;
-  if (b === -1) return -1;
-  return a - b;
+/** The rail page's own title, falling back to a humanized unknown page id. */
+export function pageTitleFor(scope: Scope, id: string): string {
+  const page = pageDef(scope, id);
+  return page !== undefined ? page.title : groupTitle(id, scope);
 }
 
+/** The rail page's own subtitle, or undefined when the page has none. */
+export function pageSubtitleFor(scope: Scope, id: string): string | undefined {
+  const page = pageDef(scope, id);
+  if (page !== undefined) return page.subtitle;
+  return groupSubtitle(id, scope);
+}
+
+/** A section's title inside a page; the page title replaces it for a one-section page. */
 export function groupTitle(group: string, scope: Scope): string {
-  if (isTabbedCategory(group)) return TABBED_CATEGORIES[group].title;
   const copy = SETTINGS_GROUP_COPY[group];
   if (copy !== undefined) return copy.title;
   if (group === "scoring") return scope === "music" ? "Music scoring" : "Scoring";
+  if (group === "notifications") return "Notifications";
+  if (group === "setup") return "Folder browser limits";
   if (group === "wanted") return "Wanted limits";
   if (group === "taste") return "Taste";
   if (group === "radio") return "Radio evidence";
@@ -145,7 +117,6 @@ export function groupTitle(group: string, scope: Scope): string {
 }
 
 export function groupSubtitle(group: string, scope: Scope): string | undefined {
-  if (isTabbedCategory(group)) return TABBED_CATEGORIES[group].subtitle;
   const copy = SETTINGS_GROUP_COPY[group];
   if (copy !== undefined) return copy.subtitle;
   if (group === "wanted") {
@@ -195,6 +166,15 @@ export function groupSubtitle(group: string, scope: Scope): string | undefined {
   }
   if (group === "auth") {
     return "Whether every request must present a token.";
+  }
+  if (group === "notifications") {
+    return "Send alerts to a webhook for the events you choose.";
+  }
+  if (group === "setup") {
+    return "How long the folder browser waits and how many entries it lists.";
+  }
+  if (group === "plugins") {
+    return "Plugin host timeouts and restart bounds.";
   }
   return undefined;
 }

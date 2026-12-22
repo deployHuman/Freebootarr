@@ -59,7 +59,7 @@ flowchart LR
 ## Stage by stage
 
 1. **A subject exists.** A discovered item lands on the wanted list, or a person
-   searches from Settings → Providers → Indexers. Metadata (TMDB, MusicBrainz) feeds the subject before
+   searches from Settings → Connections → Indexers. Metadata (TMDB, MusicBrainz) feeds the subject before
    anything is searched, so a release can be bound to an artist/album or a
    movie/episode rather than to a title string.
 2. **Search is a fan-out over sites.** `searchIndexers` builds one `Indexer` per

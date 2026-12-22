@@ -1,12 +1,17 @@
 import {
-  CATEGORY_ALIASES,
   categoryForSettingKey,
   categoryOf,
-  defaultTab,
   isTabbedCategory,
   isTabFor,
+  legacyAlias,
+  pageDef,
+  pageOf,
+  pagesForScope,
   tabForSettingKey,
+  tabsFor,
+  type SettingsPageDef,
 } from "../../../lib/settingsCategories";
+import { keywordsFor } from "../../../lib/settingsCopy";
 import { suggestRadioLocale, type RadioLocaleSuggestion } from "../../../lib/radio";
 import type {
   SettingsDescription,
@@ -18,13 +23,12 @@ import {
   AUDIT_PANE,
   EVENTS_PANE,
   RECOVERY_PANE,
-  TOOLS_PANE,
   categoryTabKey,
   clientProblem,
-  compareGroups,
   errorFor,
   groupTitle,
   isScope,
+  pageTitleFor,
   sameValue,
   settingLabel,
   type Scope,
@@ -154,41 +158,60 @@ export function radioErrorFor(
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
-/**
- * A category can fold several stored groups (Providers holds indexers, metadata
- * services and servers; Downloads holds its policy and the client views).
- */
-export function settingCategoriesFor(inScope: readonly SettingsDescription[]): string[] {
-  return [
-    ...new Set(inScope.map((setting) => categoryOf(setting.scope, setting.group))),
-  ].sort(compareGroups);
+/** The stored sections present in a scope, in first-seen order. */
+export function presentSectionsFor(inScope: readonly SettingsDescription[]): string[] {
+  return [...new Set(inScope.map((setting) => categoryOf(setting.scope, setting.group)))];
 }
 
-export function scopeGroupsFor(
+/** The scope's pages, including any page an unknown future group needs. */
+export function pagesFor(
   inScope: readonly SettingsDescription[],
   activeTab: Scope,
-  hasData: boolean,
-): string[] {
-  // Providers and Downloads own panels as well as settings rows (clients,
-  // lookups, media servers); keep both reachable on Shared even when this
-  // payload carries no visible leaf for them.
-  return [
-    ...new Set([
-      ...settingCategoriesFor(inScope),
-      ...(activeTab === "shared" && hasData ? ["providers", "downloads"] : []),
-    ]),
-  ].sort(compareGroups);
+): readonly SettingsPageDef[] {
+  return pagesForScope(activeTab, presentSectionsFor(inScope));
 }
 
+/**
+ * Where a scope opens when no page is named.
+ *
+ * Shared opens on Overview: the page that says what is missing and where to
+ * go. A media scope opens on the first page that actually has rows in this
+ * payload, so a fixture or a partly configured type lands on something it can
+ * show instead of an empty preface.
+ */
+export function defaultPageFor(
+  scope: Scope,
+  pages: readonly SettingsPageDef[],
+  inScope: readonly SettingsDescription[],
+): string | undefined {
+  if (scope === "shared") return "overview";
+  const withRows = pages.find((page) =>
+    inScope.some((setting) => pageOf(setting.scope, setting.group) === page.id),
+  );
+  return (withRows ?? pages[0])?.id;
+}
+
+/**
+ * Tabs own stored groups, not presentation sections, so callers pass the raw
+ * `setting.group` values present in the scope. A tab whose groups own rows
+ * wins over the first tab, so `downloads` lands on Schedule for a jobs-only
+ * payload and `providers` never lands on Notifications just because the shared
+ * payload also carries notification leaves.
+ */
 export function selectCategoryTab(
   categoryTabs: Partial<Record<string, string>>,
   scope: Scope,
   category: string | undefined,
+  presentGroups: readonly string[] = [],
 ): string | undefined {
   if (category === undefined || !isTabbedCategory(category)) return undefined;
   const stored = categoryTabs[categoryTabKey(scope, category)];
   if (stored !== undefined && isTabFor(category, stored)) return stored;
-  return defaultTab(category);
+  const tabs = tabsFor(category);
+  const withRows = tabs.find((tab) =>
+    tab.groups.some((group) => presentGroups.includes(group)),
+  );
+  return (withRows ?? tabs[0])?.id;
 }
 
 export interface SettingsLocation {
@@ -202,9 +225,9 @@ export interface SettingsLocation {
 
 /**
  * Settings links carry ?scope=...&category=..., and the quality and wanted
- * shortcuts land on ?scope=movie&category=media with a setting hash. Resolve
- * the query to the canonical scope, category and tab so a reload or a copied
- * URL opens the same place.
+ * shortcuts land on ?scope=movie&category=media with a setting hash. Old
+ * category names map to the page and tab that now hold the same rows, so a
+ * copied URL or an event link still opens the right place.
  */
 export function resolveSettingsLocation(href: string): SettingsLocation | null {
   const url = new URL(href);
@@ -222,24 +245,31 @@ export function resolveSettingsLocation(href: string): SettingsLocation | null {
   ) {
     return null;
   }
-  const scope: Scope = isScope(requestedScope) ? requestedScope : "shared";
-  let category = requestedCategory;
+  let scope: Scope = isScope(requestedScope) ? requestedScope : "shared";
+  let category: string | null = requestedCategory;
   let tab: string | null = null;
-  if (category === "artwork") category = "metadata";
-  if (category === "metrics") category = "logs";
-  if (category !== null) {
-    const alias = CATEGORY_ALIASES[category];
-    if (alias !== undefined) {
-      category = alias.category;
-      tab = alias.tab;
-    }
-  } else if (requestedSetting !== null) {
-    const resolved = categoryForSettingKey(requestedSetting);
-    if (resolved !== null) {
-      category = resolved.category;
-      tab = resolved.tab;
+  const pane = MORE_PANES.some((entry) => entry.id === category);
+  // A setting hash is the most specific destination a URL can carry, so it
+  // wins over a stale or generic `category` and can infer the scope when none
+  // was given.
+  const keyResolved =
+    requestedSetting !== null && !pane ? categoryForSettingKey(requestedSetting) : null;
+
+  if (keyResolved !== null) {
+    if (!isScope(requestedScope) && keyResolved.scope !== undefined) scope = keyResolved.scope;
+    category = keyResolved.category;
+    tab = keyResolved.tab ?? null;
+  } else if (category !== null && !pane) {
+    const known = pagesForScope(scope).some((page) => page.id === category);
+    if (!known) {
+      const alias = legacyAlias(scope, category);
+      if (alias !== null) {
+        category = alias.category;
+        tab = alias.tab ?? null;
+      }
     }
   }
+
   if (category !== null && isTabbedCategory(category)) {
     const keyTab =
       requestedSetting === null ? null : tabForSettingKey(category, requestedSetting);
@@ -276,6 +306,8 @@ export function settingsUrl(
 
 export interface SettingsViewInput {
   readonly inScope: readonly SettingsDescription[];
+  /** Every visible row across the scopes, so search can point at other scopes. */
+  readonly all: readonly SettingsDescription[];
   readonly activeTab: Scope;
   readonly selectedCategory: string | undefined;
   readonly hasData: boolean;
@@ -285,25 +317,50 @@ export interface SettingsViewInput {
   readonly changedOnly: boolean;
 }
 
+export interface OtherScopeMatch {
+  readonly scope: Scope;
+  readonly count: number;
+}
+
 export interface DerivedSettingsView {
   readonly changedCount: number;
   readonly query: string;
   readonly filtering: boolean;
-  readonly scopeGroups: string[];
+  readonly pages: readonly SettingsPageDef[];
   readonly activeCategory: string | undefined;
+  readonly activePageKind: SettingsPageDef["kind"] | undefined;
   readonly showingAccessOnly: boolean;
-  readonly showingTools: boolean;
+  readonly showingOverview: boolean;
   readonly showingRecovery: boolean;
   readonly showingEvents: boolean;
   readonly showingAudit: boolean;
   readonly showingTabbedCategory: boolean;
   readonly visible: SettingsDescription[];
   readonly visibleKeys: ReadonlySet<string>;
+  readonly otherScopes: readonly OtherScopeMatch[];
+}
+
+/** One haystack for search; every word a person might type lives here. */
+export function searchHaystack(setting: SettingsDescription): string {
+  const section = categoryOf(setting.scope, setting.group);
+  return [
+    settingLabel(setting),
+    pageTitleFor(setting.scope, pageOf(setting.scope, setting.group)),
+    groupTitle(section, setting.scope),
+    groupTitle(setting.group, setting.scope),
+    setting.key,
+    setting.help,
+    keywordsFor(setting.key, setting.group),
+  ]
+    .filter((part): part is string => typeof part === "string" && part.length > 0)
+    .join(" ")
+    .toLowerCase();
 }
 
 export function deriveSettingsView(input: SettingsViewInput): DerivedSettingsView {
   const {
     inScope,
+    all,
     activeTab,
     selectedCategory,
     hasData,
@@ -314,57 +371,65 @@ export function deriveSettingsView(input: SettingsViewInput): DerivedSettingsVie
   } = input;
   const isChanged = (setting: SettingsDescription): boolean =>
     isSettingChanged(setting, drafts, invalid);
+  const matches = (setting: SettingsDescription): boolean => {
+    if (changedOnly && !isChanged(setting)) return false;
+    if (terms.length === 0) return true;
+    const haystack = searchHaystack(setting);
+    return terms.every((term) => haystack.includes(term));
+  };
   const changedCount = inScope.filter(isChanged).length;
   const query = filter.trim();
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const filtering = terms.length > 0 || changedOnly;
-  const scopeGroups = scopeGroupsFor(inScope, activeTab, hasData);
-  const defaultCategory = settingCategoriesFor(inScope)[0];
+  const pages = pagesFor(inScope, activeTab);
   const selected = selectedCategory;
   // A token with only the `tokens` grant cannot read /api/settings, but it can
   // still manage tokens and read the guard status. The Access deep link renders
   // its panel without the rest of Settings rather than an empty error card.
-  const showingAccessOnly = !hasData && activeTab === "shared" && selected === "auth";
+  const showingAccessOnly = !hasData && activeTab === "shared" && selected === "server";
   const selectedPane = MORE_PANES.some((pane) => pane.id === selected);
   const activeCategory =
-    selected !== undefined && (selectedPane || scopeGroups.includes(selected))
+    selected !== undefined && (selectedPane || pages.some((page) => page.id === selected))
       ? selected
-      : defaultCategory;
-  const showingTools = !filtering && activeCategory === TOOLS_PANE;
+      : defaultPageFor(activeTab, pages, inScope);
+  const activePage = pageDef(activeTab, activeCategory);
+  const activePageKind = selectedPane ? undefined : activePage?.kind;
+  const showingOverview = !filtering && activePageKind === "overview";
   const showingRecovery = !filtering && activeCategory === RECOVERY_PANE;
   const showingEvents = !filtering && activeCategory === EVENTS_PANE;
   const showingAudit = !filtering && activeCategory === AUDIT_PANE;
   const showingTabbedCategory =
     !filtering && hasData && activeCategory !== undefined && isTabbedCategory(activeCategory);
   const visible = inScope.filter((setting) => {
-    if (!filtering) return categoryOf(setting.scope, setting.group) === activeCategory;
-    if (changedOnly && !isChanged(setting)) return false;
-    const category = categoryOf(setting.scope, setting.group);
-    const haystack = [
-      settingLabel(setting),
-      groupTitle(setting.group, activeTab),
-      groupTitle(category, activeTab),
-      setting.key,
-      setting.help,
-    ].join(" ").toLowerCase();
-    return terms.every((term) => haystack.includes(term));
+    if (!filtering) return pageOf(setting.scope, setting.group) === activeCategory;
+    return matches(setting);
   });
   const visibleKeys = new Set(visible.map(({ key }) => key));
+  const otherScopes: OtherScopeMatch[] = [];
+  if (filtering) {
+    for (const scope of ["shared", "music", "movie", "tv"] as const) {
+      if (scope === activeTab) continue;
+      const count = all.filter((setting) => setting.scope === scope && matches(setting)).length;
+      if (count > 0) otherScopes.push({ scope, count });
+    }
+  }
 
   return {
     changedCount,
     query,
     filtering,
-    scopeGroups,
+    pages,
     activeCategory,
+    activePageKind,
     showingAccessOnly,
-    showingTools,
+    showingOverview,
     showingRecovery,
     showingEvents,
     showingAudit,
     showingTabbedCategory,
     visible,
     visibleKeys,
+    otherScopes,
   };
 }
 
@@ -385,30 +450,106 @@ export function newEditorKeys(
     .map(({ key }) => key);
 }
 
-export interface RenderedCategory {
+export interface RenderedGroup {
   readonly id: string;
   readonly scope: Scope;
-  readonly category: string;
+  readonly page: string;
+  /** The stored section inside the page; null when results are grouped by page. */
+  readonly section: string | null;
   readonly rows: SettingsDescription[];
 }
 
-export function renderedCategories(
+function orderMap(items: readonly string[]): Map<string, number> {
+  return new Map(items.map((item, index) => [item, index]));
+}
+
+/**
+ * The cards to draw: the active page's sections first, then every retained
+ * editor from another page or scope (kept mounted and hidden, so an uncommitted
+ * map row or chip survives navigation). Search groups matches by destination
+ * page so the heading names where a setting lives.
+ */
+export function renderedGroups(
   all: readonly SettingsDescription[],
   visibleKeys: ReadonlySet<string>,
   retainedEditors: ReadonlySet<string>,
-): RenderedCategory[] {
-  const rendered = new Map<string, RenderedCategory>();
-  for (const setting of all) {
-    if (!visibleKeys.has(setting.key) && !retainedEditors.has(setting.key)) continue;
-    const { scope, group } = setting;
-    const category = categoryOf(scope, group);
-    const categoryId = `${scope}-${category}`;
-    const entry = rendered.get(categoryId);
+  mode:
+    | { readonly kind: "page"; readonly scope: Scope; readonly page: string }
+    | { readonly kind: "filter"; readonly scope: Scope; readonly presentSections: readonly string[] },
+): RenderedGroup[] {
+  const rows = all.filter(
+    (setting) => visibleKeys.has(setting.key) || retainedEditors.has(setting.key),
+  );
+  if (mode.kind === "page") {
+    const page = pageDef(mode.scope, mode.page);
+    const pageOrder = orderMap(
+      page === undefined
+        ? []
+        : [...page.sections, ...(page.tabs ?? []).flatMap((tab) => tab.groups)],
+    );
+    const activeKey = `${mode.scope}:${mode.page}`;
+    const groups = new Map<string, RenderedGroup>();
+    for (const setting of rows) {
+      const pageId = pageOf(setting.scope, setting.group);
+      const section = categoryOf(setting.scope, setting.group);
+      const id = `${setting.scope}-${pageId}-${section}`;
+      const entry = groups.get(id);
+      if (entry === undefined) {
+        groups.set(id, {
+          id,
+          scope: setting.scope,
+          page: pageId,
+          section,
+          rows: [setting],
+        });
+      } else {
+        entry.rows.push(setting);
+      }
+    }
+    return [...groups.values()].sort((left, right) => {
+      const leftActive = `${left.scope}:${left.page}` === activeKey;
+      const rightActive = `${right.scope}:${right.page}` === activeKey;
+      if (leftActive !== rightActive) return leftActive ? -1 : 1;
+      if (leftActive && rightActive) {
+        const li = pageOrder.get(left.section ?? "") ?? Number.MAX_SAFE_INTEGER;
+        const ri = pageOrder.get(right.section ?? "") ?? Number.MAX_SAFE_INTEGER;
+        return li - ri || (left.section ?? "").localeCompare(right.section ?? "");
+      }
+      return (
+        left.scope.localeCompare(right.scope) ||
+        left.page.localeCompare(right.page) ||
+        (left.section ?? "").localeCompare(right.section ?? "")
+      );
+    });
+  }
+
+  const order = orderMap(lenientPages(mode.scope, mode.presentSections).map((page) => page.id));
+  const groups = new Map<string, RenderedGroup>();
+  for (const setting of rows) {
+    const page = pageOf(setting.scope, setting.group);
+    const id = `${setting.scope}-${page}`;
+    const entry = groups.get(id);
     if (entry === undefined) {
-      rendered.set(categoryId, { id: categoryId, scope, category, rows: [setting] });
+      groups.set(id, { id, scope: setting.scope, page, section: null, rows: [setting] });
     } else {
       entry.rows.push(setting);
     }
   }
-  return [...rendered.values()].sort((a, b) => compareGroups(a.category, b.category));
+  return [...groups.values()].sort((left, right) => {
+    const leftActive = left.scope === mode.scope;
+    const rightActive = right.scope === mode.scope;
+    if (leftActive !== rightActive) return leftActive ? -1 : 1;
+    if (leftActive) {
+      return (
+        (order.get(left.page) ?? Number.MAX_SAFE_INTEGER) -
+          (order.get(right.page) ?? Number.MAX_SAFE_INTEGER) ||
+        left.page.localeCompare(right.page)
+      );
+    }
+    return left.scope.localeCompare(right.scope) || left.page.localeCompare(right.page);
+  });
+}
+
+function lenientPages(scope: Scope, presentSections: readonly string[]) {
+  return pagesForScope(scope, presentSections);
 }

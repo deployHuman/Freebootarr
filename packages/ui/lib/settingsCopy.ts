@@ -57,3 +57,58 @@ export const DISCOVER_SETTING_LABELS: Readonly<Record<string, string>> = Object.
   "discover.tv_want": "TV Want default",
   "discover.new_series_days": "New series window",
 });
+
+/**
+ * Search vocabulary for a setting: the words an operator is likely to use,
+ * beside the label and help text the server already publishes. Kept here so
+ * the search haystack has one home and no component invents its own synonyms.
+ */
+const KEYWORD_PREFIXES: readonly { readonly prefix: string; readonly words: string }[] = [
+  { prefix: "general.", words: "instance name address url timezone zone clock server" },
+  { prefix: "auth.", words: "token password login sign-in security guard access" },
+  { prefix: "logs.", words: "logging log debug level retention rotate" },
+  { prefix: "metrics.", words: "prometheus scrape metrics" },
+  { prefix: "plugins.", words: "plugin host process timeout restart" },
+  { prefix: "downloads.", words: "torrent usenet client stall retry seed ratio give up" },
+  { prefix: "acquisition.", words: "approval grab limit auto acquire" },
+  { prefix: "import.", words: "download folder library root move symlink upgrade import" },
+  { prefix: "jobs.", words: "schedule scheduled job job cron interval task" },
+  { prefix: "indexers.", words: "tracker indexer site torznab newznab" },
+  { prefix: "search.", words: "search tracker query timeout concurrency" },
+  { prefix: "tmdb.", words: "tmdb metadata language" },
+  { prefix: "lookups.", words: "api key credential tmdb omdb fanart acoustid opensubtitles musicbrainz" },
+  { prefix: "subtitles.", words: "subtitle subtitles caption captions language opensubtitles" },
+  { prefix: "integrations.", words: "plex jellyfin emby media server integration" },
+  { prefix: "discovery.", words: "network scan hosts lan discovery device" },
+  { prefix: "notifications.", words: "webhook alerts notify notification" },
+  { prefix: "artwork.", words: "poster cover artwork image cache" },
+  { prefix: "playlists.", words: "playlist media server music" },
+  { prefix: "discover.", words: "shelves tmdb region language cache discover" },
+  { prefix: "radio.", words: "radio station airplay plays" },
+  { prefix: "taste.", words: "preference preference genres artist seed block" },
+  { prefix: "wanted.", words: "wanted caps limits" },
+  { prefix: "weights.", words: "score scoring weight rank" },
+  { prefix: "media.", words: "library quality naming template type" },
+];
+
+const KEYWORD_KEYS: Readonly<Record<string, string>> = {
+  "library.write_metadata": "nfo json artwork write metadata folder",
+  "general.timezone": "timezone zone clock time",
+  "music.write_tags": "tag tags write music metadata",
+};
+
+export function keywordsFor(key: string, group: string): string {
+  const words: string[] = [KEYWORD_KEYS[key] ?? ""];
+  for (const rule of KEYWORD_PREFIXES) {
+    if (key.startsWith(rule.prefix)) words.push(rule.words);
+  }
+  if (key.includes(".library_root")) words.push("folder path root music movies tv library");
+  if (key.includes(".quality.")) words.push("resolution bitrate profile ceiling cutoff upgrade");
+  if (key.includes(".naming.")) words.push("rename template filename folder");
+  if (key.includes(".wanted.")) words.push("wanted caps limits per day total run");
+  if (key.includes(".metadata.") || key.includes(".artwork.")) {
+    words.push("metadata artwork nfo json write tags");
+  }
+  if (group === "scoring") words.push("score scoring weight rank threshold");
+  return words.filter((part) => part.length > 0).join(" ");
+}

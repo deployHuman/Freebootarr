@@ -542,13 +542,13 @@ test("a search row grabs with a server-recorded approval and reports the outcome
     clientItemId: null,
     endReason: "send-refused:auth",
     endReasonLabel: "The download client refused the sign-in.",
-    endReasonHint: "Check its username and password in Settings → Downloads → Clients.",
+    endReasonHint: "Check its username and password in Settings → Downloads & import → Clients.",
   };
   await submit();
   await screen.findByText("Failed", { exact: true });
   assert.ok(
     screen.getByText(
-      "The download client refused the sign-in. Check its username and password in Settings → Downloads → Clients.",
+      "The download client refused the sign-in. Check its username and password in Settings → Downloads & import → Clients.",
     ),
   );
 

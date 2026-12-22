@@ -101,7 +101,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       await navigator.clipboard.writeText(token);
       setCopyNote("Token copied. Save it somewhere private before reloading.");
     } catch {
-      setCopyNote("Clipboard unavailable. Continue and create a token from Settings → Access before reloading.");
+      setCopyNote("Clipboard unavailable. Continue and create a token from Settings → Server → Access before reloading.");
     }
   }
 
@@ -121,7 +121,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <Card title="Save your first token">
           <PageIntro>
             This browser could not save the token. It will work on this page until you reload.
-            Copy it now, or create another token from Settings → Access before leaving this page.
+            Copy it now, or create another token from Settings → Server → Access before leaving this page.
           </PageIntro>
           <div className="toolbar" style={{ marginTop: 12 }}>
             <Button variant="primary" onClick={() => void copyFirstToken()}>
