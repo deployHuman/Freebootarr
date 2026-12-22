@@ -104,9 +104,9 @@ export function metadataWriteFailure(error: unknown): Error {
 
 export function metadataRefreshFailure(error: unknown): Error {
   if (ProviderError.is(error) && error.kind === "auth") {
-    const message = error.message.includes("Settings → Providers → Metadata")
+    const message = error.message.includes("Settings → Connections → Metadata")
       ? error.message
-      : `${error.message}. Check the lookup API key in Settings → Providers → Metadata and test it there.`;
+      : `${error.message}. Check the lookup API key in Settings → Connections → Metadata and test it there.`;
     return new HttpError(502, message, { code: "metadata-provider-auth" });
   }
   return toError(error);

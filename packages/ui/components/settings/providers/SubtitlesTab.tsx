@@ -78,7 +78,7 @@ export function SubtitlesTab({
     setMessage(null);
     try {
       await apiJson<{ changed: string[] }>("/api/settings", "PATCH", {
-        updates: [{ key, value: value.trim(), note: "set from Settings → Providers → Subtitles" }],
+        updates: [{ key, value: value.trim(), note: "set from Settings → Connections → Subtitles" }],
       });
       setDrafts((current) => {
         const next = { ...current };
@@ -102,7 +102,7 @@ export function SubtitlesTab({
     setMessage(null);
     try {
       await apiJson<{ changed: string[] }>("/api/settings", "PATCH", {
-        updates: [{ key, value: "", note: "removed from Settings → Providers → Subtitles" }],
+        updates: [{ key, value: "", note: "removed from Settings → Connections → Subtitles" }],
       });
       setDrafts((current) => {
         const next = { ...current };

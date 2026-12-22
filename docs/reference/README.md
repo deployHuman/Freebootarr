@@ -16,6 +16,7 @@ words, never as copied code or documentation.
 | [path-picker.md](path-picker.md) | How the folder picker filters, pages and suggests a library root: the visibility lists, the language vocabulary and the matching tiers |
 | [backup.md](backup.md) | The three backup levels, passphrase encryption, configuration merge semantics and staged full-state restore |
 | [settings-transfer.md](settings-transfer.md) | The settings document: overrides only, a merge that is atomic, and the three doors that write it |
+| [settings-page.md](settings-page.md) | The Settings page's scope tabs and task pages, how search and the Changed filter work, the one Save model, and how deep links and old category names resolve |
 
 ## Privacy, artwork and metadata
 

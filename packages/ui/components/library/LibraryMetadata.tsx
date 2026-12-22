@@ -152,14 +152,14 @@ export function LibraryMetadata({ onChanged, onReview }: { onChanged: () => void
       >
         <p className="small faint" style={{ marginTop: 0 }}>
           Refresh checks every title, saves updated catalog metadata and queues review matches.
-          When <Link href={SETTINGS_METADATA_HREF}>Settings → Metadata &amp; artwork</Link> has
+          When <Link href={SETTINGS_METADATA_HREF}>Settings → Media → Metadata &amp; artwork</Link> has
           library metadata writes on, the same run then writes NFO and artwork files; with the
           switch off the catalog is still updated and your library files are left untouched. For
           music, this sweep saves catalog metadata and copies cached cover art; embedded MP3/FLAC
           tags and album.nfo/album.json are written by <strong>Music enrichment</strong> below
           using MusicBrainz. This follows the browser request and stops if you leave the page. For
           an unattended sweep, use{" "}
-          <Link href={SCHEDULED_TASKS_HREF}>Settings → Scheduled tasks</Link> and leave the{" "}
+          <Link href={SCHEDULED_TASKS_HREF}>Settings → Downloads &amp; import → Schedule</Link> and leave the{" "}
           <strong>Metadata refresh</strong> job on its schedule.
         </p>
         {backgroundRefresh !== null && (
@@ -176,7 +176,7 @@ export function LibraryMetadata({ onChanged, onReview }: { onChanged: () => void
         {lastRefresh === null && refreshProgress === null && backgroundRefresh === null && (
           <div className="small faint">
             No refresh has run in this tab yet. The latest completed run is also listed under{" "}
-            <Link href={SCHEDULED_TASKS_HREF}>Settings → Scheduled tasks</Link>.
+            <Link href={SCHEDULED_TASKS_HREF}>Settings → Downloads &amp; import → Schedule</Link>.
           </div>
         )}
         {lastRefresh !== null && (
@@ -269,7 +269,7 @@ export function LibraryMetadata({ onChanged, onReview }: { onChanged: () => void
           This cache stores provider images on disk separately from your media library. Pages load
           posters from here, and NFO/artwork writes copy them into media folders instead of
           downloading them again. Enable it and set its limits under{" "}
-          <Link href={SETTINGS_METADATA_HREF}>Settings → Metadata &amp; artwork</Link>.
+          <Link href={SETTINGS_METADATA_HREF}>Settings → Media → Metadata &amp; artwork</Link>.
         </p>
         <ArtworkCachePanel />
       </Card>

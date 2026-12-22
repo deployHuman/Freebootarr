@@ -1406,7 +1406,7 @@ test("with every type off the Folders step says only downloads are managed", asy
 
   assert.match(
     document.body.textContent ?? "",
-    /Only downloads will be managed\. Turn a type back on in Settings → Media\./,
+    /Only downloads will be managed\. Turn a type back on in Settings → Music \/ Movies \/ TV → Library & quality\./,
   );
   assert.equal(folderTab("Downloads").getAttribute("aria-selected"), "true");
   assertNoForbiddenText();
@@ -1902,7 +1902,7 @@ test("the sites step is the form and a skip hint, with no import card", async ()
   );
   assert.match(
     document.body.textContent ?? "",
-    /You can skip this and add one later in Settings → Providers → Indexers/,
+    /You can skip this and add one later in Settings → Connections → Indexers/,
     "the step says it can be skipped",
   );
   assertNoForbiddenText();

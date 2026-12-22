@@ -715,7 +715,7 @@ test("a rejected TMDB key stops the sweep after the first failed lookup", async 
       ProviderError.is(error) &&
       error.kind === "auth" &&
       /Metadata refresh stopped/.test(error.message) &&
-      /Settings → Providers → Metadata/.test(error.message),
+      /Settings → Connections → Metadata/.test(error.message),
   );
   assert.equal(calls, 1, "the second title is never asked of the rejected provider");
 });

@@ -61,7 +61,7 @@ export function ReportView({ report }: { report: MetadataRefreshReport }) {
         ) : (
           <p className="small muted" style={{ margin: 0 }}>
             {WRITE_SWITCH_OFF}{" "}
-            <Link href={SETTINGS_METADATA_HREF}>Settings → Metadata &amp; artwork</Link>
+            <Link href={SETTINGS_METADATA_HREF}>Settings → Media → Metadata &amp; artwork</Link>
           </p>
         ))}
       {report.complete === false && (

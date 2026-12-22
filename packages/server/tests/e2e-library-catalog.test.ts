@@ -414,7 +414,7 @@ test("a rejected API key fails the refresh after one provider request and record
   const response = await postJson(app, "/api/library/metadata/refresh", {});
   assert.equal(response.status, 502);
   assert.match(response.body.error.message, /Metadata refresh stopped/);
-  assert.match(response.body.error.message, /Settings → Providers → Metadata/);
+  assert.match(response.body.error.message, /Settings → Connections → Metadata/);
   assert.equal(calls, 1, "the refused credential is not retried for every title");
   const run = db
     .prepare("SELECT state, reason FROM metadata_refresh_runs ORDER BY started_at DESC LIMIT 1")

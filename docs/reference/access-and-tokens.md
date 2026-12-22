@@ -80,7 +80,7 @@ expiry may be omitted; a timestamp in the past is refused.
   product's surface.
 - **Off by default.** `auth.enabled` is off so a fresh install cannot lock the
   operator out of the only surface that mints a token. An install exposed past
-  loopback must turn it on in Settings → Access; the setup wizard does not ask
+  loopback must turn it on in Settings → Server → Access; the setup wizard does not ask
   about it.
 - **Object-level rules for every area.** Tokens have scopes and the token
   collection filters its own rows. Write handlers record the caller's actor
@@ -89,7 +89,7 @@ expiry may be omitted; a timestamp in the past is refused.
 
 ## The page is not a second source of truth
 
-Settings → Access reads the auth status, the token list and the token scope
+Settings → Server → Access reads the auth status, the token list and the token scope
 vocabulary; its writes are the settings `PATCH` for `auth.enabled` and the token
 creation and revocation routes. Nothing publishes the public-surface table: it
 is the guard's contract in `packages/server/src/app.ts` and

@@ -12,6 +12,7 @@ import {
   installFetch,
   json,
   overviewFixture,
+  setupFixture,
   type FetchCall,
   type FetchStub,
 } from "./support";
@@ -93,6 +94,7 @@ interface State {
 function baseHandler(state: State): (call: FetchCall) => Response {
   return (call) => {
     if (call.url === "/api/overview") return json(overviewFixture());
+    if (call.url === "/api/setup") return json(setupFixture());
     if (call.url === "/api/features") {
       return json({ counts: { ready: 0, partial: 0, planned: 0 }, features: [] });
     }
@@ -119,6 +121,12 @@ function baseHandler(state: State): (call: FetchCall) => Response {
     }
     throw new Error(`unexpected fetch: ${call.method} ${call.url}`);
   };
+}
+
+/** Jobs live under Downloads & import → Schedule; open it from the rail. */
+async function openSchedule(): Promise<void> {
+  const nav = await screen.findByRole("navigation", { name: "Settings categories" });
+  fireEvent.click(within(nav).getByRole("button", { name: /^Downloads & import/ }));
 }
 
 function rssJob(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -154,6 +162,7 @@ test("an empty schedule names the fix instead of explaining the composition", as
   stub = installFetch(baseHandler(state));
 
   const { container } = render(<SettingsPage />);
+  await openSchedule();
 
   await screen.findByText("No jobs are registered");
 
@@ -191,6 +200,7 @@ test("a scheduled job shows its cadence, and the cron language stays in a disclo
   stub = installFetch(baseHandler(state));
 
   const { container } = render(<SettingsPage />);
+  await openSchedule();
 
   await screen.findByText("Download poll");
 
@@ -218,6 +228,7 @@ test("a disabled job is marked, and its next slot is absent", async () => {
   stub = installFetch(baseHandler(state));
 
   const { container } = render(<SettingsPage />);
+  await openSchedule();
 
   const card = await screen.findByRole("region", { name: "RSS sync" });
   const toggle = within(card).getByRole("switch", { name: "RSS sync enabled" });
@@ -270,6 +281,7 @@ test("a job whose slot is a no-op says no handler is wired", async () => {
   stub = installFetch(baseHandler(state));
 
   const { container } = render(<SettingsPage />);
+  await openSchedule();
 
   await screen.findByText("Cleanup");
   const text = (container.querySelector<HTMLElement>(".main")?.textContent ?? "").replace(/\s+/g, " ");
@@ -312,6 +324,7 @@ test("a job's recent runs open inside its own row", async () => {
   stub = installFetch(baseHandler(state));
 
   render(<SettingsPage />);
+  await openSchedule();
 
   const card = await screen.findByRole("region", { name: "RSS sync" });
   assert.equal(screen.queryByRole("heading", { name: "Run history" }), null);
@@ -364,6 +377,7 @@ test("starting the scheduler and running a job use the jobs routes", async () =>
   });
 
   render(<SettingsPage />);
+  await openSchedule();
 
   const card = await screen.findByRole("region", { name: "RSS sync" });
   fireEvent.click(screen.getByRole("button", { name: "Start scheduler" }));
@@ -409,6 +423,7 @@ test("a job switch saves through the Settings Save button", async () => {
   });
 
   render(<SettingsPage />);
+  await openSchedule();
 
   const toggle = await screen.findByRole("switch", { name: "RSS sync enabled" });
   fireEvent.click(toggle);
@@ -449,6 +464,7 @@ test("a job interval is picked as a day and saved in seconds", async () => {
   });
 
   render(<SettingsPage />);
+  await openSchedule();
 
   const card = await screen.findByRole("region", { name: "RSS sync" });
   fireEvent.click(within(card).getByRole("button", { name: "Show RSS sync details" }));

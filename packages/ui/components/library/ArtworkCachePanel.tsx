@@ -159,7 +159,7 @@ export function ArtworkCachePanel() {
       </p>
       {!stats.enabled && (
         <p className="setup-hint">
-          The cache is switched off in Settings → Metadata &amp; artwork; every poster falls back
+          The cache is switched off in Settings → Media → Metadata &amp; artwork; every poster falls back
           to the provider. Turn it on there to keep local copies.
         </p>
       )}

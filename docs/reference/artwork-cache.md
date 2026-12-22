@@ -104,9 +104,9 @@ Remove N images** apply.
 
 The cache's enable switch and limits (`artwork.enabled`, `artwork.max_image_mb`,
 `artwork.max_total_mb`, `artwork.retention_days`, `artwork.fetch_timeout_ms`
-and `artwork.max_per_run`) live under **Settings → Metadata & artwork** in the
-**Artwork cache** section. There is no separate Settings → Artwork cache
-category; old `?category=artwork` links open Metadata & artwork.
+and `artwork.max_per_run`) live under **Settings → Media → Metadata & artwork** in the
+**Artwork cache** section. There is no separate Artwork cache
+category; old `?category=artwork` links open the Metadata & artwork section of Media.
 
 ## What this is not
 

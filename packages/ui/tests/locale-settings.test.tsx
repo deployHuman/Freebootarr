@@ -10,7 +10,7 @@ import SettingsPage from "../app/settings/page";
 import { SettingControl } from "../components/controls/SettingControl";
 import { browserLocaleSuggestion, LOCALE_OPTIONS_ROUTE } from "../lib/locale";
 import type { SettingsDescription } from "../lib/types";
-import { installFetch, json, overviewFixture, type FetchStub } from "./support";
+import { installFetch, json, overviewFixture, setupFixture, type FetchStub } from "./support";
 
 let stub: FetchStub | null = null;
 
@@ -197,6 +197,7 @@ test("the settings page names each discover category for what it controls", asyn
   const defaults = Object.fromEntries(rows.map((row) => [row.key, row.default]));
   stub = installFetch((call) => {
     if (call.url === "/api/overview") return json(overviewFixture());
+    if (call.url === "/api/setup") return json(setupFixture());
     if (call.url === "/api/features") {
       return json({ counts: { ready: 0, partial: 0, planned: 0 }, features: [] });
     }
@@ -242,12 +243,14 @@ test("the settings page names each discover category for what it controls", asyn
   render(<SettingsPage />);
 
   const categories = await screen.findByRole("navigation", { name: "Settings categories" });
-  assert.ok(within(categories).getByRole("button", { name: "Providers" }));
-  assert.ok(within(categories).getByRole("button", { name: "Discover shelves" }));
+  assert.ok(within(categories).getByRole("button", { name: "Connections" }));
+  assert.ok(within(categories).getByRole("button", { name: "Media" }));
+  assert.equal(within(categories).queryByRole("button", { name: "Discover shelves" }), null);
   assert.equal(within(categories).queryByRole("button", { name: "TMDB" }), null);
   assert.equal(within(categories).queryByRole("button", { name: "Network discovery" }), null);
   assert.equal(within(categories).queryByRole("button", { name: "Discover" }), null);
 
+  fireEvent.click(within(categories).getByRole("button", { name: "Connections" }));
   const providerTabs = within(screen.getByRole("group", { name: "Provider settings" }));
   fireEvent.click(providerTabs.getByRole("button", { name: "Metadata" }));
   const language = await screen.findByRole<HTMLSelectElement>("combobox", { name: "TMDB language" });
@@ -255,8 +258,9 @@ test("the settings page names each discover category for what it controls", asyn
   assert.equal(screen.queryByRole("textbox", { name: "TMDB language" }), null);
   assert.ok(screen.getByRole("heading", { name: "TMDB" }));
 
-  fireEvent.click(within(categories).getByRole("button", { name: "Discover shelves" }));
+  fireEvent.click(within(categories).getByRole("button", { name: "Media" }));
   const region = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Release region" });
+  assert.ok(screen.getByRole("heading", { name: "Discover shelves" }));
   await waitFor(() =>
     assert.ok([...region.options].some((option) => option.value === "SE")),
   );
@@ -272,10 +276,10 @@ test("the settings page names each discover category for what it controls", asyn
     [...tvWant.options].map((option) => option.value),
     ["latest", "all"],
   );
-  assert.ok(within(categories).getByRole("button", { name: "TV Want" }));
+  assert.ok(screen.getByRole("heading", { name: "TV Want" }));
 
   fireEvent.click(screen.getByRole("button", { name: "Shared" }));
-  fireEvent.click(within(categories).getByRole("button", { name: "Providers" }));
+  fireEvent.click(within(categories).getByRole("button", { name: "Connections" }));
   fireEvent.click(
     within(screen.getByRole("group", { name: "Provider settings" }))
       .getByRole("button", { name: "Servers" }),

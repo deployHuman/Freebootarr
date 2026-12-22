@@ -332,7 +332,7 @@ test("a network scan finds services without the storage pass and pre-fills the a
     .closest("tr");
   assert.ok(
     qbittorrent?.querySelector('a[href="/settings?scope=shared&category=downloads&tab=clients"]'),
-    "a download client points at Settings → Downloads → Clients",
+    "a download client points at Settings → Downloads & import → Clients",
   );
   assert.doesNotMatch(document.body.textContent ?? "", /Folders step/);
 

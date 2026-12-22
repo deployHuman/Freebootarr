@@ -20,6 +20,7 @@ import {
   installFetch,
   json,
   overviewFixture,
+  setupFixture,
   type FetchCall,
   type FetchStub,
 } from "./support";
@@ -96,6 +97,7 @@ test("the media search-order editor seeds ordered tiers, edits them, and saves t
   let savedTiers: unknown = [];
   stub = installFetch((call: FetchCall): Response => {
     if (call.url === "/api/overview") return json(overviewFixture());
+    if (call.url === "/api/setup") return json(setupFixture());
     if (call.url === "/api/features") {
       return json({ counts: { ready: 0, partial: 0, planned: 0 }, features: [] });
     }
@@ -270,6 +272,7 @@ test("a typed search reports tier statuses and skipped sites and can show every 
   };
   const fetchStub = installFetch((call: FetchCall): Response => {
     if (call.url === "/api/overview") return json(overviewFixture());
+    if (call.url === "/api/setup") return json(setupFixture());
     if (call.url === "/api/features") {
       return json({ counts: { ready: 0, partial: 0, planned: 0 }, features: [] });
     }

@@ -158,7 +158,7 @@ export function ExternalLookups({
   // Settings owns the tool status beside the toggle; the setup step only collects credentials.
   const diagnostics = useApi<Diagnostics>(mode === "settings" ? "/api/diagnostics" : null);
   const fingerprintTool = diagnostics.data?.fingerprint;
-  const note = mode === "setup" ? "set from /setup" : "set from Settings → Providers → Metadata";
+  const note = mode === "setup" ? "set from /setup" : "set from Settings → Connections → Metadata";
   const hintClass = mode === "setup" ? "setup-hint" : "field-hint";
   const idPrefix = useId();
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});

@@ -63,7 +63,7 @@ late response if the document was edited.
 ## Higher backup levels
 
 This document is the `overrides` level. For moving credentials too, the
-dashboard under Settings → Settings tools and the CLI `backup` commands offer
+dashboard under Settings → Server → Backup & transfer and the CLI `backup` commands offer
 two additional levels: an encrypted `configuration` backup (all overrides
 including write-only keys, providers, integrations, definitions and tags) and
 an encrypted `full` state archive (database plus state files, staged for the

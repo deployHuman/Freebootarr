@@ -59,7 +59,7 @@ export function ServiceScanCard({
         <Link
           className="button small"
           href={CLIENTS_HREF}
-          aria-label={`Configure ${name} in Settings → Downloads → Clients`}
+          aria-label={`Configure ${name} in Settings → Downloads & import → Clients`}
         >
           Configure client
         </Link>

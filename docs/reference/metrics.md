@@ -27,7 +27,7 @@ not a fact about a zero.
 
 ## The switch
 
-`metrics.enabled` (Settings → Logs & metrics, "Serve Prometheus metrics") is a
+`metrics.enabled` (Settings → Server → Logs & metrics, "Serve Prometheus metrics") is a
 boolean, off by default: a scrape surface nobody asked for is a surface nobody
 chose to expose. Off answers **404**, not 401, so a disabled endpoint does not
 advertise itself.

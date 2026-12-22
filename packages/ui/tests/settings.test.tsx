@@ -14,6 +14,7 @@ import {
   installFetch,
   json,
   overviewFixture,
+  setupFixture,
   type Deferred,
   type FetchCall,
   type FetchStub,
@@ -290,6 +291,38 @@ function handlerFor(
     }
     const response = respond(call);
     if (response !== null) return response;
+    if (call.url === "/api/setup") return json(setupFixture());
+    if (call.url === "/api/security/encryption") {
+      return json({
+        key: {
+          source: "file",
+          fingerprint: "0123456789abcdef",
+          keyFile: "/var/lib/freebootarr/secrets/provider.key",
+          createdAt: "2026-12-01T09:00:00.000Z",
+          archivedKeys: 0,
+        },
+        coverage: { sealed: 0, plaintext: 0, unreadable: 0, legacy: 0 },
+        trouble: [],
+        rotation: { allowed: true, reason: null },
+      });
+    }
+    if (call.url === "/api/providers/implementations") return json({ implementations: [] });
+    if (call.url === "/api/providers?kind=site") return json({ providers: [], count: 0 });
+    if (call.url === "/api/providers?kind=download-client") {
+      return json({ providers: [], count: 0 });
+    }
+    if (call.url === "/api/integrations/implementations") return json({ implementations: [] });
+    if (call.url === "/api/integrations") return json({ instances: [], envFallback: false });
+    if (call.url.startsWith("/api/jobs/runs")) return json({ runs: [] });
+    if (call.url === "/api/sites") {
+      return json({
+        sites: [],
+        count: 0,
+        categories: [],
+        probe: { method: "POST", path: "/api/providers/:id/test", note: "no probe" },
+        search: { method: "GET", path: "/api/search" },
+      });
+    }
     throw new Error(`unexpected fetch: ${call.method} ${call.url}`);
   };
 }
@@ -299,9 +332,339 @@ function category(name: string | RegExp): HTMLButtonElement {
     .getByRole("button", { name });
 }
 
+async function openRail(name: string | RegExp): Promise<void> {
+  const nav = await screen.findByRole("navigation", { name: "Settings categories" });
+  const button = within(nav).getByRole("button", { name });
+  if (button.getAttribute("aria-current") !== "true") fireEvent.click(button);
+}
+
 async function openDownloadsPolicy(): Promise<void> {
+  await openRail(/^Downloads & import/);
   fireEvent.click(await screen.findByRole("button", { name: "Policy" }));
 }
+
+
+test("Overview is the Shared home: checks open their page and recent changes open the setting", async () => {
+  const changed = {
+    ...INSTANCE_NAME,
+    value: "Home",
+    isOverride: true,
+    updatedAt: "2026-12-04T10:00:00.000Z",
+    updatedBy: "admin",
+  };
+  stub = installFetch(
+    handlerFor((call) => {
+      if (call.method === "GET" && call.url === "/api/settings") {
+        return json(settingsResponse([changed, DELETE_FILES]));
+      }
+      if (call.url === "/api/setup") {
+        return json({
+          ...setupFixture(),
+          ready: false,
+          next: "provider",
+          checks: [
+            {
+              id: "roots",
+              ok: true,
+              detail: "The download root and effective library roots are set and absolute.",
+            },
+            { id: "provider", ok: false, detail: "No enabled download client is configured." },
+            { id: "site", ok: true, detail: "One site is enabled." },
+            { id: "library", ok: true, detail: "One library row is recorded." },
+            { id: "lookups", ok: false, detail: "No TMDB key is set; lookups that need it are off." },
+          ],
+        });
+      }
+      return null;
+    }),
+  );
+
+  render(<SettingsPage />);
+  const nav = await screen.findByRole("navigation", { name: "Settings categories" });
+  for (const label of ["Overview", "Connections", "Downloads & import", "Media", "Server"]) {
+    assert.ok(within(nav).getByRole("button", { name: new RegExp(`^${label}`) }), label);
+  }
+  for (const gone of ["Providers", "General", "Instance identity", "Logs"]) {
+    assert.equal(within(nav).queryByRole("button", { name: gone }), null, `${gone} is not a rail page`);
+  }
+  assert.equal(category("Overview").getAttribute("aria-current"), "true");
+  await screen.findByRole("heading", { name: "Finish setup" });
+  assert.equal(screen.getByRole("link", { name: "Setup wizard" }).getAttribute("href"), "/setup");
+  await screen.findByText(/No enabled download client is configured/);
+  assert.ok(screen.getByText("Needs attention"));
+  assert.ok(screen.getByText("Optional"));
+  assert.equal(
+    category("Connections").getAttribute("aria-current"),
+    null,
+    "a change elsewhere does not move the rail on the Overview",
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Open download clients" }));
+  await screen.findByText("Configured clients");
+  const params = new URLSearchParams(window.location.search);
+  assert.equal(params.get("scope"), "shared");
+  assert.equal(params.get("category"), "downloads");
+  assert.equal(params.get("tab"), "clients");
+
+  fireEvent.click(category("Overview"));
+  await screen.findByRole("heading", { name: "Recently changed" });
+  const recent = await screen.findByText("general.instance_name");
+  const row = recent.closest("li");
+  assert.ok(row);
+  fireEvent.click(within(row).getByRole("button", { name: "Open Instance name" }));
+  await screen.findByLabelText("Instance name");
+  assert.equal(new URLSearchParams(window.location.search).get("category"), "server");
+  assertNoForbiddenText();
+});
+
+test("search keeps the rail, names the destination page and points at matches in other scopes", async () => {
+  stub = installFetch(
+    handlerFor((call) => {
+      if (call.method === "GET" && call.url === "/api/settings") {
+        return json(settingsResponse([INSTANCE_NAME, DELETE_FILES, CHART_WEIGHT]));
+      }
+      return null;
+    }),
+  );
+
+  render(<SettingsPage />);
+  await openRail("Server");
+  const filter = await screen.findByRole<HTMLInputElement>("searchbox", { name: "Find a setting" });
+  fireEvent.change(filter, { target: { value: "delete files" } });
+  await screen.findByText("Delete files after import");
+
+  const nav = screen.getByRole("navigation", { name: "Settings categories" });
+  const matchedPage = within(nav).getByRole("button", { name: /^Downloads & import/ });
+  assert.equal(
+    matchedPage.getAttribute("aria-current"),
+    null,
+    "the rail stays visible while filtering and marks the page that holds the match",
+  );
+  assert.match(matchedPage.textContent ?? "", /1 match/);
+  assert.ok(screen.getByRole("heading", { name: "Downloads & import" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open Downloads & import" }));
+  await screen.findByRole("switch", { name: "Delete files after import" });
+  assert.equal(new URLSearchParams(window.location.search).get("category"), "downloads");
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Find a setting" }), {
+    target: { value: "chart weight" },
+  });
+  await screen.findByText(/Also in/);
+  fireEvent.click(screen.getByRole("button", { name: /Music \(1\)/ }));
+  await screen.findByRole("textbox", { name: "Chart weight" });
+  assert.equal(new URLSearchParams(window.location.search).get("scope"), "music");
+  assertNoForbiddenText();
+});
+
+test("Discard clears unsaved drafts from the sticky save bar", async () => {
+  stub = installFetch(
+    handlerFor((call) =>
+      call.method === "GET" && call.url === "/api/settings"
+        ? json(settingsResponse([INSTANCE_NAME]))
+        : null,
+    ),
+  );
+
+  render(<SettingsPage />);
+  await openRail("Server");
+  const input = await screen.findByLabelText<HTMLInputElement>("Instance name");
+  const bar = screen.getByRole("region", { name: "Unsaved settings" });
+  assert.equal(
+    within(bar).getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled,
+    true,
+    "nothing to save yet",
+  );
+
+  fireEvent.change(input, { target: { value: "Renamed" } });
+  await waitFor(() => assert.ok(within(bar).getByRole("button", { name: "Save (1)" })));
+  assert.match(bar.textContent ?? "", /1 unsaved change/);
+
+  fireEvent.click(within(bar).getByRole("button", { name: "Discard" }));
+  assert.equal(input.value, "Freebootarr");
+  assert.equal(
+    within(bar).getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled,
+    true,
+  );
+  assertNoForbiddenText();
+});
+
+test("the Music scope keeps its pages local: tabs hold the writing, quality and discovery pages", async () => {
+  stub = installFetch(
+    handlerFor((call) =>
+      call.method === "GET" && call.url === "/api/settings"
+        ? json(
+            settingsResponse([
+              CHART_WEIGHT,
+              PREFERRED,
+              { ...MUSIC_WRITE_TAGS, scope: "music" },
+            ]),
+          )
+        : null,
+    ),
+  );
+
+  render(<SettingsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Music" }));
+  const nav = screen.getByRole("navigation", { name: "Settings categories" });
+  for (const label of ["Library & quality", "Metadata & artwork", "Wanted limits", "Taste & radio"]) {
+    assert.ok(within(nav).getByRole("button", { name: new RegExp(`^${label}`) }), label);
+  }
+  assert.equal(within(nav).queryByRole("button", { name: "Scoring" }), null);
+  await screen.findByText("music.write_tags");
+  fireEvent.click(within(nav).getByRole("button", { name: "Wanted limits" }));
+  await screen.findByRole("textbox", { name: "Chart weight" });
+  fireEvent.click(within(nav).getByRole("button", { name: "Taste & radio" }));
+  await screen.findByText("preferred_genres");
+  assertNoForbiddenText();
+});
+
+
+test("Connections opens on Indexers for a real payload, not the notifications tab", async () => {
+  stub = installFetch(
+    handlerFor((call) => {
+      if (call.method === "GET" && call.url === "/api/settings") {
+        return json(
+          settingsResponse([
+            INSTANCE_NAME,
+            setting({
+              key: "indexers.retry_count",
+              value: 1,
+              default: 1,
+              kind: "number",
+              min: 0,
+              max: 5,
+              group: "indexers",
+            }),
+            setting({
+              key: "notifications.webhook_url",
+              value: "",
+              default: "",
+              kind: "text",
+              group: "notifications",
+              writeOnly: true,
+              allowEmpty: true,
+            }),
+          ]),
+        );
+      }
+      return null;
+    }),
+  );
+
+  render(<SettingsPage />);
+  await openRail("Connections");
+  const tabs = within(await screen.findByRole("group", { name: "Provider settings" }));
+  const indexers = await tabs.findByRole("button", { name: "Indexers" });
+  assert.equal(indexers.getAttribute("aria-pressed"), "true");
+  assert.equal(tabs.getByRole("button", { name: "Notifications" }).getAttribute("aria-pressed"), "false");
+  assert.ok(document.querySelector('[data-setting="indexers.retry_count"]'));
+  assertNoForbiddenText();
+});
+
+test("a setting hash alone resolves its scope, and the hash outranks a stale category", async () => {
+  const movieQuality = setting({
+    key: "media.movie.quality.profile",
+    value: "bluray-1080p",
+    default: "any",
+    kind: "enum",
+    values: ["any", "bluray-1080p"],
+    group: "media",
+    scope: "movie",
+  });
+  const movieNfo = setting({
+    key: "media.movie.metadata.nfo",
+    value: true,
+    default: true,
+    kind: "boolean",
+    group: "metadata",
+    scope: "movie",
+  });
+  stub = installFetch(
+    handlerFor((call) =>
+      call.method === "GET" && call.url === "/api/settings"
+        ? json(settingsResponse([movieQuality, movieNfo]))
+        : null,
+    ),
+  );
+
+  window.history.replaceState(null, "", "/settings#setting-media.movie.quality.profile");
+  try {
+    render(<SettingsPage />);
+    const select = await screen.findByLabelText<HTMLSelectElement>("Profile");
+    await waitFor(() => assert.equal(document.activeElement, select));
+    assert.equal(screen.getByRole("button", { name: "Movies" }).getAttribute("aria-pressed"), "true");
+    assert.ok(screen.getByRole("heading", { name: "Library & quality" }));
+    const first = new URLSearchParams(window.location.search);
+    assert.equal(first.get("scope"), "movie");
+    assert.equal(first.get("category"), "media");
+    cleanup();
+
+    window.history.replaceState(
+      null,
+      "",
+      "/settings?scope=movie&category=media#setting-media.movie.metadata.nfo",
+    );
+    render(<SettingsPage />);
+    assert.ok(await screen.findByRole("heading", { name: "Metadata & artwork" }));
+    assert.ok(document.querySelector('[data-setting="media.movie.metadata.nfo"]'));
+    assert.equal(new URLSearchParams(window.location.search).get("category"), "metadata");
+    assertNoForbiddenText();
+  } finally {
+    window.history.replaceState(null, "", "/");
+  }
+});
+
+test("search does not offer a disabled media scope as a match hint", async () => {
+  stub = installFetch(
+    handlerFor((call) => {
+      if (call.method === "GET" && call.url === "/api/settings") {
+        return json({
+          ...settingsResponse([DELETE_FILES, CHART_WEIGHT]),
+          enabledMediaTypes: ["movie"],
+        });
+      }
+      return null;
+    }),
+  );
+
+  render(<SettingsPage />);
+  const filter = await screen.findByRole("searchbox", { name: "Find a setting" });
+  fireEvent.change(filter, { target: { value: "chart weight" } });
+  await screen.findByText("Nothing matches");
+  assert.equal(screen.queryByRole("button", { name: /Music \(/ }), null);
+  assert.doesNotMatch(document.body.textContent ?? "", /Also in/);
+  assertNoForbiddenText();
+});
+
+test("an invalid-only draft counts as unsaved and can be discarded", async () => {
+  stub = installFetch(
+    handlerFor((call) =>
+      call.method === "GET" && call.url === "/api/settings"
+        ? json(settingsResponse([STALL_HOURS]))
+        : null,
+    ),
+  );
+
+  render(<SettingsPage />);
+  await openDownloadsPolicy();
+  const input = await screen.findByLabelText<HTMLInputElement>("Stall hours");
+  fireEvent.change(input, { target: { value: "999" } });
+  await screen.findByText("Must be at most 1 week (168 hours).");
+
+  const bar = screen.getByRole("region", { name: "Unsaved settings" });
+  assert.match(bar.textContent ?? "", /1 unsaved change/);
+  assert.match(bar.textContent ?? "", /1 value needs attention before saving/);
+  assert.equal(
+    within(bar).getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled,
+    true,
+  );
+
+  fireEvent.click(within(bar).getByRole("button", { name: "Discard" }));
+  await waitFor(() => assert.equal(input.value, "1"));
+  assert.equal(screen.queryByText("Must be at most 1 week (168 hours)."), null);
+  assert.match(bar.textContent ?? "", /No unsaved changes/);
+  assertNoForbiddenText();
+});
 
 test("a boolean is a switch and Save sends the boolean, not the string", async () => {
   const patch = pendingResponse();
@@ -375,6 +738,7 @@ test("an enum renders a select whose options are exactly the server values", asy
   );
 
   render(<SettingsPage />);
+  await openRail(/^Downloads & import/);
 
   const select = (await screen.findByLabelText<HTMLSelectElement>("Import mode"));
   assert.equal(select.tagName, "SELECT");
@@ -464,6 +828,7 @@ test("a free-text field declares text and still submits the string", async () =>
   );
 
   render(<SettingsPage />);
+  await openRail("Server");
 
   const input = (await screen.findByLabelText<HTMLInputElement>("Instance name"));
   assert.equal(input.type, "text", "a free-text setting is still declared text");
@@ -495,7 +860,7 @@ test("taste rows link to /taste and this page never patches them", async () => {
 
   const weight = (await screen.findByLabelText<HTMLInputElement>("Chart weight"));
   assert.equal(weight.value, "1");
-  fireEvent.click(category("Taste"));
+  fireEvent.click(category(/^Taste/));
   await screen.findByText("preferred_genres");
   const links = screen.getAllByRole("link", { name: "Edit on Taste" });
   assert.equal(links.length, 2, "every taste row links to its one editor");
@@ -773,10 +1138,11 @@ test("Reset clears that setting without losing a draft in another row", async ()
   );
 
   render(<SettingsPage />);
+  await openRail("Server");
 
   const name = await screen.findByLabelText<HTMLInputElement>("Instance name");
   fireEvent.change(name, { target: { value: "Unsaved instance name" } });
-  fireEvent.click(category(/^Scoring/));
+  fireEvent.click(category(/^Media/));
   await screen.findByText("Override");
   fireEvent.click(screen.getByRole("button", { name: "Reset Minimum score" }));
 
@@ -795,7 +1161,7 @@ test("Reset clears that setting without losing a draft in another row", async ()
     screen.queryByRole("button", { name: /^Reset / }) === null,
     "the reset control is gone once nothing is overridden",
   );
-  fireEvent.click(category(/^Instance identity/));
+  await openRail(/^Server/);
   assert.equal(screen.getByLabelText<HTMLInputElement>("Instance name").value, "Unsaved instance name");
 
   fireEvent.click(category("Audit trail"));
@@ -808,7 +1174,7 @@ test("Reset clears that setting without losing a draft in another row", async ()
   assertNoForbiddenText();
 });
 
-test("Settings tools and Audit trail are rail panes, not stacked under every category", async () => {
+test("Overview and Server hold the setup link and the backup tools, not every page", async () => {
   stub = installFetch(
     handlerFor((call) => {
       if (call.method === "GET" && call.url === "/api/settings") {
@@ -819,38 +1185,43 @@ test("Settings tools and Audit trail are rail panes, not stacked under every cat
   );
 
   render(<SettingsPage />);
-  await screen.findByLabelText("Instance name");
+  await screen.findByRole("heading", { name: "Finish setup" });
 
   const nav = screen.getByRole("navigation", { name: "Settings categories" });
-  assert.ok(within(nav).getByRole("button", { name: "Settings tools" }));
+  assert.ok(within(nav).getByRole("button", { name: "Overview" }));
   assert.ok(within(nav).getByRole("button", { name: "Audit trail" }));
   assert.equal(
-    screen.queryByRole("heading", { name: "Settings tools" }),
+    within(nav).queryByRole("button", { name: "Settings tools" }),
     null,
-    "the tools card is not stacked beneath the default category",
+    "the catch-all tools pane is gone",
   );
   assert.equal(
     screen.queryByRole("heading", { name: "Audit trail" }),
     null,
-    "the audit table is not stacked beneath the default category",
+    "the audit table is not stacked beneath the default page",
   );
-
-  fireEvent.click(within(nav).getByRole("button", { name: "Settings tools" }));
-  await screen.findByRole("heading", { name: "Settings tools" });
-  assert.ok(screen.getByRole("button", { name: "Export settings" }));
   assert.equal(
     screen.getByRole("link", { name: "Setup wizard" }).getAttribute("href"),
     "/setup",
-    "the restartable setup wizard lives inside Settings tools",
+    "the restartable setup wizard lives on the Overview",
   );
+  assert.equal(screen.queryByRole("button", { name: "Export settings" }), null);
+
+  fireEvent.click(within(nav).getByRole("button", { name: "Server" }));
+  await screen.findByRole("heading", { name: "Instance identity" });
+  assert.ok(await screen.findByRole("button", { name: "Export settings" }));
+  assert.match(document.body.textContent ?? "", /Encryption at rest/);
   assert.equal(screen.queryByRole("heading", { name: "Audit trail" }), null);
 
   fireEvent.click(within(nav).getByRole("button", { name: "Audit trail" }));
   await screen.findByRole("heading", { name: "Audit trail" });
-  assert.equal(screen.queryByRole("heading", { name: "Settings tools" }), null);
+  await waitFor(() => assert.ok(document.querySelector("table")));
 
   fireEvent.click(screen.getByRole("button", { name: "Music" }));
-  assert.ok(screen.getByRole("button", { name: "Settings tools" }), "the rail keeps the tools on a scope with no settings");
+  assert.ok(
+    screen.getByRole("button", { name: "Audit trail" }),
+    "the rail keeps the maintenance panes on a scope with no settings",
+  );
   assert.ok(await screen.findByText("No settings in this scope"));
 });
 
@@ -989,7 +1360,7 @@ test("the MusicBrainz API address saves only an absolute http(s) URL and clears 
         {
           key: "lookups.musicbrainz_base_url",
           value: "https://mirror.test/ws/2",
-          note: "set from Settings → Providers → Metadata",
+          note: "set from Settings → Connections → Metadata",
         },
       ],
     ]);
@@ -1064,7 +1435,7 @@ test("each lookup row tests a typed key against its probe and saves only that ke
         {
           key: "lookups.fanarttv_api_key",
           value: "fanart-typed-key",
-          note: "set from Settings → Providers → Metadata",
+          note: "set from Settings → Connections → Metadata",
         },
       ],
     });
@@ -1092,6 +1463,7 @@ test("typing during the post-save refresh keeps the next draft, even on the same
   }));
 
   render(<SettingsPage />);
+  await openRail("Server");
   const name = await screen.findByLabelText<HTMLInputElement>("Instance name");
   fireEvent.change(name, { target: { value: acceptedName.value } });
   fireEvent.click(screen.getByRole("button", { name: "Save (1)" }));
@@ -1099,14 +1471,13 @@ test("typing during the post-save refresh keeps the next draft, even on the same
   assert.equal(name.value, "Saved instance name", "the accepted value does not flash back before refresh");
   fireEvent.change(name, { target: { value: "Typed during refresh" } });
   refresh.resolve(json(settingsResponse([acceptedName, { ...STALL_HOURS, value: 36 }])));
-  fireEvent.click(category("Downloads"));
   await openDownloadsPolicy();
   await screen.findByDisplayValue("1.5");
   assert.equal(
     screen.getByRole<HTMLSelectElement>("combobox", { name: "Stall hours unit" }).value,
     "days",
   );
-  fireEvent.click(category(/^Instance identity/));
+  await openRail(/^Server/);
   assert.equal(screen.getByLabelText<HTMLInputElement>("Instance name").value, "Typed during refresh");
   assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Save (1)" }).disabled, false);
 });
@@ -1141,6 +1512,7 @@ test("a configured write-only setting stays blank and supports replace and clear
   );
 
   render(<SettingsPage />);
+  await openRail(/^Connections/);
   const input = (await screen.findByLabelText<HTMLInputElement>("Webhook URL"));
   const save = screen.getByRole("button", { name: /^Save/ });
   assert.equal(input.type, "password");
@@ -1205,8 +1577,9 @@ test("hidden library internals stay off the rows while the writer switch lives u
   );
 
   render(<SettingsPage />);
+  await openRail("Media");
   await screen.findByText("library.write_metadata");
-  assert.ok(screen.getByRole("button", { name: "Metadata & artwork" }));
+  assert.ok(screen.getByRole("heading", { name: "Metadata & artwork" }));
   assert.equal(
     document.querySelector('[data-setting="library.fingerprint_command"]'),
     null,
@@ -1299,7 +1672,7 @@ test("changing scope and category writes the location into the URL", async () =>
   await waitFor(() =>
     assert.equal(new URLSearchParams(window.location.search).get("scope"), "movie"),
   );
-  fireEvent.click(category("Media"));
+  fireEvent.click(category("Library & quality"));
   await waitFor(() => {
     const params = new URLSearchParams(window.location.search);
     assert.equal(params.get("scope"), "movie");
@@ -1430,6 +1803,7 @@ test("a timezone is a picker of IANA zones, not a free-text box", async () => {
   );
 
   render(<SettingsPage />);
+  await openRail("Server");
 
   const picker = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Time zone" });
   assert.equal(picker.value, "Europe/Stockholm", "the stored zone is selected");
@@ -1458,11 +1832,12 @@ test("search and Changed only span categories but never cross the selected scope
   );
 
   render(<SettingsPage />);
+  await openRail("Server");
   await screen.findByRole("textbox", { name: "Instance name" });
-  assert.equal(category("Instance identity").getAttribute("aria-current"), "true");
+  assert.equal(category(/^Server/).getAttribute("aria-current"), "true");
   assert.equal(screen.queryByRole("switch", { name: "Delete files after import" }), null);
   assert.equal(screen.queryByRole("textbox", { name: "Minimum score" }), null);
-  fireEvent.click(category(/^Scoring/));
+  fireEvent.click(category(/^Media/));
 
   const filter = screen.getByRole<HTMLInputElement>("searchbox", { name: "Find a setting" });
   fireEvent.change(filter, { target: { value: "delete files" } });
@@ -1487,7 +1862,7 @@ test("search and Changed only span categories but never cross the selected scope
   assert.ok(screen.getByText("Nothing matches"));
   assert.equal(screen.queryByRole("textbox", { name: "Chart weight" }), null);
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-  assert.equal(category(/^Scoring/).getAttribute("aria-current"), "true");
+  assert.equal(category(/^Media/).getAttribute("aria-current"), "true");
   assert.ok(screen.getByRole("textbox", { name: "Minimum score" }));
   assertNoForbiddenText();
 });
@@ -1502,9 +1877,9 @@ test("an invalid numeric draft follows the setting through category, scope and f
   );
 
   render(<SettingsPage />);
+  await openRail("Server");
   const name = await screen.findByRole("textbox", { name: "Instance name" });
   fireEvent.change(name, { target: { value: "Unsaved name" } });
-  fireEvent.click(category("Downloads"));
   await openDownloadsPolicy();
   fireEvent.change(screen.getByRole("textbox", { name: "Stall hours" }), { target: { value: "999" } });
 
@@ -1516,7 +1891,7 @@ test("an invalid numeric draft follows the setting through category, scope and f
   assert.equal(stall.value, "999");
   assert.equal(stall.getAttribute("aria-invalid"), "true");
 
-  fireEvent.click(category(/^Instance identity/));
+  await openRail(/^Server/);
   fireEvent.click(screen.getByRole("switch", { name: "Changed only" }));
   assert.equal(screen.getByRole<HTMLInputElement>("textbox", { name: "Stall hours" }).value, "999");
   assert.equal(screen.getByRole<HTMLInputElement>("textbox", { name: "Instance name" }).value, "Unsaved name");
@@ -1541,6 +1916,7 @@ test("a long audit value shows its start and opens to the whole value", async ()
   );
 
   render(<SettingsPage />);
+  await openRail("Server");
   await screen.findByLabelText("Instance name");
   fireEvent.click(category("Audit trail"));
 
@@ -1587,7 +1963,8 @@ test("artwork cache settings live inside Metadata & artwork, and old links open 
   try {
     render(<SettingsPage />);
     await screen.findByText("artwork.enabled");
-    assert.ok(screen.getByRole("button", { name: "Metadata & artwork" }));
+    assert.ok(screen.getByRole("heading", { name: "Metadata & artwork" }));
+    assert.ok(screen.getByRole("button", { name: "Media" }));
     assert.equal(
       screen.queryByRole("button", { name: "Artwork cache" }),
       null,
@@ -1629,7 +2006,7 @@ test("the Prometheus metrics switch lives inside Logs & metrics, and old links o
     render(<SettingsPage />);
     await screen.findByText("metrics.enabled");
     assert.ok(screen.getByRole("heading", { name: "Logs & metrics" }));
-    assert.ok(screen.getByRole("button", { name: "Logs & metrics" }));
+    assert.ok(screen.getByRole("button", { name: "Server" }));
     assert.equal(
       screen.queryByRole("button", { name: "Metrics" }),
       null,
@@ -1637,7 +2014,7 @@ test("the Prometheus metrics switch lives inside Logs & metrics, and old links o
     );
     assert.ok(screen.getByText("Serve Prometheus metrics"));
     assert.ok(screen.getByRole("switch", { name: "Serve Prometheus metrics" }));
-    assert.equal(new URL(window.location.href).searchParams.get("category"), "logs");
+    assert.equal(new URL(window.location.href).searchParams.get("category"), "server");
     assertNoForbiddenText();
   } finally {
     window.history.replaceState(null, "", "/");
@@ -1699,6 +2076,7 @@ test("Scheduled tasks lists jobs as compact expandable rows with a side enable s
   });
 
   render(<SettingsPage />);
+  await openRail(/^Downloads & import/);
 
   const headings = await screen.findAllByText("Scheduled tasks");
   assert.ok(headings.length > 0);
@@ -2341,6 +2719,7 @@ test("the import roots use the folder browser and filter suggestions by purpose"
   }));
 
   render(<SettingsPage />);
+  await openRail(/^Downloads & import/);
   const rows = await waitFor(() => {
     const download = document.querySelector('[data-setting="import.download_root"]');
     const library = document.querySelector('[data-setting="import.library_root"]');
@@ -2423,6 +2802,7 @@ test("a saved folder opens its browser at that folder, and choosing another coll
   }));
 
   render(<SettingsPage />);
+  await openRail(/^Downloads & import/);
   const row = await waitFor(() => {
     const found = document.querySelector('[data-setting="import.download_root"]');
     assert.ok(found instanceof HTMLElement);
@@ -2482,7 +2862,9 @@ test("a scope, category and setting hash deep-link opens the right tab, category
     const select = await screen.findByLabelText<HTMLSelectElement>("Profile");
     assert.equal(select.value, "bluray-1080p");
     assert.equal(screen.getByRole("button", { name: "Movies" }).getAttribute("aria-pressed"), "true");
-    assert.ok(within(screen.getByRole("main")).getByRole("heading", { name: "Media" }));
+    assert.ok(
+      within(screen.getByRole("main")).getByRole("heading", { name: "Library & quality" }),
+    );
     const params = new URLSearchParams(window.location.search);
     assert.equal(params.get("scope"), "movie");
     assert.equal(params.get("category"), "media");
@@ -2540,7 +2922,7 @@ test("Providers is one Settings category whose Indexers tab opens a linked searc
     assert.equal(params.get("tab"), "indexers");
     assert.equal(params.get("q"), "Artist & Co");
     const nav = screen.getByRole("navigation", { name: "Settings categories" });
-    assert.ok(within(nav).getByRole("button", { name: "Providers" }));
+    assert.ok(within(nav).getByRole("button", { name: "Connections" }));
     assert.equal(within(nav).queryByRole("button", { name: "Indexers" }), null);
     assert.equal(within(nav).queryByRole("button", { name: "Search" }), null);
     const tabs = within(screen.getByRole("group", { name: "Provider settings" }));
@@ -2608,7 +2990,7 @@ test("Providers Servers opens from integration links and holds the server policy
     assert.equal(params.get("scope"), "shared");
     assert.equal(params.get("category"), "providers");
     assert.equal(params.get("tab"), "servers", "the old category is rewritten to its home");
-    assert.equal(category("Providers").getAttribute("aria-current"), "true");
+    assert.equal(category("Connections").getAttribute("aria-current"), "true");
     assert.equal(
       within(screen.getByRole("navigation", { name: "Settings categories" }))
         .queryByRole("button", { name: "Integrations" }),
@@ -2764,8 +3146,8 @@ test("Access is a Settings category with one guard switch and the token controls
   window.confirm = () => true;
   try {
     render(<SettingsPage />);
+    await openRail("Server");
     await screen.findByLabelText("Instance name");
-    fireEvent.click(category("Access"));
 
     assert.ok(await screen.findByRole("heading", { name: "Access guard" }));
     assert.ok(screen.getByRole("heading", { name: "Create a token" }));
@@ -2823,7 +3205,7 @@ test("a tokens-only token can still open Access when Settings cannot be read", a
     );
     const params = new URLSearchParams(window.location.search);
     assert.equal(params.get("scope"), "shared");
-    assert.equal(params.get("category"), "auth");
+    assert.equal(params.get("category"), "server");
     assertNoForbiddenText();
   } finally {
     window.history.replaceState(null, "", "/");

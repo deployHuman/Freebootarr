@@ -12,10 +12,10 @@ import type {
   ValidationError,
 } from "../../../lib/types";
 import {
-  categoryOf,
   defaultTab,
   isTabbedCategory,
   isTabFor,
+  pageOf,
   tabForSettingKey,
 } from "../../../lib/settingsCategories";
 import {
@@ -33,8 +33,9 @@ import {
   radiosSectionSettings,
   deriveSettingsView,
   newEditorKeys,
+  presentSectionsFor,
   radioLocaleFor,
-  renderedCategories,
+  renderedGroups,
   resolveSettingsLocation,
   selectCategoryTab,
   settingsUrl,
@@ -79,8 +80,14 @@ export function useSettingsPage() {
   const [focusTarget, setFocusTarget] = useState<{ key: string } | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
 
+  function groupsFor(scope: Scope): string[] {
+    return [
+      ...new Set(all.filter((setting) => setting.scope === scope).map((setting) => setting.group)),
+    ];
+  }
+
   function selectedCategoryTab(scope: Scope, category: string | undefined): string | undefined {
-    return selectCategoryTab(categoryTabs, scope, category);
+    return selectCategoryTab(categoryTabs, scope, category, groupsFor(scope));
   }
 
   function writeSettingsUrl(
@@ -128,7 +135,9 @@ export function useSettingsPage() {
     const location = resolveSettingsLocation(window.location.href);
     if (location === null) return;
     if (location.query !== null) setLinkedQuery(location.query);
-    if (location.scopeRequested) setTab(location.scope);
+    // `scope` is already the explicit query value or the one a setting hash
+    // inferred, so applying it opens the right tab for a hash-only link too.
+    setTab(location.scope);
     const category = location.category;
     if (category !== undefined) {
       setCategories((current) => ({ ...current, [location.scope]: category }));
@@ -221,6 +230,12 @@ export function useSettingsPage() {
     }
   }
 
+  function discard(): void {
+    setDrafts({});
+    setErrors([]);
+    setMessage(null);
+  }
+
   async function reset(setting: SettingsDescription): Promise<void> {
     const { key } = setting;
     setBusy(true);
@@ -272,8 +287,10 @@ export function useSettingsPage() {
   }
 
   const inScope = all.filter((setting) => setting.scope === activeTab);
+  const presentSections = presentSectionsFor(inScope);
   const derived = deriveSettingsView({
     inScope,
+    all,
     activeTab,
     selectedCategory: categories[activeTab],
     hasData: settings.data !== null,
@@ -288,7 +305,27 @@ export function useSettingsPage() {
   if (newEditors.length > 0) {
     setRetainedEditors(new Set([...retainedEditors, ...newEditors]));
   }
-  const sortedCategories = renderedCategories(all, derived.visibleKeys, retainedEditors);
+  const groups = renderedGroups(
+    all,
+    derived.visibleKeys,
+    retainedEditors,
+    derived.filtering
+      ? { kind: "filter", scope: activeTab, presentSections }
+      : { kind: "page", scope: activeTab, page: derived.activeCategory ?? "" },
+  );
+  const pendingCount = dirty.length + invalid.size;
+  const pendingSettings = [
+    ...dirty.map(({ setting }) => setting),
+    ...all.filter((setting) => invalid.has(setting.key)),
+  ];
+  const dirtyPages = new Set(
+    pendingSettings.map((setting) => `${setting.scope}:${pageOf(setting.scope, setting.group)}`),
+  ).size;
+  const enabledScopes = new Set(tabs.map((entry) => entry.id));
+  const otherScopes = derived.otherScopes.filter((match) => enabledScopes.has(match.scope));
+  const changedSettings = all
+    .filter((setting) => setting.isOverride)
+    .sort((left, right) => (right.updatedAt ?? "").localeCompare(left.updatedAt ?? ""));
 
   function clearFilters(): void {
     setFilter("");
@@ -301,12 +338,36 @@ export function useSettingsPage() {
   }
 
   function openCategory(scope: Scope, category: string): void {
+    setFilter("");
+    setChangedOnly(false);
     setTab(scope);
     setCategories((current) => ({ ...current, [scope]: category }));
     const categoryTab = isTabbedCategory(category)
-      ? (categoryTabs[categoryTabKey(scope, category)] ?? defaultTab(category))
+      ? selectCategoryTab(categoryTabs, scope, category, groupsFor(scope))
       : undefined;
     writeSettingsUrl(scope, category, categoryTab);
+  }
+
+  function openLocation(
+    scope: Scope,
+    category: string,
+    tab?: string,
+    settingKey?: string,
+  ): void {
+    setFilter("");
+    setChangedOnly(false);
+    setTab(scope);
+    setCategories((current) => ({ ...current, [scope]: category }));
+    if (tab !== undefined && isTabbedCategory(category) && isTabFor(category, tab)) {
+      setCategoryTabs((current) => ({ ...current, [categoryTabKey(scope, category)]: tab }));
+      writeSettingsUrl(scope, category, tab);
+    } else {
+      const categoryTab = isTabbedCategory(category)
+        ? selectCategoryTab(categoryTabs, scope, category, groupsFor(scope))
+        : undefined;
+      writeSettingsUrl(scope, category, categoryTab);
+    }
+    if (settingKey !== undefined) setFocusTarget({ key: settingKey });
   }
 
   function chooseScope(scope: Scope): void {
@@ -315,7 +376,7 @@ export function useSettingsPage() {
     const category = categories[scope];
     const categoryTab =
       category !== undefined && isTabbedCategory(category)
-        ? (categoryTabs[categoryTabKey(scope, category)] ?? defaultTab(category))
+        ? selectCategoryTab(categoryTabs, scope, category, groupsFor(scope))
         : undefined;
     writeSettingsUrl(scope, category, categoryTab);
   }
@@ -338,14 +399,14 @@ export function useSettingsPage() {
   function showInvalid(): void {
     if (firstHiddenInvalid === undefined) return;
     const { scope, group, key } = firstHiddenInvalid;
+    const page = pageOf(scope, group);
     clearFilters();
-    const category = categoryOf(scope, group);
-    openCategory(scope, category);
-    if (isTabbedCategory(category)) {
-      const categoryTab = tabForSettingKey(category, key) ?? defaultTab(category);
-      setCategoryTab(scope, category, categoryTab);
-    }
-    setFocusTarget({ key });
+    openLocation(
+      scope,
+      page,
+      isTabbedCategory(page) ? (tabForSettingKey(page, key) ?? undefined) : undefined,
+      key,
+    );
   }
 
   const rowContext: SettingRenderContext = {
@@ -375,14 +436,18 @@ export function useSettingsPage() {
     visible: derived.visible,
     visibleKeys: derived.visibleKeys,
     invalid,
-    scopeGroups: derived.scopeGroups,
+    pages: derived.pages,
+    presentSections,
     activeCategory: derived.activeCategory,
+    activePageKind: derived.activePageKind,
     showingAccessOnly: derived.showingAccessOnly,
-    showingTools: derived.showingTools,
+    showingOverview: derived.showingOverview,
     showingRecovery: derived.showingRecovery,
     showingEvents: derived.showingEvents,
     showingAudit: derived.showingAudit,
     showingTabbedCategory: derived.showingTabbedCategory,
+    groups,
+    otherScopes,
     drafts,
     errors,
     busy,
@@ -397,6 +462,7 @@ export function useSettingsPage() {
     reset: (setting) => void reset(setting),
     resetRadio: (rows) => void resetRadio(rows),
     openCategory,
+    openLocation,
     setCategoryTab,
     reloadHistory: history.reload,
     onSettingsSaved: paneSettingsSaved,
@@ -422,14 +488,17 @@ export function useSettingsPage() {
     changedOnly,
     setChangedOnly,
     dirtyCount: dirty.length,
+    pendingCount,
+    dirtyPages,
     invalidCount: invalid.size,
+    changedSettings,
     save,
+    discard,
     chooseScope,
     clearFiltersAndFocus,
     showInvalid,
     hiddenInvalid,
     firstHiddenInvalid,
-    sortedCategories,
     view,
   };
 }

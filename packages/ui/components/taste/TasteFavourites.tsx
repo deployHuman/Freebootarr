@@ -337,7 +337,7 @@ export function TasteFavourites({
           <Empty title="No Jellyfin or Emby instance">
             Add one in{" "}
             <Link href="/settings?scope=shared&category=providers&tab=servers">
-              Settings → Providers → Servers
+              Settings → Connections → Servers
             </Link>{" "}
             first.
           </Empty>
@@ -411,7 +411,7 @@ export function TasteFavourites({
       <section aria-label="Favourite candidates" className="stack">
         {requestedMediaDisabled ? (
           <Empty title={`${requestedMediaLabel} is not enabled`}>
-            Enable this media type in <Link href="/setup">Setup</Link> or Settings → Media to review
+            Enable this media type in <Link href="/setup">Setup</Link> or Settings → Music / Movies / TV → Library & quality to review
             its favourites.
           </Empty>
         ) : (

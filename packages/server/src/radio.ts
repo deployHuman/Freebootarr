@@ -1,5 +1,5 @@
 /**
- * Radio catalogue routes for Settings → Radio evidence.
+ * Radio catalogue routes for Settings → Music → Taste & radio.
  *
  * The registry owns source routing and caching; this module is the HTTP face:
  * validated query parsing, cache-free JSON responses, and turning a provider

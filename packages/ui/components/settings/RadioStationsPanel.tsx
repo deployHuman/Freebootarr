@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Settings → Radio evidence: the source-aware station picker.
+ * Settings → Music → Taste & radio (Radio evidence): the source-aware station picker.
  *
  * `radio.stations` stores source-qualified references ("sr:164",
  * "radio-browser:<uuid>") and `radio.station_labels` stores the last known

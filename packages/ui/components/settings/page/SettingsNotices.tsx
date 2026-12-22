@@ -29,8 +29,8 @@ export function SettingsNotices({
     <>
       {disabledScope !== null && (
         <WarningNote title={`${disabledScope} is not enabled`}>
-          Enable this media type in <Link href="/setup">Setup</Link> or Settings → Media before
-          opening its settings.
+          Enable this media type in <Link href="/setup">Setup</Link> or Settings → {disabledScope} →
+          Library &amp; quality before opening its settings.
         </WarningNote>
       )}
 

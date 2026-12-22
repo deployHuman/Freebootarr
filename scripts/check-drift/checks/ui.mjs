@@ -45,8 +45,8 @@ const secondaryPages = pageRoutes.filter(
   (route) => !navHrefs.includes(route) && !(route === "/" && homeLinked),
 );
 // A page deliberately kept out of the main menu still needs a labelled link
-// from another screen. `/setup` is the restartable startup wizard, housed in
-// Settings → Settings tools so a fresh install does not advertise "start over"
+// from another screen. `/setup` is the restartable startup wizard, housed on
+// the Settings overview so a fresh install does not advertise "start over"
 // beside every primary destination. An undeclared secondary page stays a WARN.
 const settingsScreenSource = [
   read("packages/ui/app/settings/page.tsx"),
@@ -56,7 +56,7 @@ const settingsScreenSource = [
     .map((file) => read(file)),
 ].join("\n");
 const SECONDARY_PAGES = new Map([
-  ["/setup", { source: "packages/ui/app/settings/page.tsx", snippet: 'href="/setup">Setup wizard<', feature: "setup" }],
+  ["/setup", { source: "packages/ui/components/settings/page/SettingsOverview.tsx", snippet: 'href="/setup">Setup wizard<', feature: "setup" }],
 ]);
 const unlinkedSecondary = secondaryPages.filter((route) => {
   const declaration = SECONDARY_PAGES.get(route);

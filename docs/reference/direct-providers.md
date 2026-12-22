@@ -98,7 +98,7 @@ records.
 - **Two ways to supply one:** the instance owner sets
   `FREEBOOTARR_TMDB_API_KEY`, `FREEBOOTARR_OMDB_API_KEY`, `FREEBOOTARR_FANARTTV_API_KEY` or `FREEBOOTARR_ACOUSTID_API_KEY` in the
   deployment environment, or an operator pastes a key in
-  Setup → External lookups or Settings → Providers → Metadata. The stored form is encrypted at rest with the rest
+  Setup → External lookups or Settings → Connections → Metadata. The stored form is encrypted at rest with the rest
   of the secrets, is write-only over the API, and is masked in events and
   exports.
 - **Music needs no account at all.** MusicBrainz, Cover Art Archive,

@@ -277,7 +277,7 @@ export function authFailure(service: "TMDB" | "Fanart.tv", error: ProviderError)
   return new ProviderError(
     "auth",
     `${service} rejected the configured API key. Metadata refresh stopped so it does not ` +
-      `repeat the refused request; fix the ${credential} in Settings → Providers → Metadata ` +
+      `repeat the refused request; fix the ${credential} in Settings → Connections → Metadata ` +
       "and test it there.",
     error.status === null ? {} : { status: error.status },
   );

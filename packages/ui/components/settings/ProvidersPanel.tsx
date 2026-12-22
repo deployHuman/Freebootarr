@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { SettingsDescription } from "../../lib/types";
 import { tabsFor } from "../../lib/settingsCategories";
-import { ViewSwitcher } from "../ui";
+import { Card, Empty, ViewSwitcher } from "../ui";
+import styles from "./settings.module.css";
 import { IndexersTab } from "./providers/IndexersTab";
 import { MetadataTab } from "./providers/MetadataTab";
 import { ServersTab } from "./providers/ServersTab";
@@ -64,6 +66,30 @@ export function ProvidersPanel({
         />
       )}
       {activeTab === "servers" && <ServersTab settings={rows} renderSetting={renderSetting} />}
+      {activeTab === "notifications" && (
+        <Card
+          title="Notifications"
+          subtitle="Send alerts to a webhook for the events you choose."
+        >
+          <div className={`${styles.tool} row`}>
+            <Link className="button small" href="/events">
+              Delivery status
+            </Link>
+            <span className="small muted">
+              Check notification delivery or send a test on Events. The webhook and the
+              events it sends are below.
+            </span>
+          </div>
+          {(() => {
+            const notifications = rows.filter((setting) => setting.group === "notifications");
+            return notifications.length === 0 ? (
+              <Empty title="No notification settings" />
+            ) : (
+              notifications.map((setting) => renderSetting(setting))
+            );
+          })()}
+        </Card>
+      )}
     </div>
   );
 }

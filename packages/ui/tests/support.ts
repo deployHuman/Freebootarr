@@ -109,6 +109,27 @@ export function overviewFixture(): Record<string, unknown> {
   };
 }
 
+/** `GET /api/setup`, the checks the Settings overview shows. */
+export function setupFixture(): Record<string, unknown> {
+  return {
+    firstRun: false,
+    checks: [
+      {
+        id: "roots",
+        ok: true,
+        detail: "The download root and effective library roots are set and absolute.",
+      },
+      { id: "provider", ok: true, detail: "A download client is enabled." },
+      { id: "site", ok: true, detail: "One site is enabled." },
+      { id: "library", ok: true, detail: "One library row is recorded." },
+      { id: "lookups", ok: false, detail: "No TMDB key is set; lookups that need it are off." },
+    ],
+    ready: true,
+    next: null,
+    search: { enabled: 1, direct: 0, generic: 1, unavailable: 0 },
+  };
+}
+
 /** The Overview page's read; tests that render `/dashboard` answer it with this. */
 export function dashboardFixture(): Record<string, unknown> {
   const series = Array.from({ length: 30 }, (_, index) => {
